@@ -18,15 +18,19 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="#top">ATELIER ORDER</a>
-      <nav class="site-nav" aria-label="Điều hướng chính">
+      <nav class="site-nav" id="site-nav" aria-label="Điều hướng chính">
         <a href="#catalogue">Catalogue</a>
         <a href="#routes">Hành trình</a>
         <a href="#quote">Báo giá link</a>
       </nav>
-      <button type="button" class="bag-trigger" id="open-bag" aria-haspopup="dialog" aria-controls="bag-drawer" aria-expanded="false">
-        <span>Túi order</span>
-        <span class="bag-count num" id="header-bag-count">0</span>
-      </button>
+      <div class="header-actions">
+        <button type="button" class="menu-trigger" id="menu-toggle" aria-controls="site-nav" aria-expanded="false">Menu</button>
+        <button type="button" class="bag-trigger" id="open-bag" aria-haspopup="dialog" aria-controls="bag-drawer" aria-expanded="false">
+          <span class="bag-label">Túi order</span>
+          <span class="bag-label-short">Túi</span>
+          <span class="bag-count num" id="header-bag-count">0</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -116,12 +120,18 @@
               <button type="button" class="filter-tab" data-filter-cat="wellness" aria-pressed="false">Thực phẩm chức năng</button>
               <button type="button" class="filter-tab" data-filter-cat="objects" aria-pressed="false">Đồ gia dụng</button>
             </div>
-            <div class="filter-group" role="group" aria-label="Lọc theo tuyến hàng">
-              <button type="button" class="route-pill is-active" data-filter-route="all" aria-pressed="true">Mọi tuyến</button>
-              <button type="button" class="route-pill" data-filter-route="eu" aria-pressed="false">Âu</button>
-              <button type="button" class="route-pill" data-filter-route="us" aria-pressed="false">Mỹ</button>
-              <button type="button" class="route-pill" data-filter-route="jp" aria-pressed="false">Nhật</button>
-              <button type="button" class="route-pill" data-filter-route="kr" aria-pressed="false">Hàn</button>
+            <div class="catalogue-subcontrols">
+              <div class="filter-group" role="group" aria-label="Lọc theo tuyến hàng">
+                <button type="button" class="route-pill is-active" data-filter-route="all" aria-pressed="true">Mọi tuyến</button>
+                <button type="button" class="route-pill" data-filter-route="eu" aria-pressed="false">Âu</button>
+                <button type="button" class="route-pill" data-filter-route="us" aria-pressed="false">Mỹ</button>
+                <button type="button" class="route-pill" data-filter-route="jp" aria-pressed="false">Nhật</button>
+                <button type="button" class="route-pill" data-filter-route="kr" aria-pressed="false">Hàn</button>
+              </div>
+              <div class="view-toggle" role="group" aria-label="Chế độ xem lưới">
+                <button type="button" class="view-btn is-active" data-grid-cols="2" aria-pressed="true">2 cột</button>
+                <button type="button" class="view-btn" data-grid-cols="1" aria-pressed="false">1 cột</button>
+              </div>
             </div>
           </div>
         </div>
@@ -341,28 +351,28 @@
             </thead>
             <tbody>
               <tr>
-                <td>Âu</td>
-                <td>Thời trang, giày da</td>
-                <td>Hàng tuần</td>
-                <td>Hóa đơn, niêm phong</td>
+                <td data-label="Tuyến hàng">Âu</td>
+                <td data-label="Nhóm thế mạnh">Thời trang, giày da</td>
+                <td data-label="Lịch gom chuyến">Hàng tuần</td>
+                <td data-label="Kiểm định">Hóa đơn, niêm phong</td>
               </tr>
               <tr>
-                <td>Mỹ</td>
-                <td>Thực phẩm chức năng, giày</td>
-                <td>Mỗi tuần</td>
-                <td>Mã vạch, hạn dùng</td>
+                <td data-label="Tuyến hàng">Mỹ</td>
+                <td data-label="Nhóm thế mạnh">Thực phẩm chức năng, giày</td>
+                <td data-label="Lịch gom chuyến">Mỗi tuần</td>
+                <td data-label="Kiểm định">Mã vạch, hạn dùng</td>
               </tr>
               <tr>
-                <td>Nhật</td>
-                <td>Thực phẩm chức năng, gốm</td>
-                <td>Liên tục</td>
-                <td>Tem nội địa, chống sốc</td>
+                <td data-label="Tuyến hàng">Nhật</td>
+                <td data-label="Nhóm thế mạnh">Thực phẩm chức năng, gốm</td>
+                <td data-label="Lịch gom chuyến">Liên tục</td>
+                <td data-label="Kiểm định">Tem nội địa, chống sốc</td>
               </tr>
               <tr>
-                <td>Hàn</td>
-                <td>Thời trang, dưỡng da</td>
-                <td>Linh hoạt</td>
-                <td>Nhãn hãng, phụ kiện</td>
+                <td data-label="Tuyến hàng">Hàn</td>
+                <td data-label="Nhóm thế mạnh">Thời trang, dưỡng da</td>
+                <td data-label="Lịch gom chuyến">Linh hoạt</td>
+                <td data-label="Kiểm định">Nhãn hãng, phụ kiện</td>
               </tr>
             </tbody>
           </table>
@@ -375,11 +385,11 @@
           </div>
           <div class="step-card" data-reveal>
             <h3><span class="step-index">02</span>Xác nhận báo giá và cọc</h3>
-            <p>Báo giá theo tỷ giá.</p>
+            <p>Báo giá theo ngày.</p>
           </div>
           <div class="step-card" data-reveal>
             <h3><span class="step-index">03</span>Bay thẳng và giao tận tay</h3>
-            <p>Theo dõi lộ trình giao hàng.</p>
+            <p>Cập nhật lộ trình giao.</p>
           </div>
         </div>
       </div>
@@ -389,7 +399,7 @@
       <div class="container quote-grid">
         <div class="quote-intro">
           <h2>Request a quote.</h2>
-          <p class="lead">Dán link Zara, COS, Uniqlo, Amazon, Sephora để tạo nháp.</p>
+          <p class="lead">Dán link Zara, COS, Uniqlo, Amazon, Sephora để báo giá.</p>
         </div>
 
         <form class="quote-form" id="quote-form" data-endpoint="" novalidate>

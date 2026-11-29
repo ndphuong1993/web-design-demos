@@ -241,6 +241,63 @@
     });
   }
 
+  /* 1c. Mobile Menu Drawer */
+  const menuToggle = document.getElementById('menu-toggle');
+  const siteNav = document.getElementById('site-nav');
+
+  function closeMobileNav() {
+    if (!siteNav || !menuToggle) return;
+    siteNav.classList.remove('is-open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+  }
+
+  if (menuToggle && siteNav) {
+    menuToggle.addEventListener('click', () => {
+      const open = siteNav.classList.toggle('is-open');
+      menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    siteNav.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', closeMobileNav);
+    });
+    document.addEventListener('click', (e) => {
+      if (!siteNav.classList.contains('is-open')) return;
+      if (!siteNav.contains(e.target) && !menuToggle.contains(e.target)) {
+        closeMobileNav();
+      }
+    });
+  }
+
+  /* 1d. Touch Swipe on Hero Frame */
+  const heroFrame = document.querySelector('.hero-frame');
+  const chapterKeys = Object.keys(HERO_CHAPTERS);
+  if (heroFrame) {
+    let touchStartX = 0;
+    let touchStartY = 0;
+    heroFrame.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      },
+      { passive: true }
+    );
+    heroFrame.addEventListener(
+      'touchend',
+      (e) => {
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return;
+        const currentIdx = chapterKeys.indexOf(activeHeroKey);
+        const step = dx < 0 ? 1 : -1;
+        const nextKey = chapterKeys[(currentIdx + step + chapterKeys.length) % chapterKeys.length];
+        selectHeroChapter(nextKey);
+      },
+      { passive: true }
+    );
+  }
+
   chapterBtns.forEach((btn, idx) => {
     btn.addEventListener('click', () => selectHeroChapter(btn.dataset.chapter));
     btn.addEventListener('keydown', (e) => {
@@ -318,6 +375,20 @@
         b.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
       applyCatalogueFilters();
+    });
+  });
+
+  /* 3b. Mobile Catalogue View Toggle (2-col vs 1-col) */
+  const viewBtns = Array.from(document.querySelectorAll('[data-grid-cols]'));
+  viewBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cols = btn.dataset.gridCols === '1' ? '1' : '2';
+      if (catalogueGrid) catalogueGrid.dataset.mobileCols = cols;
+      viewBtns.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
     });
   });
 
@@ -523,6 +594,7 @@
   }
 
   function closeAllOverlays() {
+    closeMobileNav();
     if (backdrop) {
       backdrop.classList.remove('is-open');
       backdrop.hidden = true;
@@ -634,6 +706,12 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (siteNav && siteNav.classList.contains('is-open')) {
+        e.preventDefault();
+        closeMobileNav();
+        if (menuToggle) menuToggle.focus();
+        return;
+      }
       if ((qvModal && !qvModal.hidden) || (bagDrawer && !bagDrawer.hidden)) {
         e.preventDefault();
         closeAllOverlays();
