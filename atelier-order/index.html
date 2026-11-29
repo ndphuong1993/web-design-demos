@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atelier Order, Tuyển chọn hàng order chính hãng</title>
+  <meta name="description" content="Tuyển chọn thời trang, giày dép, thực phẩm chức năng và đồ gia dụng chính hãng từ Âu, Mỹ, Nhật và Hàn.">
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500&family=Bodoni+Moda:opsz,wght@6..96,400&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="spine" aria-hidden="true"></div>
+  <a class="skip-link" href="#main">Chuyển tới nội dung</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">ATELIER ORDER</a>
+      <nav class="site-nav" aria-label="Điều hướng chính">
+        <a href="#catalogue">Catalogue</a>
+        <a href="#routes">Hành trình</a>
+        <a href="#quote">Báo giá link</a>
+      </nav>
+      <button type="button" class="bag-trigger" id="open-bag" aria-haspopup="dialog" aria-controls="bag-drawer" aria-expanded="false">
+        <span>Túi order</span>
+        <span class="bag-count num" id="header-bag-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1>Curated from abroad.</h1>
+          <p class="lead">Tuyển chọn hàng order chính hãng từ Âu, Mỹ, Nhật và Hàn.</p>
+          <div class="hero-actions">
+            <a class="btn btn--primary" href="#catalogue">Xem tuyển tập</a>
+            <a class="btn btn--secondary" href="#quote">Gửi link báo giá</a>
+          </div>
+          <hr class="rule-hair">
+          <div class="chapter-nav" role="group" aria-label="Chuyển lookbook theo danh mục">
+            <button type="button" class="chapter-btn is-active" data-chapter="apparel" aria-pressed="true">
+              <span class="chapter-index">01</span>
+              <span class="chapter-label">Thời trang</span>
+            </button>
+            <button type="button" class="chapter-btn" data-chapter="footwear" aria-pressed="false">
+              <span class="chapter-index">02</span>
+              <span class="chapter-label">Giày dép</span>
+            </button>
+            <button type="button" class="chapter-btn" data-chapter="wellness" aria-pressed="false">
+              <span class="chapter-index">03</span>
+              <span class="chapter-label">Thực phẩm chức năng</span>
+            </button>
+            <button type="button" class="chapter-btn" data-chapter="objects" aria-pressed="false">
+              <span class="chapter-index">04</span>
+              <span class="chapter-label">Đồ gia dụng</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-stage">
+          <figure class="hero-figure">
+            <div class="hero-frame" data-slot="hero" data-alt="Lookbook tuyển chọn hàng quốc tế tại studio">
+              <img class="hero-img hero-img--base" id="hero-img-base" src="assets/hero-editorial.jpg" alt="Áo khoác dạ dáng dài màu than trong lookbook Atelier Order" style="object-position: 50% 14%;" fetchpriority="high">
+              <img class="hero-img hero-img--curtain" id="hero-img-curtain" src="assets/hero-editorial.jpg" alt="" style="object-position: 50% 14%;" aria-hidden="true">
+            </div>
+            <figcaption class="hero-caption">
+              <span class="hero-caption-label" id="hero-caption">Paris, Milan</span>
+              <span class="hero-caption-index num" id="hero-index">01 / 04</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <div class="marquee-band" id="marquee-band" role="region" aria-label="Thành phố nguồn hàng">
+      <div class="container marquee-shell">
+        <div class="marquee-viewport">
+          <div class="marquee-track">
+            <ul class="marquee-group">
+              <li>Paris</li>
+              <li>Milan</li>
+              <li>New York</li>
+              <li>Tokyo</li>
+              <li>Seoul</li>
+              <li>Copenhagen</li>
+              <li>London</li>
+            </ul>
+            <ul class="marquee-group" aria-hidden="true">
+              <li>Paris</li>
+              <li>Milan</li>
+              <li>New York</li>
+              <li>Tokyo</li>
+              <li>Seoul</li>
+              <li>Copenhagen</li>
+              <li>London</li>
+            </ul>
+          </div>
+        </div>
+        <button type="button" class="marquee-toggle" id="marquee-toggle" aria-pressed="false">Tạm dừng</button>
+      </div>
+    </div>
+
+    <section class="catalogue-section" id="catalogue">
+      <div class="container">
+        <div class="section-head">
+          <h2>The Catalogue</h2>
+          <div class="catalogue-controls">
+            <div class="filter-group" role="group" aria-label="Lọc theo danh mục">
+              <button type="button" class="filter-tab is-active" data-filter-cat="all" aria-pressed="true">Tất cả</button>
+              <button type="button" class="filter-tab" data-filter-cat="apparel" aria-pressed="false">Thời trang</button>
+              <button type="button" class="filter-tab" data-filter-cat="footwear" aria-pressed="false">Giày dép</button>
+              <button type="button" class="filter-tab" data-filter-cat="wellness" aria-pressed="false">Thực phẩm chức năng</button>
+              <button type="button" class="filter-tab" data-filter-cat="objects" aria-pressed="false">Đồ gia dụng</button>
+            </div>
+            <div class="filter-group" role="group" aria-label="Lọc theo tuyến hàng">
+              <button type="button" class="route-pill is-active" data-filter-route="all" aria-pressed="true">Mọi tuyến</button>
+              <button type="button" class="route-pill" data-filter-route="eu" aria-pressed="false">Âu</button>
+              <button type="button" class="route-pill" data-filter-route="us" aria-pressed="false">Mỹ</button>
+              <button type="button" class="route-pill" data-filter-route="jp" aria-pressed="false">Nhật</button>
+              <button type="button" class="route-pill" data-filter-route="kr" aria-pressed="false">Hàn</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="catalogue-grid" id="catalogue-grid" data-visible-count="8">
+          <article class="catalogue-item" data-id="double-breasted-wool-coat" data-cat="apparel" data-route="eu" data-reveal>
+            <button type="button" class="item-media-btn" data-quick-view="double-breasted-wool-coat" aria-label="Chi tiết Double-Breasted Wool Coat">
+              <div class="item-media" data-slot="item-1" data-alt="Áo khoác dạ hai hàng khuy màu than">
+                <img src="assets/hero-editorial.jpg" alt="Áo khoác dạ hai hàng khuy màu than phom suông" style="object-position: 50% 20%;" loading="lazy">
+              </div>
+            </button>
+            <h3 class="item-title">
+              <button type="button" class="item-view-btn" data-quick-view="double-breasted-wool-coat">Double-Breasted Wool Coat</button>
+            </h3>
+            <div class="item-meta">
+              <span>Thời trang</span>
+              <span>Âu</span>
+            </div>
+            <p class="item-note">Dạ ép lông cừu chuẩn châu Âu.</p>
+            <div class="item-footer">
+              <span class="item-price">Báo giá theo ngày</span>
+              <div class="item-actions">
+                <button type="button" class="btn-link" data-quick-view="double-breasted-wool-coat">Chi tiết</button>
+                <button type="button" class="btn btn--secondary btn--compact" data-add-bag="double-breasted-wool-coat">Thêm vào túi</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="catalogue-item" data-id="travertine-cashmere-set" data-cat="apparel" data-route="kr" data-reveal>
+            <button type="button" class="item-media-btn" data-quick-view="travertine-cashmere-set" aria-label="Chi tiết Travertine Cashmere Set">
+              <div class="item-media" data-slot="item-2" data-alt="Áo khoác màu lạc đà và blazer đen trên bệ đá">
+                <img src="assets/cat-apparel.jpg" alt="Áo khoác len lạc đà và blazer đen tối giản" loading="lazy">
+              </div>
+            </button>
+            <h3 class="item-title">
+              <button type="button" class="item-view-btn" data-quick-view="travertine-cashmere-set">Travertine Cashmere Set</button>
+            </h3>
+            <div class="item-meta">
+              <span>Thời trang</span>
+              <span>Hàn</span>
+            </div>
+            <p class="item-note">Len pha cashmere tối giản từ Seoul.</p>
+            <div class="item-footer">
+              <span class="item-price">Báo giá theo ngày</span>
+              <div class="item-actions">
+                <button type="button" class="btn-link" data-quick-view="travertine-cashmere-set">Chi tiết</button>
+                <button type="button" class="btn btn--secondary btn--compact" data-add-bag="travertine-cashmere-set">Thêm vào túi</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="catalogue-item" data-id="suede-runner-ankle-boot" data-cat="footwear" data-route="us" data-reveal>
+            <button type="button" class="item-media-btn" data-quick-view="suede-runner-ankle-boot" aria-label="Chi tiết Suede Runner and Ankle Boot">
+              <div class="item-media" data-slot="item-3" data-alt="Giày thể thao da lộn và bốt cổ thấp trên nền bê tông">
+                <img src="assets/cat-footwear.jpg" alt="Giày thể thao da lộn màu đá và bốt da đen" style="object-position: 50% 60%;" loading="lazy">
+              </div>
+            </button>
+            <h3 class="item-title">
+              <button type="button" class="item-view-btn" data-quick-view="suede-runner-ankle-boot">Suede Runner &amp; Ankle Boot</button>
+            </h3>
+            <div class="item-meta">
+              <span>Giày dép</span>
+              <span>Mỹ</span>
+            </div>
+            <p class="item-note">Da lộn mịn giữ trọn hộp hãng.</p>
+            <div class="item-footer">
+              <span class="item-price">Báo giá theo ngày</span>
+              <div class="item-actions">
+                <button type="button" class="btn-link" data-quick-view="suede-runner-ankle-boot">Chi tiết</button>
+                <button type="button" class="btn btn--secondary btn--compact" data-add-bag="suede-runner-ankle-boot">Thêm vào túi</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="catalogue-item" data-id="sculpted-leather-loafer" data-cat="footwear" data-route="eu" data-reveal>
+            <button type="button" class="item-media-btn" data-quick-view="sculpted-leather-loafer" aria-label="Chi tiết Sculpted Leather Loafer">
+              <div class="item-media" data-slot="item-4" data-alt="Giày loafer da đen thủ công trên bàn đá">
+                <img src="assets/cat-loafer.jpg" alt="Giày loafer da đen thủ công phom cổ điển" style="object-position: 50% 55%;" loading="lazy">
+              </div>
+            </button>
+            <h3 class="item-title">
+              <button type="button" class="item-view-btn" data-quick-view="sculpted-leather-loafer">Sculpted Leather Loafer</button>
+            </h3>
+            <div class="item-meta">
+              <span>Giày dép</span>
+              <span>Âu</span>
+            </div>
+            <p class="item-note">Da bê thuộc thảo mộc đế khâu.</p>
+            <div class="item-footer">
+              <span class="item-price">Báo giá theo ngày</span>
+              <div class="item-actions">
+                <button type="button" class="btn-link" data-quick-view="sculpted-leather-loafer">Chi tiết</button>
+                <button type="button" class="btn btn--secondary btn--compact" data-add-bag="sculpted-leather-loafer">Thêm vào túi</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="catalogue-item" data-id="botanical-daily-complex" data-cat="wellness" data-route="jp" data-reveal>
+            <button type="button" class="item-media-btn" data-quick-view="botanical-daily-complex" aria-label="Chi tiết Botanical Daily Complex">
+              <div class="item-media" data-slot="item-5" data-alt="Lọ thủy tinh hổ phách thực phẩm bổ sung nội địa Nhật">
+                <img src="assets/cat-wellness.jpg" alt="Bộ lọ thủy tinh hổ phách và bình gốm tối giản" loading="lazy">
+              </div>
+            </button>
+            <h3 class="item-title">
+              <button type="button" class="item-view-btn" data-quick-view="botanical-daily-complex">Botanical Daily Complex</button>
+            </h3>
+            <div class="item-meta">
+              <span>Thực phẩm chức năng</span>
+              <span>Nhật</span>
+            </div>
+            <p class="item-note">Thảo mộc nội địa Nhật chuẩn hạn.</p>
+            <div class="item-footer">
+              <span class="item-price">Báo giá theo ngày</span>
+              <div class="item-actions">
+                <button type="button" class="btn-link" data-quick-view="botanical-daily-complex">Chi tiết</button>
+                <button type="button" class="btn btn--secondary btn--compact" data-add-bag="botanical-daily-complex">Thêm vào túi</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="catalogue-item" data-id="liposomal-vitamin-reserve" data-cat="wellness" data-route="us" data-reveal>
+            <button type="button" class="item-media-btn" data-quick-view="liposomal-vitamin-reserve" aria-label="Chi tiết Liposomal Vitamin Reserve">
+              <div class="item-media" data-slot="item-6" data-alt="Lọ vitamin dạng liposomal tuyến Mỹ">
+                <img src="assets/cat-wellness-jp.jpg" alt="Lọ thủy tinh tối màu bảo quản dưỡng chất" style="object-position: 50% 50%;" loading="lazy">
+              </div>
+            </button>
+            <h3 class="item-title">
+              <button type="button" class="item-view-btn" data-quick-view="liposomal-vitamin-reserve">Liposomal Vitamin Reserve</button>
+            </h3>
+            <div class="item-meta">
+              <span>Thực phẩm chức năng</span>
+              <span>Mỹ</span>
+            </div>
+            <p class="item-note">Dưỡng chất nhập từ nhà thuốc Mỹ.</p>
+            <div class="item-footer">
+              <span class="item-price">Báo giá theo ngày</span>
+              <div class="item-actions">
+                <button type="button" class="btn-link" data-quick-view="liposomal-vitamin-reserve">Chi tiết</button>
+                <button type="button" class="btn btn--secondary btn--compact" data-add-bag="liposomal-vitamin-reserve">Thêm vào túi</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="catalogue-item" data-id="kuro-stoneware-tea-set" data-cat="objects" data-route="jp" data-reveal>
+            <button type="button" class="item-media-btn" data-quick-view="kuro-stoneware-tea-set" aria-label="Chi tiết Kuro Stoneware Tea Set">
+              <div class="item-media" data-slot="item-7" data-alt="Bộ ấm trà gốm đen mờ và ly thủy tinh gân">
+                <img src="assets/cat-objects.jpg" alt="Ấm trà gốm đen mờ, đèn bàn và ly thủy tinh gân" loading="lazy">
+              </div>
+            </button>
+            <h3 class="item-title">
+              <button type="button" class="item-view-btn" data-quick-view="kuro-stoneware-tea-set">Kuro Stoneware Tea Set</button>
+            </h3>
+            <div class="item-meta">
+              <span>Đồ gia dụng</span>
+              <span>Nhật</span>
+            </div>
+            <p class="item-note">Gốm men mờ Kyoto đóng chống sốc.</p>
+            <div class="item-footer">
+              <span class="item-price">Báo giá theo ngày</span>
+              <div class="item-actions">
+                <button type="button" class="btn-link" data-quick-view="kuro-stoneware-tea-set">Chi tiết</button>
+                <button type="button" class="btn btn--secondary btn--compact" data-add-bag="kuro-stoneware-tea-set">Thêm vào túi</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="catalogue-item" data-id="gallery-gift-curation" data-cat="objects" data-route="eu" data-reveal>
+            <button type="button" class="item-media-btn" data-quick-view="gallery-gift-curation" aria-label="Chi tiết Gallery Gift Curation">
+              <div class="item-media" data-slot="item-8" data-alt="Set hộp quà tặng gốm và vật dụng bàn làm việc">
+                <img src="assets/editorial-campaign.jpg" alt="Cốc gốm, hộp quà và phụ kiện bàn làm việc tuyển chọn" style="object-position: 86% 74%;" loading="lazy">
+              </div>
+            </button>
+            <h3 class="item-title">
+              <button type="button" class="item-view-btn" data-quick-view="gallery-gift-curation">Gallery Gift Curation</button>
+            </h3>
+            <div class="item-meta">
+              <span>Đồ gia dụng</span>
+              <span>Âu</span>
+            </div>
+            <p class="item-note">Bộ quà tặng tinh giản châu Âu.</p>
+            <div class="item-footer">
+              <span class="item-price">Báo giá theo ngày</span>
+              <div class="item-actions">
+                <button type="button" class="btn-link" data-quick-view="gallery-gift-curation">Chi tiết</button>
+                <button type="button" class="btn btn--secondary btn--compact" data-add-bag="gallery-gift-curation">Thêm vào túi</button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <p class="catalogue-empty" id="catalogue-empty" hidden>Không có món phù hợp.</p>
+      </div>
+    </section>
+
+    <section class="routes-section" id="routes">
+      <div class="container">
+        <div class="routes-head">
+          <h2>One house, four routes.</h2>
+        </div>
+
+        <figure class="campaign-plate" data-reveal>
+          <div class="campaign-frame" data-slot="campaign" data-alt="Bàn trưng bày tuyển tập hàng order quốc tế">
+            <img src="assets/editorial-campaign.jpg" alt="Hộp quà, áo len cashmere, giày da, lọ thực phẩm chức năng và ly gốm trên bàn đá travertine" loading="lazy">
+          </div>
+          <figcaption class="campaign-caption">Kiểm tra tem nhãn và đóng gói trước khi chuyển về Việt Nam.</figcaption>
+        </figure>
+
+        <div class="routes-table-wrap">
+          <table class="routes-table">
+            <thead>
+              <tr>
+                <th scope="col">Tuyến hàng</th>
+                <th scope="col">Nhóm thế mạnh</th>
+                <th scope="col">Lịch gom chuyến</th>
+                <th scope="col">Kiểm định</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Âu</td>
+                <td>Thời trang, giày da</td>
+                <td>Hàng tuần</td>
+                <td>Hóa đơn, niêm phong</td>
+              </tr>
+              <tr>
+                <td>Mỹ</td>
+                <td>Thực phẩm chức năng, giày</td>
+                <td>Mỗi tuần</td>
+                <td>Mã vạch, hạn dùng</td>
+              </tr>
+              <tr>
+                <td>Nhật</td>
+                <td>Thực phẩm chức năng, gốm</td>
+                <td>Liên tục</td>
+                <td>Tem nội địa, chống sốc</td>
+              </tr>
+              <tr>
+                <td>Hàn</td>
+                <td>Thời trang, dưỡng da</td>
+                <td>Linh hoạt</td>
+                <td>Nhãn hãng, phụ kiện</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card" data-reveal>
+            <h3><span class="step-index">01</span>Chọn món hoặc dán link</h3>
+            <p>Chọn món hoặc gửi link.</p>
+          </div>
+          <div class="step-card" data-reveal>
+            <h3><span class="step-index">02</span>Xác nhận báo giá và cọc</h3>
+            <p>Báo giá theo tỷ giá.</p>
+          </div>
+          <div class="step-card" data-reveal>
+            <h3><span class="step-index">03</span>Bay thẳng và giao tận tay</h3>
+            <p>Theo dõi lộ trình giao hàng.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="quote-section" id="quote">
+      <div class="container quote-grid">
+        <div class="quote-intro">
+          <h2>Request a quote.</h2>
+          <p class="lead">Dán link Zara, COS, Uniqlo, Amazon, Sephora để tạo nháp.</p>
+        </div>
+
+        <form class="quote-form" id="quote-form" data-endpoint="" novalidate>
+          <div class="field">
+            <label for="quote-url">Link sản phẩm nước ngoài</label>
+            <input id="quote-url" name="url" type="url" required placeholder="https://www.cos.com/...">
+          </div>
+
+          <fieldset class="route-fieldset">
+            <legend>Tuyến xuất xứ</legend>
+            <div class="route-radios">
+              <label class="radio-option">
+                <input type="radio" name="route" value="Âu" checked>
+                <span>Âu</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="route" value="Mỹ">
+                <span>Mỹ</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="route" value="Nhật">
+                <span>Nhật</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="route" value="Hàn">
+                <span>Hàn</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="quote-note">Size, màu sắc hoặc ghi chú</label>
+            <input id="quote-note" name="note" type="text" placeholder="Ví dụ: Size M, màu đen, giữ nguyên hộp">
+          </div>
+
+          <div class="quote-submit-row">
+            <button type="submit" class="btn btn--primary">Tạo bản nháp báo giá</button>
+          </div>
+
+          <div class="quote-status" id="quote-status" role="status" aria-live="polite"></div>
+
+          <div class="quote-draft-box" id="quote-draft-box" hidden>
+            <pre class="quote-draft-text" id="quote-draft-text"></pre>
+            <div class="quote-draft-actions">
+              <button type="button" class="btn btn--secondary btn--compact" id="copy-quote-draft">Sao chép gửi Zalo</button>
+              <span class="quote-status" id="quote-copy-feedback" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-letter">
+        <p class="footer-sign">Atelier Order</p>
+        <p>Kiểm hóa đơn và đóng gói kỹ trước khi giao.</p>
+      </div>
+      <div class="footer-links">
+        <div class="footer-contact-row">
+          <span>Báo giá và chốt đơn:</span>
+          <span class="fill" data-fill="contact">cập nhật kênh Zalo / Messenger</span>
+        </div>
+        <p class="footer-colophon">Giao diện mẫu dùng ảnh studio tại chỗ.</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="sticky-order-bar" id="sticky-order-bar" hidden>
+    <span class="sticky-order-summary"><span class="num" id="sticky-bag-count">0</span> món trong túi order</span>
+    <button type="button" class="btn btn--primary btn--compact" id="sticky-open-bag">Mở túi order</button>
+  </div>
+
+  <div class="overlay-backdrop" id="overlay-backdrop" hidden></div>
+
+  <div class="qv-modal" id="quick-view-modal" role="dialog" aria-modal="true" aria-labelledby="qv-title" hidden>
+    <div class="qv-panel">
+      <div class="qv-media" data-slot="quickview" data-alt="Ảnh chi tiết sản phẩm">
+        <img id="qv-img" src="assets/hero-editorial.jpg" alt="">
+      </div>
+      <div class="qv-body">
+        <div class="qv-header">
+          <div class="qv-meta" id="qv-meta"></div>
+          <button type="button" class="icon-close" id="qv-close" aria-label="Đóng chi tiết sản phẩm">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 3L13 13M13 3L3 13" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+          </button>
+        </div>
+        <h2 id="qv-title">Chi tiết sản phẩm</h2>
+        <p id="qv-desc"></p>
+        <ul class="qv-highlights" id="qv-highlights"></ul>
+        <div class="field">
+          <span class="field-label">Phân loại / Kích cỡ</span>
+          <div class="qv-variants" id="qv-variants" role="group" aria-label="Chọn phân loại"></div>
+        </div>
+        <div class="field">
+          <label for="qv-note">Ghi chú thêm cho đơn này</label>
+          <input class="qv-note-input" id="qv-note" type="text" placeholder="Ví dụ: giữ hộp, ưu tiên chuyến sớm">
+        </div>
+        <button type="button" class="btn btn--primary" id="qv-add-btn">Thêm vào túi order</button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="bag-drawer" id="bag-drawer" role="dialog" aria-modal="true" aria-labelledby="bag-title" hidden>
+    <div class="bag-drawer-head">
+      <h2 id="bag-title">Túi order</h2>
+      <button type="button" class="icon-close" id="bag-close" aria-label="Đóng túi order">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3 3L13 13M13 3L3 13" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </button>
+    </div>
+    <div class="bag-drawer-body">
+      <p class="bag-empty" id="bag-empty">Chưa có sản phẩm trong túi order.</p>
+      <ul class="bag-list" id="bag-list"></ul>
+    </div>
+    <div class="bag-drawer-foot">
+      <button type="button" class="btn btn--primary" id="copy-bag-btn">Sao chép đơn gửi Zalo</button>
+      <div class="bag-copy-status" id="bag-copy-status" role="status" aria-live="polite"></div>
+      <p class="footer-colophon">Xác nhận giá và cọc qua Zalo hoặc Messenger.</p>
+    </div>
+  </aside>
+
+  <script>
+    window.hallmarkSlots = (m) => {
+      for (const [k, v] of Object.entries(m)) {
+        const s = document.querySelector(`[data-slot="${k}"]`);
+        if (!s) continue;
+        const im = new Image();
+        im.src = typeof v === 'string' ? v : v.src;
+        im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || '';
+        s.querySelectorAll(':scope > img').forEach((o) => o.remove());
+        s.prepend(im);
+      }
+    };
+    document.querySelectorAll('[data-slot] img').forEach((i) => {
+      if (i.complete && !i.naturalWidth) i.remove();
+      else i.addEventListener('error', () => i.remove(), { once: true });
+    });
+  </script>
+  <script src="./app.js" defer></script>
+</body>
+</html>
