@@ -1,5 +1,5 @@
 /* Hallmark · shape: Marquee Hero · genre: editorial · theme: Specimen (deal 3/3, seed bilingual-zara-cos-high-fashion-d27d·47251973·2026-11-29·r0) · job: buy · draw: b885fa
- * hero: Stage · nav: edge-aligned · footer: letter close · imagery: photographs, studio concept 6 · signature: four-route interactive lookbook switcher in the hero
+ * hero: Stage · nav: edge-aligned · footer: letter close · imagery: photographs, studio concept 6 · signature: four-category interactive lookbook switcher in the hero
  * axes: light/high-contrast-serif/cool · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P5 H5 E5 S5 R4 V5 · weakest: R, kept full-color studio photography instead of duotone so multi-category fashion and wellness goods read accurately */
 @import url("./tokens.css");
@@ -554,8 +554,14 @@ button:disabled,
 .catalogue-subcontrols {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
   max-width: 100%;
+}
+
+.catalogue-count {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  white-space: nowrap;
 }
 
 .view-toggle {

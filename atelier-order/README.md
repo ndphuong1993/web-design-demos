@@ -1,16 +1,17 @@
 # Atelier Order
 
-Standalone interactive editorial web prototype for **Atelier Order**, an international personal shopping and overseas order curation storefront serving Vietnam across four routes: Europe (Âu), US (Mỹ), Japan (Nhật), and Korea (Hàn).
+Standalone interactive editorial web prototype for **Atelier Order**, a dedicated Japan personal shopping and domestic Japanese order curation storefront serving Vietnam (Tokyo, Kyoto, Osaka, Ginza, Aoyama, Shibuya, Fukuoka).
 
 ## Design Concept
 
 - **Theme**: Specimen (light warm oat paper, near-black ink, razor-hairline `Bodoni Moda` display serif paired with `Be Vietnam Pro` body typography and `Geist Mono` tabular figures).
 - **Motion & Interaction**:
   - Scroll-linked left reading progress hairline (`.spine`) using `animation-timeline: scroll(root)` when supported.
-  - Four-chapter interactive Lookbook Stage in the Hero with `clip-path` curtain reveal transitions and arrow-key navigation.
-  - Dual-axis Catalogue filtering (category tabs and overseas route pills) across an asymmetric 12-column editorial grid.
+  - Four-chapter interactive Lookbook Stage in the Hero with `clip-path` curtain reveal transitions, touch swipe, and arrow-key navigation.
+  - Japan district marquee band with pause/resume control.
+  - Category filtering across an asymmetric 12-column editorial grid with live item count and mobile 2-col / 1-col Zara-style view switcher.
   - Focus-trapped Quick View modal and slide-over Order Bag drawer with `localStorage` persistence and clipboard export for Zalo / Messenger.
-  - Quote Desk form generating an honest copyable order-inquiry draft without simulated backend submission.
+  - Japan Quote Desk form (Uniqlo JP, Rakuten, Amazon JP, Mercari, Zara JP) generating an honest copyable order-inquiry draft without simulated backend submission.
 
 ## Preview Locally
 

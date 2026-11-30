@@ -6,14 +6,14 @@
       id: 'double-breasted-wool-coat',
       title: 'Double-Breasted Wool Coat',
       cat: 'Thời trang',
-      route: 'Âu',
+      origin: 'Tokyo',
       image: 'assets/hero-editorial.jpg',
       objectPosition: '50% 20%',
       desc: 'Áo khoác dạ hai hàng khuy chất liệu dạ ép lông cừu, giữ phom đứng và đường ve áo thanh thoát.',
       highlights: [
-        'Mua trực tiếp từ store chính hãng tại Pháp và Ý',
+        'Mua trực tiếp từ store chính hãng tại Tokyo và hệ thống web Nhật',
         'Kiểm tra hóa đơn gốc và túi bọc bảo quản trước khi gửi bay',
-        'Hỗ trợ tư vấn quy đổi bảng size châu Âu theo số đo thực tế'
+        'Hỗ trợ tư vấn quy đổi bảng size Nhật Bản theo số đo thực tế'
       ],
       variants: ['S', 'M', 'L']
     },
@@ -21,14 +21,14 @@
       id: 'travertine-cashmere-set',
       title: 'Travertine Cashmere Set',
       cat: 'Thời trang',
-      route: 'Hàn',
+      origin: 'Aoyama',
       image: 'assets/cat-apparel.jpg',
       objectPosition: '50% 50%',
-      desc: 'Bộ áo khoác tông màu lạc đà và blazer đen tối giản từ các nhà mốt thiết kế tại Seoul.',
+      desc: 'Bộ áo khoác tông màu lạc đà và blazer đen tối giản tuyển chọn từ các thương hiệu tại Tokyo.',
       highlights: [
         'Chất liệu len pha cashmere mềm nhẹ, giữ ấm tốt',
-        'Đầy đủ tag hãng, khuy dự phòng và móc treo nguyên bản',
-        'Gom chuyến hàng tuần từ kho Hàn Quốc về Việt Nam'
+        'Đầy đủ tag nội địa Nhật, khuy dự phòng và móc treo nguyên bản',
+        'Gom chuyến bay đều đặn mỗi tuần từ kho Nhật về Việt Nam'
       ],
       variants: ['S', 'M', 'L']
     },
@@ -36,14 +36,14 @@
       id: 'suede-runner-ankle-boot',
       title: 'Suede Runner & Ankle Boot',
       cat: 'Giày dép',
-      route: 'Mỹ',
+      origin: 'Harajuku',
       image: 'assets/cat-footwear.jpg',
       objectPosition: '50% 60%',
       desc: 'Giày thể thao da lộn màu đá tự nhiên kết hợp bốt da cổ thấp cho nhịp di chuyển hằng ngày.',
       highlights: [
         'Kiểm kỹ mũi giày, đường keo và độ cân xứng trước khi đóng kiện',
-        'Giữ nguyên hộp hãng, giấy lót và dây thay thế nếu có',
-        'Tư vấn chọn size US sang EU/cm chính xác'
+        'Giữ nguyên hộp hãng, giấy lót và dây thay thế tại store Nhật',
+        'Tư vấn quy đổi size giày Nhật (cm) sang chuẩn Việt Nam chính xác'
       ],
       variants: ['38', '39', '40', '41', '42']
     },
@@ -51,14 +51,14 @@
       id: 'sculpted-leather-loafer',
       title: 'Sculpted Leather Loafer',
       cat: 'Giày dép',
-      route: 'Âu',
+      origin: 'Ginza',
       image: 'assets/cat-loafer.jpg',
       objectPosition: '50% 55%',
-      desc: 'Giày lười da bê thuộc thảo mộc với phần mũi bo gọn và đế da khâu chắc chắn.',
+      desc: 'Giày lười da bê thuộc thảo mộc với phần mũi bo gọn và đế da khâu chắc chắn theo chuẩn Nhật.',
       highlights: [
-        'Đặt chính hãng tuyến châu Âu kèm túi vải bảo quản',
+        'Đặt chính hãng tại cửa hàng Tokyo kèm túi vải bảo quản',
         'Đóng gói hai lớp tránh móp gót trong quá trình vận chuyển',
-        'Báo giá trọn gói theo tỷ giá ngày đặt hàng'
+        'Báo giá trọn gói theo tỷ giá yên Nhật (JPY) ngày đặt hàng'
       ],
       variants: ['38', '39', '40', '41', '42']
     },
@@ -66,7 +66,7 @@
       id: 'botanical-daily-complex',
       title: 'Botanical Daily Complex',
       cat: 'Thực phẩm chức năng',
-      route: 'Nhật',
+      origin: 'Tokyo',
       image: 'assets/cat-wellness.jpg',
       objectPosition: '50% 50%',
       desc: 'Viên uống bổ sung chiết xuất thảo mộc nội địa Nhật, đựng trong lọ thủy tinh hổ phách chắn sáng.',
@@ -81,14 +81,14 @@
       id: 'liposomal-vitamin-reserve',
       title: 'Liposomal Vitamin Reserve',
       cat: 'Thực phẩm chức năng',
-      route: 'Mỹ',
+      origin: 'Osaka',
       image: 'assets/cat-wellness-jp.jpg',
       objectPosition: '50% 50%',
-      desc: 'Dòng vitamin hấp thu cao đặt trực tiếp từ nhà phân phối chính thức tại Mỹ.',
+      desc: 'Dòng vitamin hấp thu cao đặt trực tiếp từ hệ thống nhà thuốc uy tín tại Nhật Bản.',
       highlights: [
-        'Chụp ảnh xác nhận batch code và hạn sử dụng thực tế',
+        'Chụp ảnh xác nhận mã lô, tem nội địa và hạn sử dụng thực tế',
         'Vận chuyển hàng không khép kín hạn chế biến động nhiệt độ',
-        'Chốt chuyến cố định mỗi tuần từ Mỹ về Việt Nam'
+        'Chốt chuyến bay cố định mỗi tuần từ Nhật về Việt Nam'
       ],
       variants: ['Hộp tiêu chuẩn', 'Set 2 lọ']
     },
@@ -96,7 +96,7 @@
       id: 'kuro-stoneware-tea-set',
       title: 'Kuro Stoneware Tea Set',
       cat: 'Đồ gia dụng',
-      route: 'Nhật',
+      origin: 'Kyoto',
       image: 'assets/cat-objects.jpg',
       objectPosition: '50% 50%',
       desc: 'Bộ ấm trà gốm men mờ thủ công Kyoto đi kèm ly thủy tinh gân tinh giản.',
@@ -111,14 +111,14 @@
       id: 'gallery-gift-curation',
       title: 'Gallery Gift Curation',
       cat: 'Đồ gia dụng',
-      route: 'Âu',
+      origin: 'Kanazawa',
       image: 'assets/editorial-campaign.jpg',
       objectPosition: '86% 74%',
-      desc: 'Bộ quà tặng tuyển chọn gồm cốc gốm thủ công và phụ kiện bàn làm việc từ studio châu Âu.',
+      desc: 'Bộ quà tặng tuyển chọn gồm cốc gốm thủ công và phụ kiện bàn làm việc từ các xưởng tại Nhật Bản.',
       highlights: [
-        'Hộp cứng cao cấp giữ nguyên nếp gấp và ruy băng của hãng',
+        'Hộp cứng cao cấp giữ nguyên nếp gấp và bao bì nguyên bản của hãng',
         'Có thể kèm thiệp ghi chú theo yêu cầu người gửi',
-        'Gom đơn theo đợt hàng tuần từ tuyến châu Âu'
+        'Gom đơn bay hàng tuần từ kho Nhật về Việt Nam'
       ],
       variants: ['Tiêu chuẩn', 'Gói quà']
     }
@@ -127,28 +127,28 @@
   const HERO_CHAPTERS = {
     apparel: {
       index: '01 / 04',
-      caption: 'Paris, Milan',
+      caption: 'Tokyo, Aoyama',
       src: 'assets/hero-editorial.jpg',
       pos: '50% 14%',
       alt: 'Áo khoác dạ dáng dài màu than trong lookbook Atelier Order'
     },
     footwear: {
       index: '02 / 04',
-      caption: 'New York, London',
+      caption: 'Harajuku, Shibuya',
       src: 'assets/cat-footwear.jpg',
       pos: '50% 58%',
       alt: 'Giày da lộn màu đá và bốt cổ thấp trên nền bê tông'
     },
     wellness: {
       index: '03 / 04',
-      caption: 'Tokyo, Los Angeles',
+      caption: 'Ginza, Osaka',
       src: 'assets/cat-wellness.jpg',
       pos: '50% 52%',
       alt: 'Lọ thủy tinh hổ phách và bình gốm mờ dòng chăm sóc sức khỏe'
     },
     objects: {
       index: '04 / 04',
-      caption: 'Kyoto, Copenhagen',
+      caption: 'Kyoto, Kanazawa',
       src: 'assets/cat-objects.jpg',
       pos: '50% 48%',
       alt: 'Ấm trà gốm đen mờ, đèn bàn và ly thủy tinh gân'
@@ -160,7 +160,6 @@
 
   let bag = loadBag();
   let activeCat = 'all';
-  let activeRoute = 'all';
   let activeHeroKey = 'apparel';
   let qvState = { productId: null, variant: '' };
   let lastFocusedEl = null;
@@ -333,17 +332,15 @@
 
   /* 3. Catalogue Filtering */
   const catBtns = Array.from(document.querySelectorAll('[data-filter-cat]'));
-  const routeBtns = Array.from(document.querySelectorAll('[data-filter-route]'));
   const catalogueGrid = document.getElementById('catalogue-grid');
   const catalogueItems = Array.from(document.querySelectorAll('.catalogue-item'));
   const catalogueEmpty = document.getElementById('catalogue-empty');
+  const catalogueCount = document.getElementById('catalogue-count');
 
   function applyCatalogueFilters() {
     let visibleCount = 0;
     catalogueItems.forEach((item) => {
-      const matchCat = activeCat === 'all' || item.dataset.cat === activeCat;
-      const matchRoute = activeRoute === 'all' || item.dataset.route === activeRoute;
-      const show = matchCat && matchRoute;
+      const show = activeCat === 'all' || item.dataset.cat === activeCat;
       item.hidden = !show;
       if (show) {
         visibleCount += 1;
@@ -351,6 +348,7 @@
       }
     });
     if (catalogueGrid) catalogueGrid.dataset.visibleCount = String(visibleCount);
+    if (catalogueCount) catalogueCount.textContent = `${visibleCount} món`;
     if (catalogueEmpty) catalogueEmpty.hidden = visibleCount > 0;
   }
 
@@ -358,18 +356,6 @@
     btn.addEventListener('click', () => {
       activeCat = btn.dataset.filterCat || 'all';
       catBtns.forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-pressed', active ? 'true' : 'false');
-      });
-      applyCatalogueFilters();
-    });
-  });
-
-  routeBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeRoute = btn.dataset.filterRoute || 'all';
-      routeBtns.forEach((b) => {
         const active = b === btn;
         b.classList.toggle('is-active', active);
         b.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -499,7 +485,7 @@
 
       const meta = document.createElement('div');
       meta.className = 'bag-row-meta';
-      meta.textContent = `${product.cat}, Tuyến ${product.route}, Phân loại: ${entry.variant}`;
+      meta.textContent = `${product.cat}, ${product.origin} (Nhật), Phân loại: ${entry.variant}`;
       info.append(title, meta);
 
       if (entry.note) {
@@ -626,7 +612,7 @@
       qvImg.alt = product.title;
       qvImg.style.objectPosition = product.objectPosition || '50% 50%';
     }
-    if (qvMeta) qvMeta.textContent = `${product.cat}, Tuyến ${product.route}`;
+    if (qvMeta) qvMeta.textContent = `${product.cat}, Nội địa Nhật · ${product.origin}`;
     if (qvTitle) qvTitle.textContent = product.title;
     if (qvDesc) qvDesc.textContent = product.desc;
     if (qvNote) qvNote.value = '';
@@ -734,12 +720,12 @@
   if (bagCopyBtn) {
     bagCopyBtn.addEventListener('click', async () => {
       if (!bag.length) return;
-      const lines = ['[ATELIER ORDER] Yêu cầu báo giá danh sách món:'];
+      const lines = ['[ATELIER ORDER · HÀNG NHẬT] Yêu cầu báo giá danh sách món:'];
       bag.forEach((entry, idx) => {
         const product = PRODUCTS[entry.id];
         if (!product) return;
         const notePart = entry.note ? `, ghi chú: ${entry.note}` : '';
-        lines.push(`${idx + 1}. ${product.title} (${product.route}, ${entry.variant}) x${entry.qty}${notePart}`);
+        lines.push(`${idx + 1}. ${product.title} (${product.origin}, ${entry.variant}) x${entry.qty}${notePart}`);
       });
       const summary = lines.join('\n');
       try {
@@ -790,13 +776,13 @@
         return;
       }
 
-      const routeRadio = quoteForm.querySelector('input[name="route"]:checked');
-      const selectedRoute = routeRadio ? routeRadio.value : 'Âu';
+      const categoryRadio = quoteForm.querySelector('input[name="category"]:checked');
+      const selectedCategory = categoryRadio ? categoryRadio.value : 'Thời trang';
       const noteValue = quoteNote ? quoteNote.value.trim() : '';
 
       const draftLines = [
-        '[ATELIER ORDER] Yêu cầu báo giá link sản phẩm',
-        `Tuyến xuất xứ: ${selectedRoute}`,
+        '[ATELIER ORDER · HÀNG NHẬT] Yêu cầu báo giá link sản phẩm',
+        `Nhóm hàng: ${selectedCategory}`,
         `Link: ${parsedUrl.href}`,
         `Ghi chú: ${noteValue || 'Không có ghi chú thêm'}`
       ];

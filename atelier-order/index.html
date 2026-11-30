@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Atelier Order, Tuyển chọn hàng order chính hãng</title>
-  <meta name="description" content="Tuyển chọn thời trang, giày dép, thực phẩm chức năng và đồ gia dụng chính hãng từ Âu, Mỹ, Nhật và Hàn.">
+  <title>Atelier Order, Tuyển chọn hàng Nhật nội địa chính hãng</title>
+  <meta name="description" content="Tuyển chọn thời trang, giày dép, thực phẩm chức năng và đồ gia dụng chính hãng nội địa Nhật Bản.">
   <script>document.documentElement.classList.add('js');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,7 +20,7 @@
       <a class="brand" href="#top">ATELIER ORDER</a>
       <nav class="site-nav" id="site-nav" aria-label="Điều hướng chính">
         <a href="#catalogue">Catalogue</a>
-        <a href="#routes">Hành trình</a>
+        <a href="#journey">Hành trình</a>
         <a href="#quote">Báo giá link</a>
       </nav>
       <div class="header-actions">
@@ -38,8 +38,8 @@
     <section class="hero" id="top">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <h1>Curated from abroad.</h1>
-          <p class="lead">Tuyển chọn hàng order chính hãng từ Âu, Mỹ, Nhật và Hàn.</p>
+          <h1>Curated from Japan.</h1>
+          <p class="lead">Tuyển chọn hàng order nội địa Nhật Bản chính hãng.</p>
           <div class="hero-actions">
             <a class="btn btn--primary" href="#catalogue">Xem tuyển tập</a>
             <a class="btn btn--secondary" href="#quote">Gửi link báo giá</a>
@@ -67,12 +67,12 @@
 
         <div class="hero-stage">
           <figure class="hero-figure">
-            <div class="hero-frame" data-slot="hero" data-alt="Lookbook tuyển chọn hàng quốc tế tại studio">
+            <div class="hero-frame" data-slot="hero" data-alt="Lookbook tuyển chọn hàng nội địa Nhật Bản tại studio">
               <img class="hero-img hero-img--base" id="hero-img-base" src="assets/hero-editorial.jpg" alt="Áo khoác dạ dáng dài màu than trong lookbook Atelier Order" style="object-position: 50% 14%;" fetchpriority="high">
               <img class="hero-img hero-img--curtain" id="hero-img-curtain" src="assets/hero-editorial.jpg" alt="" style="object-position: 50% 14%;" aria-hidden="true">
             </div>
             <figcaption class="hero-caption">
-              <span class="hero-caption-label" id="hero-caption">Paris, Milan</span>
+              <span class="hero-caption-label" id="hero-caption">Tokyo, Aoyama</span>
               <span class="hero-caption-index num" id="hero-index">01 / 04</span>
             </figcaption>
           </figure>
@@ -80,27 +80,27 @@
       </div>
     </section>
 
-    <div class="marquee-band" id="marquee-band" role="region" aria-label="Thành phố nguồn hàng">
+    <div class="marquee-band" id="marquee-band" role="region" aria-label="Khu phố và nguồn hàng Nhật Bản">
       <div class="container marquee-shell">
         <div class="marquee-viewport">
           <div class="marquee-track">
             <ul class="marquee-group">
-              <li>Paris</li>
-              <li>Milan</li>
-              <li>New York</li>
               <li>Tokyo</li>
-              <li>Seoul</li>
-              <li>Copenhagen</li>
-              <li>London</li>
+              <li>Kyoto</li>
+              <li>Osaka</li>
+              <li>Ginza</li>
+              <li>Aoyama</li>
+              <li>Shibuya</li>
+              <li>Fukuoka</li>
             </ul>
             <ul class="marquee-group" aria-hidden="true">
-              <li>Paris</li>
-              <li>Milan</li>
-              <li>New York</li>
               <li>Tokyo</li>
-              <li>Seoul</li>
-              <li>Copenhagen</li>
-              <li>London</li>
+              <li>Kyoto</li>
+              <li>Osaka</li>
+              <li>Ginza</li>
+              <li>Aoyama</li>
+              <li>Shibuya</li>
+              <li>Fukuoka</li>
             </ul>
           </div>
         </div>
@@ -121,13 +121,7 @@
               <button type="button" class="filter-tab" data-filter-cat="objects" aria-pressed="false">Đồ gia dụng</button>
             </div>
             <div class="catalogue-subcontrols">
-              <div class="filter-group" role="group" aria-label="Lọc theo tuyến hàng">
-                <button type="button" class="route-pill is-active" data-filter-route="all" aria-pressed="true">Mọi tuyến</button>
-                <button type="button" class="route-pill" data-filter-route="eu" aria-pressed="false">Âu</button>
-                <button type="button" class="route-pill" data-filter-route="us" aria-pressed="false">Mỹ</button>
-                <button type="button" class="route-pill" data-filter-route="jp" aria-pressed="false">Nhật</button>
-                <button type="button" class="route-pill" data-filter-route="kr" aria-pressed="false">Hàn</button>
-              </div>
+              <span class="catalogue-count num" id="catalogue-count" aria-live="polite">8 món</span>
               <div class="view-toggle" role="group" aria-label="Chế độ xem lưới">
                 <button type="button" class="view-btn is-active" data-grid-cols="2" aria-pressed="true">2 cột</button>
                 <button type="button" class="view-btn" data-grid-cols="1" aria-pressed="false">1 cột</button>
@@ -137,7 +131,7 @@
         </div>
 
         <div class="catalogue-grid" id="catalogue-grid" data-visible-count="8">
-          <article class="catalogue-item" data-id="double-breasted-wool-coat" data-cat="apparel" data-route="eu" data-reveal>
+          <article class="catalogue-item" data-id="double-breasted-wool-coat" data-cat="apparel" data-reveal>
             <button type="button" class="item-media-btn" data-quick-view="double-breasted-wool-coat" aria-label="Chi tiết Double-Breasted Wool Coat">
               <div class="item-media" data-slot="item-1" data-alt="Áo khoác dạ hai hàng khuy màu than">
                 <img src="assets/hero-editorial.jpg" alt="Áo khoác dạ hai hàng khuy màu than phom suông" style="object-position: 50% 20%;" loading="lazy">
@@ -148,9 +142,9 @@
             </h3>
             <div class="item-meta">
               <span>Thời trang</span>
-              <span>Âu</span>
+              <span>Tokyo</span>
             </div>
-            <p class="item-note">Dạ ép lông cừu chuẩn châu Âu.</p>
+            <p class="item-note">Dạ ép lông cừu chuẩn Nhật.</p>
             <div class="item-footer">
               <span class="item-price">Báo giá theo ngày</span>
               <div class="item-actions">
@@ -160,7 +154,7 @@
             </div>
           </article>
 
-          <article class="catalogue-item" data-id="travertine-cashmere-set" data-cat="apparel" data-route="kr" data-reveal>
+          <article class="catalogue-item" data-id="travertine-cashmere-set" data-cat="apparel" data-reveal>
             <button type="button" class="item-media-btn" data-quick-view="travertine-cashmere-set" aria-label="Chi tiết Travertine Cashmere Set">
               <div class="item-media" data-slot="item-2" data-alt="Áo khoác màu lạc đà và blazer đen trên bệ đá">
                 <img src="assets/cat-apparel.jpg" alt="Áo khoác len lạc đà và blazer đen tối giản" loading="lazy">
@@ -171,9 +165,9 @@
             </h3>
             <div class="item-meta">
               <span>Thời trang</span>
-              <span>Hàn</span>
+              <span>Aoyama</span>
             </div>
-            <p class="item-note">Len pha cashmere tối giản từ Seoul.</p>
+            <p class="item-note">Len cashmere tối giản Tokyo.</p>
             <div class="item-footer">
               <span class="item-price">Báo giá theo ngày</span>
               <div class="item-actions">
@@ -183,7 +177,7 @@
             </div>
           </article>
 
-          <article class="catalogue-item" data-id="suede-runner-ankle-boot" data-cat="footwear" data-route="us" data-reveal>
+          <article class="catalogue-item" data-id="suede-runner-ankle-boot" data-cat="footwear" data-reveal>
             <button type="button" class="item-media-btn" data-quick-view="suede-runner-ankle-boot" aria-label="Chi tiết Suede Runner and Ankle Boot">
               <div class="item-media" data-slot="item-3" data-alt="Giày thể thao da lộn và bốt cổ thấp trên nền bê tông">
                 <img src="assets/cat-footwear.jpg" alt="Giày thể thao da lộn màu đá và bốt da đen" style="object-position: 50% 60%;" loading="lazy">
@@ -194,9 +188,9 @@
             </h3>
             <div class="item-meta">
               <span>Giày dép</span>
-              <span>Mỹ</span>
+              <span>Harajuku</span>
             </div>
-            <p class="item-note">Da lộn mịn giữ trọn hộp hãng.</p>
+            <p class="item-note">Da lộn mịn giữ hộp Nhật.</p>
             <div class="item-footer">
               <span class="item-price">Báo giá theo ngày</span>
               <div class="item-actions">
@@ -206,7 +200,7 @@
             </div>
           </article>
 
-          <article class="catalogue-item" data-id="sculpted-leather-loafer" data-cat="footwear" data-route="eu" data-reveal>
+          <article class="catalogue-item" data-id="sculpted-leather-loafer" data-cat="footwear" data-reveal>
             <button type="button" class="item-media-btn" data-quick-view="sculpted-leather-loafer" aria-label="Chi tiết Sculpted Leather Loafer">
               <div class="item-media" data-slot="item-4" data-alt="Giày loafer da đen thủ công trên bàn đá">
                 <img src="assets/cat-loafer.jpg" alt="Giày loafer da đen thủ công phom cổ điển" style="object-position: 50% 55%;" loading="lazy">
@@ -217,9 +211,9 @@
             </h3>
             <div class="item-meta">
               <span>Giày dép</span>
-              <span>Âu</span>
+              <span>Ginza</span>
             </div>
-            <p class="item-note">Da bê thuộc thảo mộc đế khâu.</p>
+            <p class="item-note">Da bê thuộc thảo mộc Nhật.</p>
             <div class="item-footer">
               <span class="item-price">Báo giá theo ngày</span>
               <div class="item-actions">
@@ -229,7 +223,7 @@
             </div>
           </article>
 
-          <article class="catalogue-item" data-id="botanical-daily-complex" data-cat="wellness" data-route="jp" data-reveal>
+          <article class="catalogue-item" data-id="botanical-daily-complex" data-cat="wellness" data-reveal>
             <button type="button" class="item-media-btn" data-quick-view="botanical-daily-complex" aria-label="Chi tiết Botanical Daily Complex">
               <div class="item-media" data-slot="item-5" data-alt="Lọ thủy tinh hổ phách thực phẩm bổ sung nội địa Nhật">
                 <img src="assets/cat-wellness.jpg" alt="Bộ lọ thủy tinh hổ phách và bình gốm tối giản" loading="lazy">
@@ -240,9 +234,9 @@
             </h3>
             <div class="item-meta">
               <span>Thực phẩm chức năng</span>
-              <span>Nhật</span>
+              <span>Tokyo</span>
             </div>
-            <p class="item-note">Thảo mộc nội địa Nhật chuẩn hạn.</p>
+            <p class="item-note">Thảo mộc nội địa Nhật.</p>
             <div class="item-footer">
               <span class="item-price">Báo giá theo ngày</span>
               <div class="item-actions">
@@ -252,9 +246,9 @@
             </div>
           </article>
 
-          <article class="catalogue-item" data-id="liposomal-vitamin-reserve" data-cat="wellness" data-route="us" data-reveal>
+          <article class="catalogue-item" data-id="liposomal-vitamin-reserve" data-cat="wellness" data-reveal>
             <button type="button" class="item-media-btn" data-quick-view="liposomal-vitamin-reserve" aria-label="Chi tiết Liposomal Vitamin Reserve">
-              <div class="item-media" data-slot="item-6" data-alt="Lọ vitamin dạng liposomal tuyến Mỹ">
+              <div class="item-media" data-slot="item-6" data-alt="Lọ vitamin dạng liposomal nội địa Nhật">
                 <img src="assets/cat-wellness-jp.jpg" alt="Lọ thủy tinh tối màu bảo quản dưỡng chất" style="object-position: 50% 50%;" loading="lazy">
               </div>
             </button>
@@ -263,9 +257,9 @@
             </h3>
             <div class="item-meta">
               <span>Thực phẩm chức năng</span>
-              <span>Mỹ</span>
+              <span>Osaka</span>
             </div>
-            <p class="item-note">Dưỡng chất nhập từ nhà thuốc Mỹ.</p>
+            <p class="item-note">Dưỡng chất nhà thuốc Nhật.</p>
             <div class="item-footer">
               <span class="item-price">Báo giá theo ngày</span>
               <div class="item-actions">
@@ -275,7 +269,7 @@
             </div>
           </article>
 
-          <article class="catalogue-item" data-id="kuro-stoneware-tea-set" data-cat="objects" data-route="jp" data-reveal>
+          <article class="catalogue-item" data-id="kuro-stoneware-tea-set" data-cat="objects" data-reveal>
             <button type="button" class="item-media-btn" data-quick-view="kuro-stoneware-tea-set" aria-label="Chi tiết Kuro Stoneware Tea Set">
               <div class="item-media" data-slot="item-7" data-alt="Bộ ấm trà gốm đen mờ và ly thủy tinh gân">
                 <img src="assets/cat-objects.jpg" alt="Ấm trà gốm đen mờ, đèn bàn và ly thủy tinh gân" loading="lazy">
@@ -286,9 +280,9 @@
             </h3>
             <div class="item-meta">
               <span>Đồ gia dụng</span>
-              <span>Nhật</span>
+              <span>Kyoto</span>
             </div>
-            <p class="item-note">Gốm men mờ Kyoto đóng chống sốc.</p>
+            <p class="item-note">Gốm men mờ Kyoto.</p>
             <div class="item-footer">
               <span class="item-price">Báo giá theo ngày</span>
               <div class="item-actions">
@@ -298,7 +292,7 @@
             </div>
           </article>
 
-          <article class="catalogue-item" data-id="gallery-gift-curation" data-cat="objects" data-route="eu" data-reveal>
+          <article class="catalogue-item" data-id="gallery-gift-curation" data-cat="objects" data-reveal>
             <button type="button" class="item-media-btn" data-quick-view="gallery-gift-curation" aria-label="Chi tiết Gallery Gift Curation">
               <div class="item-media" data-slot="item-8" data-alt="Set hộp quà tặng gốm và vật dụng bàn làm việc">
                 <img src="assets/editorial-campaign.jpg" alt="Cốc gốm, hộp quà và phụ kiện bàn làm việc tuyển chọn" style="object-position: 86% 74%;" loading="lazy">
@@ -309,9 +303,9 @@
             </h3>
             <div class="item-meta">
               <span>Đồ gia dụng</span>
-              <span>Âu</span>
+              <span>Kanazawa</span>
             </div>
-            <p class="item-note">Bộ quà tặng tinh giản châu Âu.</p>
+            <p class="item-note">Bộ quà tặng thủ công Nhật.</p>
             <div class="item-footer">
               <span class="item-price">Báo giá theo ngày</span>
               <div class="item-actions">
@@ -326,53 +320,53 @@
       </div>
     </section>
 
-    <section class="routes-section" id="routes">
+    <section class="routes-section" id="journey">
       <div class="container">
         <div class="routes-head">
-          <h2>One house, four routes.</h2>
+          <h2>Direct from Japan.</h2>
         </div>
 
         <figure class="campaign-plate" data-reveal>
-          <div class="campaign-frame" data-slot="campaign" data-alt="Bàn trưng bày tuyển tập hàng order quốc tế">
+          <div class="campaign-frame" data-slot="campaign" data-alt="Bàn trưng bày tuyển tập hàng order nội địa Nhật Bản">
             <img src="assets/editorial-campaign.jpg" alt="Hộp quà, áo len cashmere, giày da, lọ thực phẩm chức năng và ly gốm trên bàn đá travertine" loading="lazy">
           </div>
-          <figcaption class="campaign-caption">Kiểm tra tem nhãn và đóng gói trước khi chuyển về Việt Nam.</figcaption>
+          <figcaption class="campaign-caption">Kiểm tem nội địa và đóng gói kỹ trước khi bay từ Nhật.</figcaption>
         </figure>
 
         <div class="routes-table-wrap">
           <table class="routes-table">
             <thead>
               <tr>
-                <th scope="col">Tuyến hàng</th>
-                <th scope="col">Nhóm thế mạnh</th>
-                <th scope="col">Lịch gom chuyến</th>
+                <th scope="col">Nhóm hàng</th>
+                <th scope="col">Nguồn mua</th>
+                <th scope="col">Lịch bay</th>
                 <th scope="col">Kiểm định</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td data-label="Tuyến hàng">Âu</td>
-                <td data-label="Nhóm thế mạnh">Thời trang, giày da</td>
-                <td data-label="Lịch gom chuyến">Hàng tuần</td>
-                <td data-label="Kiểm định">Hóa đơn, niêm phong</td>
+                <td data-label="Nhóm hàng">Thời trang</td>
+                <td data-label="Nguồn mua">Uniqlo, GU, Beams</td>
+                <td data-label="Lịch bay">Hàng tuần</td>
+                <td data-label="Kiểm định">Tag Nhật, hóa đơn</td>
               </tr>
               <tr>
-                <td data-label="Tuyến hàng">Mỹ</td>
-                <td data-label="Nhóm thế mạnh">Thực phẩm chức năng, giày</td>
-                <td data-label="Lịch gom chuyến">Mỗi tuần</td>
-                <td data-label="Kiểm định">Mã vạch, hạn dùng</td>
+                <td data-label="Nhóm hàng">Giày dép</td>
+                <td data-label="Nguồn mua">ABC-Mart, Asics</td>
+                <td data-label="Lịch bay">Hàng tuần</td>
+                <td data-label="Kiểm định">Giữ nguyên hộp</td>
               </tr>
               <tr>
-                <td data-label="Tuyến hàng">Nhật</td>
-                <td data-label="Nhóm thế mạnh">Thực phẩm chức năng, gốm</td>
-                <td data-label="Lịch gom chuyến">Liên tục</td>
-                <td data-label="Kiểm định">Tem nội địa, chống sốc</td>
+                <td data-label="Nhóm hàng">Thực phẩm chức năng</td>
+                <td data-label="Nguồn mua">Nhà thuốc nội địa</td>
+                <td data-label="Lịch bay">Liên tục</td>
+                <td data-label="Kiểm định">Tem Nhật, hạn dùng</td>
               </tr>
               <tr>
-                <td data-label="Tuyến hàng">Hàn</td>
-                <td data-label="Nhóm thế mạnh">Thời trang, dưỡng da</td>
-                <td data-label="Lịch gom chuyến">Linh hoạt</td>
-                <td data-label="Kiểm định">Nhãn hãng, phụ kiện</td>
+                <td data-label="Nhóm hàng">Đồ gia dụng</td>
+                <td data-label="Nguồn mua">Rakuten, Muji, Kyoto</td>
+                <td data-label="Lịch bay">Hàng tuần</td>
+                <td data-label="Kiểm định">Đóng chống sốc</td>
               </tr>
             </tbody>
           </table>
@@ -381,14 +375,14 @@
         <div class="steps-grid">
           <div class="step-card" data-reveal>
             <h3><span class="step-index">01</span>Chọn món hoặc dán link</h3>
-            <p>Chọn món hoặc gửi link.</p>
+            <p>Chọn mẫu hoặc gửi link Nhật.</p>
           </div>
           <div class="step-card" data-reveal>
-            <h3><span class="step-index">02</span>Xác nhận báo giá và cọc</h3>
-            <p>Báo giá theo ngày.</p>
+            <h3><span class="step-index">02</span>Báo giá theo tỷ giá yên</h3>
+            <p>Chốt giá theo ngày.</p>
           </div>
           <div class="step-card" data-reveal>
-            <h3><span class="step-index">03</span>Bay thẳng và giao tận tay</h3>
+            <h3><span class="step-index">03</span>Bay thẳng về Việt Nam</h3>
             <p>Cập nhật lộ trình giao.</p>
           </div>
         </div>
@@ -399,40 +393,40 @@
       <div class="container quote-grid">
         <div class="quote-intro">
           <h2>Request a quote.</h2>
-          <p class="lead">Dán link Zara, COS, Uniqlo, Amazon, Sephora để báo giá.</p>
+          <p class="lead">Dán link Uniqlo JP, Rakuten, Amazon JP, Mercari để báo giá.</p>
         </div>
 
         <form class="quote-form" id="quote-form" data-endpoint="" novalidate>
           <div class="field">
-            <label for="quote-url">Link sản phẩm nước ngoài</label>
-            <input id="quote-url" name="url" type="url" required placeholder="https://www.cos.com/...">
+            <label for="quote-url">Link sản phẩm Nhật Bản</label>
+            <input id="quote-url" name="url" type="url" required placeholder="https://www.uniqlo.com/jp/...">
           </div>
 
           <fieldset class="route-fieldset">
-            <legend>Tuyến xuất xứ</legend>
+            <legend>Nhóm sản phẩm</legend>
             <div class="route-radios">
               <label class="radio-option">
-                <input type="radio" name="route" value="Âu" checked>
-                <span>Âu</span>
+                <input type="radio" name="category" value="Thời trang" checked>
+                <span>Thời trang</span>
               </label>
               <label class="radio-option">
-                <input type="radio" name="route" value="Mỹ">
-                <span>Mỹ</span>
+                <input type="radio" name="category" value="Giày dép">
+                <span>Giày dép</span>
               </label>
               <label class="radio-option">
-                <input type="radio" name="route" value="Nhật">
-                <span>Nhật</span>
+                <input type="radio" name="category" value="Thực phẩm chức năng">
+                <span>TPCN</span>
               </label>
               <label class="radio-option">
-                <input type="radio" name="route" value="Hàn">
-                <span>Hàn</span>
+                <input type="radio" name="category" value="Đồ gia dụng">
+                <span>Gia dụng</span>
               </label>
             </div>
           </fieldset>
 
           <div class="field">
             <label for="quote-note">Size, màu sắc hoặc ghi chú</label>
-            <input id="quote-note" name="note" type="text" placeholder="Ví dụ: Size M, màu đen, giữ nguyên hộp">
+            <input id="quote-note" name="note" type="text" placeholder="Ví dụ: Size M (JP), màu đen, giữ nguyên hộp">
           </div>
 
           <div class="quote-submit-row">
@@ -457,7 +451,7 @@
     <div class="container footer-grid">
       <div class="footer-letter">
         <p class="footer-sign">Atelier Order</p>
-        <p>Kiểm hóa đơn và đóng gói kỹ trước khi giao.</p>
+        <p>Kiểm hóa đơn Nhật và đóng gói kỹ trước khi giao.</p>
       </div>
       <div class="footer-links">
         <div class="footer-contact-row">
