@@ -1,30 +1,42 @@
-# Atelier Order
+# Atelier Order — Production Storefront & Admin Portal
 
-Standalone interactive editorial web prototype for **Atelier Order**, a dedicated Japan personal shopping and domestic Japanese order curation storefront serving Vietnam (Tokyo, Kyoto, Osaka, Ginza, Aoyama, Shibuya, Fukuoka).
+Ứng dụng web giới thiệu & đặt hàng order nội địa Nhật Bản (Vite + React + TypeScript), hỗ trợ chế độ **Local Demo (`localStorage`)** mặc định và nâng cấp **Supabase (PostgreSQL + Auth + Storage)** khi điền biến môi trường.
 
-## Design Concept
-
-- **Theme**: Specimen (light warm oat paper, near-black ink, razor-hairline `Bodoni Moda` display serif paired with `Be Vietnam Pro` body typography and `Geist Mono` tabular figures).
-- **Motion & Interaction**:
-  - Scroll-linked left reading progress hairline (`.spine`) using `animation-timeline: scroll(root)` when supported.
-  - Four-chapter interactive Lookbook Stage in the Hero with `clip-path` curtain reveal transitions, touch swipe, and arrow-key navigation.
-  - Japan district marquee band with pause/resume control.
-  - Category filtering across an asymmetric 12-column editorial grid with live item count and mobile 2-col / 1-col Zara-style view switcher.
-  - Focus-trapped Quick View modal and slide-over Order Bag drawer with `localStorage` persistence and clipboard export for Zalo / Messenger.
-  - Japan Quote Desk form (Uniqlo JP, Rakuten, Amazon JP, Mercari, Zara JP) generating an honest copyable order-inquiry draft without simulated backend submission.
-
-## Preview Locally
-
-Open `index.html` directly in a browser, or serve the folder over HTTP:
+## 1. Chạy Local Development
 
 ```bash
-python -m http.server 8080 --directory Web_Design/atelier-order
+npm install
+npm run dev
 ```
 
-Then visit `http://localhost:8080`.
+Mở trình duyệt tại URL Vite hiển thị (mặc định `http://localhost:5173`).
 
-## Replacing Concept Assets & Contact Details
+Các lệnh kiểm tra chất lượng:
 
-- **Images**: Replace the files in `assets/` (`hero-editorial.jpg`, `cat-apparel.jpg`, `cat-footwear.jpg`, `cat-wellness.jpg`, `cat-objects.jpg`, `editorial-campaign.jpg`), or call `window.hallmarkSlots({ hero: 'path/to/photo.jpg', campaign: 'path/to/banner.jpg' })` at runtime.
-- **Contact channels**: Update `<span class="fill" data-fill="contact">` in `index.html` with your live Zalo OA or Messenger link.
-- **Quote form submission**: Wire `#quote-form`'s `data-endpoint` attribute and submit handler in `app.js` when connecting a live backend endpoint.
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+## 2. Kết nối Supabase (3 bước)
+
+1. Tạo project mới trên [Supabase](https://supabase.com/), vào **SQL Editor** và chạy lần lượt:
+   - [`supabase/schema.sql`](./supabase/schema.sql)
+   - [`supabase/seed.sql`](./supabase/seed.sql)
+2. Trong **Authentication → Users**, tạo tài khoản Admin (Email + Password) để đăng nhập `/admin`.
+3. Sao chép `.env.example` thành `.env.local` và điền:
+   ```env
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-anon-key
+   ```
+
+## 3. Cập nhật Zalo & Messenger của Shop
+
+Mở [`src/config/brand.ts`](./src/config/brand.ts) và thay thế `zaloUrl`, `messengerUrl` trong `BRAND_CONFIG.contact` (đổi `isPlaceholderContact` thành `false` khi đã gắn link thật).
+
+## 4. Deploy lên Vercel
+
+1. Push thư mục `Atelier_Order` lên GitHub hoặc chọn **Root Directory** là `Atelier_Order`.
+2. Framework Preset: **Vite** (`npm run build`, Output Directory: `dist`). File [`vercel.json`](./vercel.json) đã cấu hình SPA rewrite cho `/admin`.
+3. Thêm `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY` vào **Environment Variables** trên Vercel nếu dùng Supabase.
