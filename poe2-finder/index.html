@@ -4,20 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>POE2 Best Build Finder</title>
-<meta name="description" content="Path of Exile 2 build finder: pin what you have, calculate the rest. Unofficial fan tool.">
+<meta name="description" content="Path of Exile 2 build finder: pin what you have, leave the rest open. Unofficial fan tool.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="wrap">
 <header class="hero">
-  <div class="hero-main">
-    <div id="heroIcon" class="hero-icon" aria-hidden="true"></div>
-    <div>
-      <h1>POE2 Best Build Finder</h1>
-      <p class="tagline">Select what you want and have first — we calculate the others.</p>
-      <p class="sub">Level 90 · Floor tier · full passive tree (113 points) · ascendancy 8/8</p>
-    </div>
+  <div class="portrait" id="portrait" aria-hidden="true"></div>
+  <div class="titleblock">
+    <h1>POE2 Best Build Finder</h1>
+    <div class="sub" id="heroSub"></div>
   </div>
-  <div class="hero-controls">
+  <dl class="meta" id="heroMeta"></dl>
+  <button id="themeToggle" type="button">Light theme</button>
+</header>
+
+<section class="controls" aria-label="Build controls">
+  <div class="controlrow">
     <label>League
       <select id="league">
         <option>Conquerors of Wraeclast</option>
@@ -26,53 +29,116 @@
         <option>Hardcore</option>
       </select>
     </label>
-    <button id="themeToggle" type="button" aria-label="Toggle light or dark theme">Light</button>
+    <label>Enemy model
+      <select id="enemy">
+        <option value="mapping">Mapping · level 82</option>
+        <option value="boss">Map boss · 82</option>
+        <option value="pinnacle">Pinnacle boss · 82</option>
+      </select>
+    </label>
+    <label>Level
+      <input id="level" type="number" min="1" max="100" value="90">
+    </label>
+    <label class="gate"><input id="resistGate" type="checkbox"> Resist gate (75/75/75 only)</label>
+    <span class="health" role="status"><span class="dot down"></span>Calc not connected on this page</span>
   </div>
-</header>
-
-<main>
-<section class="panel" aria-labelledby="buildHeading">
-  <h2 id="buildHeading">Your build</h2>
-  <div class="pickers">
-    <div class="picker" data-picker="class"></div>
-    <div class="picker" data-picker="ascendancy"></div>
-    <div class="picker" data-picker="skill"></div>
-    <div class="picker" data-picker="support"></div>
+  <div class="alert" role="status">
+    <strong>Calc service not connected yet.</strong>
+    <span>This public page is the finder UI; live Generate needs the hosted calc service (Oracle hosting pending).
+    No numbers are invented here — the measured reference table below is real precomputed data, clearly labelled.</span>
   </div>
-  <div class="summary" id="summary" aria-live="polite"></div>
-  <button id="generate" class="generate" type="button">Generate</button>
-  <div id="generateResult" class="result" aria-live="polite"></div>
+  <div class="placeholders" id="placeholders"></div>
+  <div class="examplebar">
+    <button id="loadExample" class="outline" type="button">Start from measured example (Sorceress / Stormweaver / Fireball + Spark pinned, supports open)</button>
+    <button id="clearAll" class="ghost" type="button">Clear all — everything open</button>
+    <span class="note" id="coverageNote"></span>
+  </div>
 </section>
 
-<section class="panel layout" aria-labelledby="sheetHeading">
-  <h2 id="sheetHeading" class="sr-only">Character sheet</h2>
-  <div class="doll" id="doll" aria-label="Equipment"></div>
-  <div class="stats" id="stats" aria-label="Stats"></div>
+<section class="genbar" aria-label="What Generate will do">
+  <div class="genrow">
+    <strong>What Generate will do</strong>
+    <span id="chips"></span>
+    <button id="generate" class="generate" type="button">Generate</button>
+  </div>
+  <p class="summary" id="summary"></p>
+  <p class="blockers" id="blockers" role="alert"></p>
+  <div id="generateResult" aria-live="polite"></div>
+  <p class="note">Selection ≠ execution: changing pickers or pins only updates this summary. Nothing calculates
+  until Generate is clicked. Numbers are Path of Building model numbers; DPS and EHP do not depend on league,
+  only the cost labels do.</p>
 </section>
 
-<section class="panel" aria-labelledby="skillsHeading">
-  <h2 id="skillsHeading">Skills</h2>
-  <div id="skillGroups"></div>
-  <h3>Passive tree</h3>
-  <p id="treeSummary" class="muted"></p>
+<div class="row">
+  <section class="panel" aria-label="Equipment">
+    <h2>Equipment <span class="note">tap a slot for its card</span></h2>
+    <div class="body">
+      <div class="doll" id="doll"></div>
+      <div class="itemcard" id="itemcard" aria-live="polite"></div>
+      <p class="note">Augment sockets and flasks/charms are display-only in v1. Only the weapon tier and the
+      resist-gear axis reach the engine; offhand, amulet and belt are placeholders.</p>
+    </div>
+  </section>
+  <section class="panel stats" aria-label="Stats">
+    <h2>Stats <span class="note">run Generate, then select a build</span></h2>
+    <div class="body" id="stats"></div>
+  </section>
+</div>
+
+<div class="row2">
+  <section class="panel" aria-label="Skills">
+    <h2>Skills <span class="note" id="skillsNote">support sockets 1–5</span></h2>
+    <div class="body" id="skillGroups"></div>
+  </section>
+  <section class="panel" aria-label="Passive tree">
+    <h2>Passive tree <span class="note">summary only</span></h2>
+    <div class="body" id="treePanel"></div>
+  </section>
+</div>
+
+<section class="panel" id="reference" aria-label="Measured reference">
+  <h2>Measured reference — all 27 ascendancies
+    <span class="sorts" role="group" aria-label="Sort reference table">
+      <button type="button" data-sort="top" aria-pressed="true">Mapping</button>
+      <button type="button" data-sort="boss" aria-pressed="false">Boss</button>
+      <button type="button" data-sort="pinnacle" aria-pressed="false">Pinnacle</button>
+    </span>
+  </h2>
+  <div class="body" style="padding:0">
+    <p class="note" style="padding:10px 14px 0">Precomputed reference, measured 2026-12-14 (Floor tier, level 90,
+    resist gate 12/12, 113/113 points + ascendancy 8/8). This is <strong>not</strong> live Generate output.
+    Per-slice unmodelled mechanics apply (e.g. culling model, channelling stance); greedy local optima;
+    keystones/jewels excluded. Click a row to load that class / ascendancy / skill into the pickers.</p>
+    <div class="tablewrap"><table id="refTable">
+      <thead><tr><th>#</th><th>Class / Ascendancy / Skill</th>
+      <th class="num">Mapping DPS</th><th class="num">Boss DPS</th><th class="num">Pinnacle DPS</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
 </section>
 
-<section class="panel" aria-labelledby="refHeading">
-  <h2 id="refHeading">Measured reference — all 27 ascendancies</h2>
-  <p class="muted">Precomputed reference, measured 2026-12-14 (Floor tier, mapping enemy model, level 90,
-  resist gate 12/12). This is <strong>not</strong> live Generate output. Per-slice unmodelled mechanics apply
-  (e.g. culling model, channelling stance); greedy local optima; keystones/jewels excluded.</p>
-  <div class="tablewrap"><table id="refTable">
-    <thead><tr><th>#</th><th>Class / Ascendancy / Skill</th><th>Mapping DPS</th><th>Boss DPS</th><th>Pinnacle DPS</th></tr></thead>
-    <tbody></tbody>
-  </table></div>
+<section class="panel portal" aria-label="Build portal">
+  <h2 id="portalTitle">Build portal</h2>
+  <div class="body">
+    <div class="portalbox">
+      <p><strong>Not live yet</strong></p>
+      <p class="note">The build portal is designed, not built — nothing is faked here. It will follow the
+      selected league when it lands.</p>
+    </div>
+  </div>
 </section>
-</main>
 
 <footer>
+  <p>Picker data: 10 classes, 27 ascendancies, 568 active skills, 658 support gems, extracted from
+  PathOfBuilding-PoE2 data. Candidate cap 24 per Generate. Layout language referenced from poe.ninja character
+  pages; no poe.ninja assets, branding, or text copied.</p>
   <p>Game art © Grinding Gear Games. Unofficial, non-commercial fan tool — not affiliated with or endorsed by
-  Grinding Gear Games. Icons via poe2db.tw. Numbers are Path of Building model numbers, not in-game measurements.</p>
+  Grinding Gear Games. Icons via poe2db.tw, bundled (10/10 classes, 27/27 ascendancies, 560/568 active skills,
+  624/658 support gems; monogram fallback for the rest; no hotlinking).</p>
+  <p>Equipment slot icons are Path of Building Community assets (MIT-style licence for PoB software; game-art
+  rights not explicitly cleared).</p>
 </footer>
+</div>
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="icons-classes.js"></script>
