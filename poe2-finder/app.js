@@ -420,9 +420,9 @@ async function generate() {
   out.innerHTML = `<p class="note">Calculating live in Path of Building… cold Generate can take ~17–25 s.</p>`;
   try {
     const sup = state.supports.filter(s=>s.mode==="pin"&&s.value).map(s=>s.value);
-    const r = await fetch(cfg.endpoint.replace(/\/$/,"") + "/generate", {
+    const r = await fetch(cfg.endpoint.replace(/\/$/,"") + "/public/generate", {
       method:"POST",
-      headers:{"Content-Type":"application/json", ...(cfg.apiKey?{"X-API-Key":cfg.apiKey}:{})},
+      headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ class:state.sel.class, ascendancy:state.sel.ascendancy,
         mainSkill:state.sel.main, secondSkill:state.mode.second==="pin"?state.sel.second:null,
         supports: sup.length?sup:undefined, league:state.league, tier:state.sel.tier,

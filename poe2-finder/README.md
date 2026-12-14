@@ -17,10 +17,11 @@ Pages has no backend. Live Generate needs the hosted calc service
 (Oracle Always Free, capacity pending). Wiring is one config change in
 `config.js`: set `POE2_CALC.endpoint` to the calc HTTPS URL.
 
-**Caveat:** any API key in `config.js` is public in page source. Prefer a
-proxy, or rely on server-side rate limiting with a publishable key.
-Until configured, Generate shows an honest "calc service not connected yet"
-state — no invented numbers.
+No API key is published: the page calls the calc's unauthenticated
+`POST /public/generate` route, CORS-restricted to this Pages origin and
+rate-limited server-side (private routes still require a token that never
+appears in this repo). Until configured, Generate shows an honest
+"calc service not connected yet" state — no invented numbers.
 
 Game art © Grinding Gear Games. Unofficial non-commercial fan tool, not
 affiliated with GGG. Icons via poe2db.tw.
