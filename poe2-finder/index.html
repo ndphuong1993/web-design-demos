@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POE2 Best Build Finder</title>
+<meta name="description" content="Path of Exile 2 build finder: pin what you have, calculate the rest. Unofficial fan tool.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-main">
+    <div id="heroIcon" class="hero-icon" aria-hidden="true"></div>
+    <div>
+      <h1>POE2 Best Build Finder</h1>
+      <p class="tagline">Select what you want and have first — we calculate the others.</p>
+      <p class="sub">Level 90 · Floor tier · full passive tree (113 points) · ascendancy 8/8</p>
+    </div>
+  </div>
+  <div class="hero-controls">
+    <label>League
+      <select id="league">
+        <option>Conquerors of Wraeclast</option>
+        <option>HC Conquerors of Wraeclast</option>
+        <option>Standard</option>
+        <option>Hardcore</option>
+      </select>
+    </label>
+    <button id="themeToggle" type="button" aria-label="Toggle light or dark theme">Light</button>
+  </div>
+</header>
+
+<main>
+<section class="panel" aria-labelledby="buildHeading">
+  <h2 id="buildHeading">Your build</h2>
+  <div class="pickers">
+    <div class="picker" data-picker="class"></div>
+    <div class="picker" data-picker="ascendancy"></div>
+    <div class="picker" data-picker="skill"></div>
+    <div class="picker" data-picker="support"></div>
+  </div>
+  <div class="summary" id="summary" aria-live="polite"></div>
+  <button id="generate" class="generate" type="button">Generate</button>
+  <div id="generateResult" class="result" aria-live="polite"></div>
+</section>
+
+<section class="panel layout" aria-labelledby="sheetHeading">
+  <h2 id="sheetHeading" class="sr-only">Character sheet</h2>
+  <div class="doll" id="doll" aria-label="Equipment"></div>
+  <div class="stats" id="stats" aria-label="Stats"></div>
+</section>
+
+<section class="panel" aria-labelledby="skillsHeading">
+  <h2 id="skillsHeading">Skills</h2>
+  <div id="skillGroups"></div>
+  <h3>Passive tree</h3>
+  <p id="treeSummary" class="muted"></p>
+</section>
+
+<section class="panel" aria-labelledby="refHeading">
+  <h2 id="refHeading">Measured reference — all 27 ascendancies</h2>
+  <p class="muted">Precomputed reference, measured 2026-12-14 (Floor tier, mapping enemy model, level 90,
+  resist gate 12/12). This is <strong>not</strong> live Generate output. Per-slice unmodelled mechanics apply
+  (e.g. culling model, channelling stance); greedy local optima; keystones/jewels excluded.</p>
+  <div class="tablewrap"><table id="refTable">
+    <thead><tr><th>#</th><th>Class / Ascendancy / Skill</th><th>Mapping DPS</th><th>Boss DPS</th><th>Pinnacle DPS</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+</section>
+</main>
+
+<footer>
+  <p>Game art © Grinding Gear Games. Unofficial, non-commercial fan tool — not affiliated with or endorsed by
+  Grinding Gear Games. Icons via poe2db.tw. Numbers are Path of Building model numbers, not in-game measurements.</p>
+</footer>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="icons-classes.js"></script>
+<script src="icons-ascendancies.js"></script>
+<script src="icons-skills.js"></script>
+<script src="icons-supports.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
