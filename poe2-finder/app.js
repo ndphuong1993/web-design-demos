@@ -546,9 +546,11 @@ async function generate() {
       <p class="note">Jewels socket into allocated passive-tree sockets; socket path points are paid inside the 113/113 budget (see notes). Pin a jewel into Jewel 1 or Search Jewel 1 to swap the first socket.</p>`:""}
       ${top.skillDPS?`<p class="note">DPS breakdown: ${top.skillDPS.map(x=>esc(x.name)+" "+esc(Math.round(x.dps).toLocaleString())).join(" · ")}</p>`:""}
       </div>` : "";
+    const compHTML = top && top.comparability ? `<p class="note"><strong>Comparability (${esc(top.comparability.model)}):</strong> ${esc(top.comparability.label)}</p>` : "";
+    const notesHTML = d.notes && d.notes.length ? `<div class="skillgroups"><h3>Model notes</h3>${d.notes.map(n=>`<p class="note">${esc(n)}</p>`).join("")}</div>` : "";
     out.innerHTML = top
       ? `<div class="downbox" style="border-color:var(--good)"><strong style="color:var(--good)">
-         Results ready — top ${esc(Number(top.fullDPS).toLocaleString())} FullDPS</strong> (${esc(top.label||"")})</div>${groupsHTML}${synergyHTML(state.synergyRows)}`
+         Results ready — top ${esc(Number(top.fullDPS).toLocaleString())} FullDPS</strong> (${esc(top.label||"")})</div>${compHTML}${groupsHTML}${synergyHTML(state.synergyRows)}${notesHTML}`
       : `<div class="downbox" role="alert"><strong>Calc returned no candidates.</strong></div>`;
   } catch (e) {
     out.innerHTML = `<div class="downbox" role="alert"><strong>Generate failed:</strong>
