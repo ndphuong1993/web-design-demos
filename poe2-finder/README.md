@@ -10,6 +10,11 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
   modules (`icons-*.js`) because the push path is UTF-8-only. No hotlinking.
 - Reference table: precomputed measured tops for all 27 ascendancies
   (2026-12-14, Floor/mapping/level 90), clearly labelled, not live output.
+- Items: template items shown honestly (slice weapon + resist test set);
+  pin your own item per slot by pasting item text (game Ctrl+C / PoB
+  format) — pinned items replace the template piece, calculated as
+  pasted, mod legality not verified. Caps: 4 KB/item, 16 KB total on
+  the public route.
 
 ## Generate / calc wiring
 

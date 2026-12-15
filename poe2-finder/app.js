@@ -50,7 +50,39 @@ const state = {
   sockets: 5,
   supports: [null,null,null,null,null].map(() => ({ value:null, mode:"open" })),
   slot: "weapon", sort: "top", topItems: null, emptySlots: null,
+  pinnedItems: {}, pinSlot: "Weapon 1", pinMsg: "", pinMsgKind: "",
 };
+const ALL_SLOTS = ["Weapon 1","Weapon 2","Helmet","Body Armour","Gloves",
+  "Boots","Amulet","Ring 1","Ring 2","Ring 3","Belt","Flask 1","Flask 2",
+  "Charm 1","Charm 2","Charm 3"];
+const RESIST_SLOTS = ["Helmet","Body Armour","Gloves","Boots","Amulet",
+  "Ring 1","Ring 2","Belt"];
+function pinnedPayload() {
+  return ALL_SLOTS.filter(s => state.pinnedItems[s])
+    .map(s => ({slot:s, text:state.pinnedItems[s]}));
+}
+function pinLocalError(slot, text) {
+  const t = (text||"").trim();
+  if (!t) return "Paste item text first (game Ctrl+C or Path of Building format).";
+  const bytes = new TextEncoder().encode(t).length;
+  if (bytes > 4096) return `Item text is ${bytes} bytes; cap is 4096 per item.`;
+  const others = pinnedPayload().filter(p => p.slot !== slot)
+    .reduce((n,p) => n + new TextEncoder().encode(p.text).length, 0);
+  if (others + bytes > 16384)
+    return "Pinned items total over the 16384-byte public cap.";
+  return "";
+}
+function parsePinnedLocal(slot, text) {
+  const lines = text.split("\n").map(s=>s.trim()).filter(Boolean);
+  let rarity = null, name = lines[0]||slot, base = lines[0]||slot, rest = lines.slice(1);
+  if (/^Rarity:/i.test(lines[0]||"")) {
+    rarity = lines[0].split(":")[1].trim().toUpperCase();
+    name = lines[1]||slot; base = lines[2]||name; rest = lines.slice(3);
+  } else if (/^New Item$/i.test(lines[0]||"")) {
+    base = lines[1]||slot; name = base; rest = lines.slice(2);
+  }
+  return {slot, name, base, rarity, mods:rest, provenance:"pinned"};
+}
 const $ = (s,r=document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function icon(cat, name, size) {
@@ -158,7 +190,9 @@ function renderPlaceholders() {
     </div>`).join("")
     + `<div class="ph" data-ph="tier">
       <div class="ph-head"><span class="lab">Weapon tier</span>${pinOpen("tier")}</div>
-      ${state.mode.tier === "open"
+      ${state.pinnedItems["Weapon 1"]
+        ? `<div class="openbox"><b>Weapon pinned — </b>weapon tier is not applied to Weapon 1; your pinned weapon is calculated as pasted.</div>`
+        : state.mode.tier === "open"
         ? `<div class="openbox"><b>Open — </b>Floor tier (${templateWeapon()[2][0][1]} ${esc(templateWeapon()[1])} on ${esc(templateWeapon()[0])}) assumed — tiers are not varied yet.</div>`
         : `<div class="seg-legend">Weapon tier you have (${esc(templateWeapon()[0])} · ${esc(templateWeapon()[1])} roll)</div>
            <div class="seg" role="group" aria-label="Weapon tier">
@@ -205,8 +239,11 @@ function pinnedList() {
   if (state.mode.second==="pin" && state.sel.second) out.push("Second skill: "+state.sel.second);
   const sup = state.supports.filter(s=>s.mode==="pin"&&s.value).map(s=>s.value);
   if (sup.length) out.push("Supports: "+sup.join(" + "));
-  if (state.mode.tier==="pin") out.push("Weapon tier: "+state.sel.tier);
+  if (state.mode.tier==="pin" && !state.pinnedItems["Weapon 1"])
+    out.push("Weapon tier: "+state.sel.tier);
   if (state.mode.resist==="pin") out.push("Resist gear: "+state.sel.resist);
+  const pins = pinnedPayload().map(p=>p.slot);
+  if (pins.length) out.push("Items: "+pins.join(", "));
   return out;
 }
 function openList() {
@@ -217,8 +254,11 @@ function openList() {
   if (state.mode.second==="open") out.push("second skill");
   const openSup = state.supports.slice(0,state.sockets).filter(s=>s.mode==="open").length;
   if (openSup) out.push(openSup+" support socket(s)");
-  if (state.mode.tier==="open") out.push("weapon tier (Floor assumed)");
-  if (state.mode.resist==="open") out.push("resist gear on/off");
+  if (state.mode.tier==="open" && !state.pinnedItems["Weapon 1"])
+    out.push("weapon tier (Floor assumed)");
+  if (state.mode.resist==="open"
+      && !RESIST_SLOTS.every(s=>state.pinnedItems[s]))
+    out.push("resist gear on/off");
   return out;
 }
 function blockers() {
@@ -239,10 +279,18 @@ function renderGenBar() {
     + chip(sup.length ? sup.map(s=>s.value).join(" + ") : "Supports", sup.length>0 && openSup===0)
     + chip("Tree", false)
     + chip("Resist gear", state.mode.resist==="pin")
-    + chip("Weapon tier "+(state.mode.tier==="pin"?state.sel.tier:"Floor"), state.mode.tier==="pin");
+    + chip(state.pinnedItems["Weapon 1"] ? "Weapon pinned"
+        : "Weapon tier "+(state.mode.tier==="pin"?state.sel.tier:"Floor"),
+        !!state.pinnedItems["Weapon 1"] || state.mode.tier==="pin")
+    + chip(pinnedPayload().length
+        ? "Items: "+pinnedPayload().map(p=>p.slot).join(", ") : "Items",
+        pinnedPayload().length>0);
   $("#summary").innerHTML =
     `<strong>Pinned — kept fixed:</strong> ${esc(pinnedList().join(" · ")||"nothing yet")}<br>
-     <strong>Open — calculated for you:</strong> ${esc(openList().join(" · "))}`;
+     <strong>Open — calculated for you:</strong> ${esc(openList().join(" · "))}`
+    + (RESIST_SLOTS.every(s=>state.pinnedItems[s])
+        ? `<br>All resist slots pinned — resist-gear axis collapses, candidate count drops (24 → 12 at full variation).`
+        : "");
   const b = blockers();
   $("#blockers").textContent = b.length
     ? `To Generate, pin: ${b.join(" and ")}. The calc works inside one class and one main skill; it does not search across them yet.`
@@ -274,11 +322,14 @@ const SLOTS = [
 ];
 function previewItems() {
   const [base, modKind] = templateWeapon();
-  const items = [{slot:"Weapon 1", name:base, base, rarity:null,
+  let items = [{slot:"Weapon 1", name:base, base, rarity:null,
     mods:[tierRoll().slice(1)+" increased "+modKind], provenance:"template"}];
   if (state.mode.resist==="pin" && state.sel.resist==="on")
     for (const [slot,name,b,mods] of RESIST_SET)
       items.push({slot,name,base:b,rarity:"RARE",mods,provenance:"template"});
+  items = items.filter(i => !state.pinnedItems[i.slot]);
+  for (const p of pinnedPayload())
+    items.push(parsePinnedLocal(p.slot, p.text));
   return items;
 }
 function dollItems() {
@@ -309,21 +360,26 @@ function renderDoll() {
       <img src="${SLOT_ICONS[img]}" alt="" aria-hidden="true">
       <span class="nm">${esc(d.name)}</span>
       <span class="lb">${esc(d.label)}</span>
-      ${key==="weapon"?`<span class="pinstate">${state.mode.tier==="pin"?"Pinned tier":"Tier assumed"}</span>`:""}
+      ${d.item&&d.item.provenance==="pinned"?`<span class="pinstate">Pinned mine</span>`
+        : key==="weapon"?`<span class="pinstate">${state.mode.tier==="pin"?"Pinned tier":"Tier assumed"}</span>`:""}
       ${d.item&&dots?`<span class="dots">${"<i class=\"dot\"></i>".repeat(dots)}</span>`:""}
     </button>`;}).join("")
     + `<div class="s-flasks" aria-label="Flasks and charms (display only)">
        <span class="flask">Flask</span><span class="flask">Flask</span>
        <span class="flask">Charm</span><span class="flask">Charm</span><span class="flask">Charm</span></div>`;
   $("#doll").querySelectorAll("[data-slot]").forEach(b => b.onclick = () => {
-    state.slot = b.dataset.slot; renderDoll();
+    state.slot = b.dataset.slot;
+    state.pinSlot = (SLOTS.find(x=>x[0]===state.slot)||SLOTS[0])[1];
+    renderDoll();
   });
   const slotName = (SLOTS.find(x=>x[0]===state.slot)||SLOTS[0])[1];
   const d = slotDisplay(state.slot, slotName, items);
   const item = d.item;
   const nm = item ? (item.name||item.base) : slotName+" — Open";
   const base = item
-    ? item.base+" · "+(item.slot==="Weapon 1"
+    ? item.base+" · "+(item.provenance==="pinned"
+        ? "pinned by you · as pasted, mod legality not verified"
+        : item.slot==="Weapon 1"
         ? "template weapon, "+(state.mode.tier==="pin"?state.sel.tier:"Floor")+" tier"
         : "template resist gear (test set)")
       +(item.varied?" · resist axis Open — Generate tries on and off":"")
@@ -331,8 +387,76 @@ function renderDoll() {
     : "No item equipped in this slot"+(state.topItems?" in the top candidate":" yet");
   const mods = item ? item.mods.slice() : ["Honest empty slot — nothing calculated here yet"];
   if (item) mods.push("Augment sockets: display-only in v1");
+  const cfg = window.POE2_CALC || {};
   $("#itemcard").innerHTML = `<div class="nm">${esc(nm)}</div><div class="base">${esc(base)}</div><hr>`
-    + mods.map(m=>`<div class="mod">${esc(m)}</div>`).join("");
+    + mods.map(m=>`<div class="mod">${esc(m)}</div>`).join("")
+    + `<div class="pineditor">
+      <label>Pin your item
+        <select id="pinSlot" aria-label="Slot to pin">
+          ${ALL_SLOTS.map(s=>`<option ${s===state.pinSlot?"selected":""}>${s}</option>`).join("")}
+        </select></label>
+      <textarea id="pinText" rows="6" aria-label="Pasted item text"
+        placeholder="Paste item text (game Ctrl+C or Path of Building format), e.g. Rarity: Rare / name / base / mod lines">${esc(state.pinnedItems[state.pinSlot]||"")}</textarea>
+      <div class="pinbtns">
+        <button type="button" id="pinItem">Pin this item</button>
+        <button type="button" id="clearPin" ${state.pinnedItems[state.pinSlot]?"":"disabled"}>Clear pin</button>
+        <button type="button" id="validatePin" ${cfg.endpoint?"":"disabled"}>Validate with calc</button>
+      </div>
+      <p class="note">Pinning only updates your selection — nothing calculates until Generate.
+      ${cfg.endpoint ? "Validate runs one real calc candidate to preview what Path of Building equips."
+        : "Calc not connected on this page yet: pins are kept here and validated by Generate once the calc is hosted."}
+      Pinned items are calculated as pasted; mod legality is not verified.</p>
+      ${state.pinMsg?`<p class="pinmsg ${state.pinMsgKind}" role="alert">${esc(state.pinMsg)}</p>`:""}
+    </div>`;
+  $("#pinSlot").onchange = e => { state.pinSlot = e.target.value; state.pinMsg=""; renderDoll(); };
+  $("#pinItem").onclick = () => {
+    const text = $("#pinText").value;
+    const err = pinLocalError(state.pinSlot, text);
+    if (err) { state.pinMsg = err; state.pinMsgKind = "bad"; renderDoll(); return; }
+    state.pinnedItems[state.pinSlot] = text.trim();
+    state.topItems = null; state.emptySlots = null;
+    state.pinMsg = state.pinSlot+" pinned — Generate will calculate around it.";
+    state.pinMsgKind = "good";
+    renderAll();
+  };
+  $("#clearPin").onclick = () => {
+    delete state.pinnedItems[state.pinSlot];
+    state.topItems = null; state.emptySlots = null;
+    state.pinMsg = state.pinSlot+" pin cleared — template/Open again.";
+    state.pinMsgKind = "good";
+    renderAll();
+  };
+  $("#validatePin").onclick = validatePins;
+}
+async function validatePins() {
+  const cfg = window.POE2_CALC || {};
+  if (!cfg.endpoint) return;
+  if (!pinnedPayload().length) {
+    state.pinMsg = "Pin an item first, then validate.";
+    state.pinMsgKind = "bad"; renderDoll(); return;
+  }
+  state.pinMsg = "Validating with the calc…"; state.pinMsgKind = "";
+  renderDoll();
+  try {
+    const r = await fetch(cfg.endpoint.replace(/\/$/,"") + "/public/validate-items", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ class:state.sel.class||"Sorceress",
+        ascendancy:state.sel.ascendancy, mainSkill:state.sel.main||"Fireball",
+        secondSkill:state.mode.second==="pin"?state.sel.second:null,
+        league:state.league, tier:state.sel.tier, useCase:state.enemy,
+        level:state.level, pinnedItems:pinnedPayload() }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ("HTTP "+r.status));
+    const mine = (d.items||[]).filter(i=>i.provenance==="pinned")
+      .map(i=>i.slot+": "+(i.name||i.base)).join(" · ");
+    state.pinMsg = "Calc accepted your pinned item(s) — "+mine;
+    state.pinMsgKind = "good";
+  } catch (e) {
+    state.pinMsg = "Calc rejected the pinned item: "+e.message;
+    state.pinMsgKind = "bad";
+  }
+  renderDoll();
 }
 function kv(k,v) { return `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`; }
 function renderStats() {
@@ -489,10 +613,12 @@ async function generate() {
       body: JSON.stringify({ class:state.sel.class, ascendancy:state.sel.ascendancy,
         mainSkill:state.sel.main, secondSkill:state.mode.second==="pin"?state.sel.second:null,
         supports: sup.length?sup:undefined, league:state.league, tier:state.sel.tier,
-        useCase:state.enemy, level:state.level, resistGate:state.resistGate }),
+        useCase:state.enemy, level:state.level, resistGate:state.resistGate,
+        resistGear: state.mode.resist==="pin" ? state.sel.resist==="on" : null,
+        pinnedItems: pinnedPayload().length ? pinnedPayload() : undefined }),
     });
-    if (!r.ok) throw new Error("HTTP "+r.status);
-    const d = await r.json();
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ("HTTP "+r.status));
     const top = d.results && d.results[0];
     state.topItems = top ? (top.items || null) : null;
     state.emptySlots = top ? (top.emptySlots || null) : null;
@@ -502,8 +628,8 @@ async function generate() {
          Results ready — top ${esc(Number(top.fullDPS).toLocaleString())} FullDPS</strong> (${esc(top.label||"")})</div>`
       : `<div class="downbox" role="alert"><strong>Calc returned no candidates.</strong></div>`;
   } catch (e) {
-    out.innerHTML = `<div class="downbox" role="alert"><strong>Calc service unreachable</strong>
-      (${esc(e.message)}). No numbers shown rather than invented ones.</div>`;
+    out.innerHTML = `<div class="downbox" role="alert"><strong>Generate failed:</strong>
+      ${esc(e.message)}. No numbers shown rather than invented ones.</div>`;
   }
 }
 function loadExample() {
@@ -512,7 +638,7 @@ function loadExample() {
                 tier:"Floor", resist:"vary" };
   state.mode = { class:"pin", ascendancy:"pin", main:"pin", second:"pin", tier:"pin", resist:"open" };
   state.supports = [null,null,null,null,null].map(() => ({value:null, mode:"open"}));
-  state.topItems = null; state.emptySlots = null;
+  state.topItems = null; state.emptySlots = null; state.pinnedItems = {}; state.pinMsg="";
   syncControls(); renderAll();
 }
 function clearAll() {
@@ -520,7 +646,7 @@ function clearAll() {
   state.sel = { class:null, ascendancy:null, main:null, second:null, tier:"Floor", resist:"vary" };
   state.mode = { class:"open", ascendancy:"open", main:"open", second:"open", tier:"pin", resist:"open" };
   state.supports = [null,null,null,null,null].map(() => ({value:null, mode:"open"}));
-  $("#generateResult").innerHTML = "";
+  $("#generateResult").innerHTML = ""; state.topItems=null; state.emptySlots=null; state.pinnedItems={}; state.pinMsg="";
   syncControls(); renderAll();
 }
 function syncControls() {
@@ -547,4 +673,4 @@ $("#themeToggle").onclick = e => {
   e.target.textContent = next === "dark" ? "Light theme" : "Dark theme";
 };
 renderAll(); renderRef();
-if (typeof module !== "undefined") module.exports = { state, filterOptions, blockers, pinnedList, openList };
+if (typeof module !== "undefined") module.exports = { state, filterOptions, blockers, pinnedList, openList, pinnedPayload, pinLocalError, parsePinnedLocal };

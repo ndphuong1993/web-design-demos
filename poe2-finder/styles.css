@@ -236,3 +236,13 @@ footer p{margin:8px 0}
   .slot .nm{font-size:9.5px}
   .meta{margin-left:0}
 }
+.pineditor{margin-top:12px;border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.pineditor label{display:flex;align-items:center;gap:8px;font-weight:600}
+.pineditor textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:8px;width:100%;resize:vertical;min-height:96px}
+.pineditor textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.pinbtns{display:flex;flex-wrap:wrap;gap:8px}
+.pinbtns button{min-height:44px}
+.pinbtns button:disabled{opacity:.5;cursor:not-allowed}
+.pinmsg{margin:0;font-size:13px;font-weight:600}
+.pinmsg.bad{color:var(--bad)}
+.pinmsg.good{color:var(--good)}
