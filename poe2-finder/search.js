@@ -1,5 +1,5 @@
 "use strict";
-/* Uniques search UI (Real Items Wave 4 C1). Loaded before app.js;
+/* Uniques search UI (Wave 4 C1 + async/progressive). Loaded before app.js;
    functions run after app.js state exists (shared global scope).
    Separate action from Generate: search runs only on the explicit
    button; applying a result only pins it (selection != execution).
@@ -8,7 +8,9 @@
 function searchState() {
   if (!state.search) state.search = {
     slot: state.pinSlot || "Weapon 1", objective: "dps", budget: "",
-    widen: false, busy: false, result: null, error: "" };
+    widen: false, busy: false, result: null, error: "",
+    jobId: null, status: "", queuePosition: 0,
+    progress: { evaluated: 0, total: 0, phase: "" } };
   return state.search;
 }
 function fmtDelta(v) {
@@ -63,19 +65,37 @@ function searchHTML() {
   else if (pinned)
     out += `<p class="note">${esc(ss.slot)} is pinned — clear the pin
       to search it. Pinned slots are kept fixed.</p>`;
-  if (ss.busy)
-    out += `<p class="note" role="status">Evaluating catalog uniques
-      in Path of Building… first search for a slot can take
-      ~30–60 s (measured); repeats are cached.</p>`;
+  if (ss.busy) {
+    const pr = ss.progress || { evaluated: 0, total: 0, phase: "" };
+    const pct = pr.total ? Math.round(100 * pr.evaluated / pr.total) : 0;
+    out += `<div class="searchprogress" role="status">
+      <p class="note">${ss.status === "queued"
+        ? "Queued — position " + ss.queuePosition
+          + " (searches run one at a time on the public calc)."
+        : "Evaluating catalog uniques in Path of Building — "
+          + (pr.total ? pr.evaluated + " of " + pr.total + " evaluated"
+                      : "starting")
+          + (pr.phase === "baseline" ? " (baseline first)" : "")
+          + ". Partial results below update as evaluations complete; "
+          + "repeats are cached."}</p>
+      <div class="searchbar" role="progressbar" aria-valuenow="${pct}"
+        aria-valuemin="0" aria-valuemax="100">
+        <div style="width:${pct}%"></div></div>
+      <div class="pinbtns"><button type="button" id="searchCancel">
+        Cancel search</button></div></div>`;
+  }
   if (ss.error)
     out += `<p class="pinmsg bad" role="alert">Search failed:
       ${esc(ss.error)}</p>`;
   const d = ss.result;
-  if (d && !ss.busy) {
+  if (d) {
     const f = d.filtered || {};
     const filteredText = Object.entries(f).filter(([, n]) => n > 0)
       .map(([k, n]) => n + " " + k).join(", ");
-    out += `<p class="note">Baseline: ${esc(d.baseline.label)} —
+    out += `<p class="note">${d.partial
+      ? "<strong>Partial results</strong> — " + d.evaluated + " of "
+        + d.total + " evaluated so far; ranking will change. "
+      : ""}Baseline: ${esc(d.baseline.label)} —
       ${Math.round(d.baseline.fullDPS).toLocaleString()} FullDPS,
       ${Math.round(d.baseline.totalEHP).toLocaleString()} EHP.
       ${d.evaluated} evaluated${filteredText
@@ -115,12 +135,15 @@ async function runSearch() {
   const ss = searchState();
   const cfg = window.POE2_CALC || {};
   if (!cfg.endpoint || ss.busy) return;
-  ss.busy = true; ss.error = ""; ss.result = null; renderDoll();
+  ss.busy = true; ss.error = ""; ss.result = null; ss.jobId = null;
+  ss.status = "starting"; ss.queuePosition = 0;
+  ss.progress = { evaluated: 0, total: 0, phase: "" };
+  renderDoll();
+  const base = cfg.endpoint.replace(/\/$/, "");
   try {
     const sup = state.supports.filter(s => s.mode === "pin" && s.value)
       .map(s => s.value);
-    const r = await fetch(
-      cfg.endpoint.replace(/\/$/, "") + "/public/search-items", {
+    const r = await fetch(base + "/public/search-items/async", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           class: state.sel.class, ascendancy: state.sel.ascendancy,
@@ -137,13 +160,48 @@ async function runSearch() {
           budget: ss.budget === "" ? null : Number(ss.budget),
           widenCategories: ss.widen, topK: 8 }),
       });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
-    ss.result = d;
+    const started = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(started.error || ("HTTP " + r.status));
+    ss.jobId = started.jobId;
+    let delay = 500;
+    for (;;) {
+      const pr = await fetch(
+        base + "/public/search-items/jobs/" + ss.jobId);
+      const snap = await pr.json().catch(() => ({}));
+      if (!pr.ok) throw new Error(snap.error || ("HTTP " + pr.status));
+      ss.status = snap.status;
+      ss.queuePosition = snap.queuePosition || 0;
+      ss.progress = snap.progress || ss.progress;
+      if (snap.result) ss.result = snap.result;
+      if (snap.status === "done") break;
+      if (snap.status === "failed")
+        throw new Error(snap.error || "search job failed");
+      if (snap.status === "cancelled") {
+        ss.error = "Search cancelled — partial results above are "
+          + "from " + ss.progress.evaluated + " of "
+          + ss.progress.total + " evaluations.";
+        break;
+      }
+      renderDoll();
+      await new Promise(res => setTimeout(res, delay));
+      delay = Math.min(2000, Math.round(delay * 1.5));
+    }
   } catch (e) {
     ss.error = e.message;
   }
-  ss.busy = false; renderDoll();
+  ss.busy = false; ss.jobId = null; renderDoll();
+}
+async function cancelSearch() {
+  const ss = searchState();
+  const cfg = window.POE2_CALC || {};
+  if (!cfg.endpoint || !ss.jobId) return;
+  ss.status = "cancelling"; renderDoll();
+  try {
+    await fetch(cfg.endpoint.replace(/\/$/, "")
+      + "/public/search-items/jobs/" + ss.jobId + "/cancel",
+      { method: "POST", headers: { "Content-Type": "application/json" },
+        body: "{}" });
+  } catch (e) { /* poll loop surfaces the real state/error */ }
 }
 function wireSearch(root) {
   const ss = searchState();
@@ -158,6 +216,8 @@ function wireSearch(root) {
   root.querySelector("#searchWiden").onchange = e => {
     ss.widen = e.target.checked; };
   root.querySelector("#searchGo").onclick = runSearch;
+  const cancelBtn = root.querySelector("#searchCancel");
+  if (cancelBtn) cancelBtn.onclick = cancelSearch;
   root.querySelectorAll("[data-search-pin]").forEach(b => {
     b.onclick = () => {
       const r = ss.result.results[+b.dataset.searchPin];

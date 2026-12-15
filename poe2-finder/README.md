@@ -28,7 +28,10 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
   by delta DPS/EHP vs the top Generate candidate baseline (best
   single swap), budget caps ≤10/≤100/≤1000 exalted-equivalent,
   prices from poe.ninja (current league, fetched timestamp shown)
-  or cost unknown. Applying a result only pins it.
+  or cost unknown. Applying a result only pins it. Search runs as
+  an async job: progress bar with evaluated/total, partial ranked
+  results labelled partial as evaluations complete, and a cancel
+  button; repeats are cached.
 
 ## Generate / calc wiring
 
@@ -37,7 +40,8 @@ Pages has no backend. Live Generate needs the hosted calc service
 `config.js`: set `POE2_CALC.endpoint` to the calc HTTPS URL.
 
 No API key is published: the page calls the calc's unauthenticated
-`POST /public/generate` and `POST /public/search-items` routes,
+`POST /public/generate` and `POST /public/search-items/async` routes
+(poll/cancel under `/public/search-items/jobs/<id>`),
 CORS-restricted to this Pages origin and rate-limited server-side
 (search stricter: 40 evaluations, 2/min) (private routes still require a token that never
 appears in this repo). Until configured, Generate shows an honest

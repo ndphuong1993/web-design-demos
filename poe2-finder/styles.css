@@ -263,3 +263,4 @@ footer p{margin:8px 0}
 .gatebreak{color:var(--bad,#e5534b);font-weight:600}
 .gateok{color:var(--good,#6fce8b)}
 .searchcontrols input[type=checkbox]{width:16px;height:16px;min-height:0}
+.searchprogress{margin:8px 0}.searchbar{height:8px;border:1px solid var(--border);border-radius:4px;overflow:hidden;margin:6px 0}.searchbar>div{height:100%;background:var(--accent,#4da3e0);transition:width .3s}
