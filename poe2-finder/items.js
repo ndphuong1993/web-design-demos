@@ -1,0 +1,200 @@
+"use strict";
+/* Items UI: pin helpers, validate preview, uniques catalog picker
+   (Real Items Waves 2-3). Loaded before app.js; functions run after
+   app.js state exists (shared global lexical scope).
+   Data: window.POE2_UNIQUES (uniques-data.js, generated from pinned PoB
+   data by poe2-proof/tools/extract_uniques.py). Pinning a catalog unique
+   feeds the existing pinnedItems flow; selection != execution. */
+(function () {
+  const U = window.POE2_UNIQUES;
+  const SLOTS = ["Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves",
+    "Boots", "Amulet", "Ring 1", "Ring 2", "Ring 3", "Belt", "Flask 1",
+    "Flask 2", "Charm 1", "Charm 2", "Charm 3"];
+  const RENDER_CAP = 60;
+
+  function modsOf(item) {
+    return item.text.split("\n").slice(3)
+      .filter(l => !/^(Implicits|Sockets|Requires Level|Crafted):/.test(l)
+        && !/^Requires Level/.test(l));
+  }
+  function filterItems(query, slotFilter) {
+    const q = (query || "").trim().toLowerCase();
+    let out = U.items.filter(i => {
+      if (slotFilter === "jewel") { if (i.slots.length) return false; }
+      else if (slotFilter && slotFilter !== "all"
+               && !i.slots.includes(slotFilter)) return false;
+      if (!q) return true;
+      return i.name.toLowerCase().includes(q)
+        || i.base.toLowerCase().includes(q)
+        || i.categoryLabel.toLowerCase().includes(q);
+    });
+    if (q) {
+      const starts = out.filter(i => i.name.toLowerCase().startsWith(q));
+      const rest = out.filter(i => !i.name.toLowerCase().startsWith(q));
+      out = starts.concat(rest);
+    }
+    return out;
+  }
+  function emptyCategories() {
+    return U.categories.filter(c => c.count === 0).map(c => c.label);
+  }
+  function html(ctx) {
+    if (!U) return "";
+    const esc = ctx.esc;
+    const head = `<div class="catalog">
+      <button type="button" id="catalogToggle" aria-expanded="${ctx.open}">
+        ${ctx.open ? "Hide" : "Browse"} uniques catalog —
+        ${U.counts.pinnable} pinnable of ${U.counts.total} uniques</button>`;
+    if (!ctx.open) return head + "</div>";
+    return head + `
+      <p class="note">Catalog from Path of Building data at the pinned
+      version. Rolls use the <b>mid-roll assumption</b> (every range at its
+      midpoint) and the PoB-default variant (Current where versioned) —
+      your actual item may differ; paste your own text above for exact
+      rolls. Pinning only updates your selection; Generate calculates.
+      Cost unknown — not measured. Offhand uniques need a one-handed weapon: pin one too, or the calc rejects the offhand beside a two-handed template weapon. ${U.counts.jewels} unique jewels socket
+      into the passive tree and are not pinnable yet. No uniques in PoB
+      data at this pin for: ${esc(emptyCategories().join(", "))}.</p>
+      <div class="catalogcontrols">
+        <input id="catalogSearch" type="search" aria-label="Search uniques"
+          placeholder="Search name, base, or type" value="${esc(ctx.query)}">
+        <select id="catalogSlot" aria-label="Filter by slot">
+          <option value="all" ${ctx.slotFilter === "all" ? "selected" : ""}>All slots</option>
+          ${SLOTS.map(s => `<option ${ctx.slotFilter === s ? "selected" : ""}>${s}</option>`).join("")}
+          <option value="jewel" ${ctx.slotFilter === "jewel" ? "selected" : ""}>Jewels (not pinnable)</option>
+        </select>
+      </div>
+      <div id="catalogList"></div>
+    </div>`;
+  }
+  function listHTML(ctx) {
+    const esc = ctx.esc;
+    const found = filterItems(ctx.query, ctx.slotFilter);
+    const shown = found.slice(0, RENDER_CAP);
+    let out = `<p class="note">${found.length} of ${U.counts.total} uniques shown`
+      + (found.length > shown.length
+        ? ` — first ${shown.length} rendered, refine the search to see the rest`
+        : "") + `</p>`;
+    out += shown.map(item => {
+      const idx = U.items.indexOf(item);
+      const pinBtns = item.slots.length
+        ? item.slots.map(s => `<button type="button" class="catalogpin"
+             data-catalog-pin="${idx}" data-catalog-slot="${esc(s)}">
+             Pin to ${esc(s)}</button>`).join(" ")
+        : `<span class="note">tree jewel — not pinnable yet</span>`;
+      return `<div class="catalogrow">
+        <div class="cataloghead"><b class="unique">${esc(item.name)}</b>
+          <span>${esc(item.base)} · ${esc(item.categoryLabel)}`
+        + (item.reqLevel ? ` · requires level ${item.reqLevel}` : "")
+        + (item.variant && item.variant !== "Current"
+          ? ` · variant: ${esc(item.variant)}` : "")
+        + `</span></div>
+        <div class="catalogmods">${modsOf(item).map(m =>
+          `<div class="mod">${esc(m)}</div>`).join("")}</div>
+        <div class="pinbtns">${pinBtns}</div>
+      </div>`;
+    }).join("");
+    if (!found.length)
+      out += `<p class="note">No uniques match — nothing is invented to fill the gap.</p>`;
+    return out;
+  }
+  function wire(root, ctx) {
+    const toggle = root.querySelector("#catalogToggle");
+    if (toggle) toggle.onclick = () => ctx.onToggle();
+    const list = root.querySelector("#catalogList");
+    if (!list) return;
+    const renderList = () => {
+      list.innerHTML = listHTML(ctx);
+      list.querySelectorAll("[data-catalog-pin]").forEach(b => {
+        b.onclick = () => ctx.onPin(
+          U.items[+b.dataset.catalogPin], b.dataset.catalogSlot);
+      });
+    };
+    renderList();
+    const search = root.querySelector("#catalogSearch");
+    search.oninput = () => { ctx.query = search.value; ctx.onSearch(); renderList(); };
+    const slot = root.querySelector("#catalogSlot");
+    slot.onchange = () => { ctx.slotFilter = slot.value; ctx.onSearch(); renderList(); };
+  }
+  window.POE2_CATALOG = { html, wire, filterItems, modsOf };
+  if (typeof module !== "undefined")
+    module.exports = window.POE2_CATALOG;
+})();
+
+function pinnedPayload() {
+  return ALL_SLOTS.filter(s => state.pinnedItems[s])
+    .map(s => ({slot:s, text:state.pinnedItems[s]}));
+}
+function pinLocalError(slot, text) {
+  const t = (text||"").trim();
+  if (!t) return "Paste item text first (game Ctrl+C or Path of Building format).";
+  const bytes = new TextEncoder().encode(t).length;
+  if (bytes > 4096) return `Item text is ${bytes} bytes; cap is 4096 per item.`;
+  const others = pinnedPayload().filter(p => p.slot !== slot)
+    .reduce((n,p) => n + new TextEncoder().encode(p.text).length, 0);
+  if (others + bytes > 16384)
+    return "Pinned items total over the 16384-byte public cap.";
+  return "";
+}
+function parsePinnedLocal(slot, text) {
+  const lines = text.split("\n").map(s=>s.trim()).filter(Boolean);
+  let rarity = null, name = lines[0]||slot, base = lines[0]||slot, rest = lines.slice(1);
+  if (/^Rarity:/i.test(lines[0]||"")) {
+    rarity = lines[0].split(":")[1].trim().toUpperCase();
+    name = lines[1]||slot; base = lines[2]||name; rest = lines.slice(3);
+  } else if (/^New Item$/i.test(lines[0]||"")) {
+    base = lines[1]||slot; name = base; rest = lines.slice(2);
+  }
+  return {slot, name, base, rarity, mods:rest, provenance:"pinned"};
+}
+function catalogCtx() {
+  const ctx = { esc, open: state.catalogOpen, query: state.catalogQuery,
+    slotFilter: state.catalogSlot,
+    onToggle: () => { state.catalogOpen = !state.catalogOpen; renderDoll(); },
+    onSearch: () => { state.catalogQuery = ctx.query;
+                      state.catalogSlot = ctx.slotFilter; },
+    onPin: (item, slot) => {
+      const err = pinLocalError(slot, item.text);
+      if (err) { state.pinMsg = err; state.pinMsgKind = "bad"; renderDoll(); return; }
+      state.pinnedItems[slot] = item.text;
+      state.pinnedMeta[slot] = { source: "catalog", name: item.name,
+                                 variant: item.variant };
+      state.pinSlot = slot;
+      state.topItems = null; state.emptySlots = null;
+      state.pinMsg = item.name + " pinned to " + slot
+        + " (catalog unique, mid-roll assumption) — Generate will calculate around it.";
+      state.pinMsgKind = "good";
+      renderAll();
+    } };
+  return ctx;
+}
+async function validatePins() {
+  const cfg = window.POE2_CALC || {};
+  if (!cfg.endpoint) return;
+  if (!pinnedPayload().length) {
+    state.pinMsg = "Pin an item first, then validate.";
+    state.pinMsgKind = "bad"; renderDoll(); return;
+  }
+  state.pinMsg = "Validating with the calc…"; state.pinMsgKind = "";
+  renderDoll();
+  try {
+    const r = await fetch(cfg.endpoint.replace(/\/$/,"") + "/public/validate-items", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ class:state.sel.class||"Sorceress",
+        ascendancy:state.sel.ascendancy, mainSkill:state.sel.main||"Fireball",
+        secondSkill:state.mode.second==="pin"?state.sel.second:null,
+        league:state.league, tier:state.sel.tier, useCase:state.enemy,
+        level:state.level, pinnedItems:pinnedPayload() }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ("HTTP "+r.status));
+    const mine = (d.items||[]).filter(i=>i.provenance==="pinned")
+      .map(i=>i.slot+": "+(i.name||i.base)).join(" · ");
+    state.pinMsg = "Calc accepted your pinned item(s) — "+mine;
+    state.pinMsgKind = "good";
+  } catch (e) {
+    state.pinMsg = "Calc rejected the pinned item: "+e.message;
+    state.pinMsgKind = "bad";
+  }
+  renderDoll();
+}

@@ -50,39 +50,14 @@ const state = {
   sockets: 5,
   supports: [null,null,null,null,null].map(() => ({ value:null, mode:"open" })),
   slot: "weapon", sort: "top", topItems: null, emptySlots: null,
-  pinnedItems: {}, pinSlot: "Weapon 1", pinMsg: "", pinMsgKind: "",
+  pinnedItems: {}, pinnedMeta: {}, pinSlot: "Weapon 1", pinMsg: "", pinMsgKind: "",
+  catalogOpen: false, catalogQuery: "", catalogSlot: "all",
 };
 const ALL_SLOTS = ["Weapon 1","Weapon 2","Helmet","Body Armour","Gloves",
   "Boots","Amulet","Ring 1","Ring 2","Ring 3","Belt","Flask 1","Flask 2",
   "Charm 1","Charm 2","Charm 3"];
 const RESIST_SLOTS = ["Helmet","Body Armour","Gloves","Boots","Amulet",
   "Ring 1","Ring 2","Belt"];
-function pinnedPayload() {
-  return ALL_SLOTS.filter(s => state.pinnedItems[s])
-    .map(s => ({slot:s, text:state.pinnedItems[s]}));
-}
-function pinLocalError(slot, text) {
-  const t = (text||"").trim();
-  if (!t) return "Paste item text first (game Ctrl+C or Path of Building format).";
-  const bytes = new TextEncoder().encode(t).length;
-  if (bytes > 4096) return `Item text is ${bytes} bytes; cap is 4096 per item.`;
-  const others = pinnedPayload().filter(p => p.slot !== slot)
-    .reduce((n,p) => n + new TextEncoder().encode(p.text).length, 0);
-  if (others + bytes > 16384)
-    return "Pinned items total over the 16384-byte public cap.";
-  return "";
-}
-function parsePinnedLocal(slot, text) {
-  const lines = text.split("\n").map(s=>s.trim()).filter(Boolean);
-  let rarity = null, name = lines[0]||slot, base = lines[0]||slot, rest = lines.slice(1);
-  if (/^Rarity:/i.test(lines[0]||"")) {
-    rarity = lines[0].split(":")[1].trim().toUpperCase();
-    name = lines[1]||slot; base = lines[2]||name; rest = lines.slice(3);
-  } else if (/^New Item$/i.test(lines[0]||"")) {
-    base = lines[1]||slot; name = base; rest = lines.slice(2);
-  }
-  return {slot, name, base, rarity, mods:rest, provenance:"pinned"};
-}
 const $ = (s,r=document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function icon(cat, name, size) {
@@ -360,7 +335,7 @@ function renderDoll() {
       <img src="${SLOT_ICONS[img]}" alt="" aria-hidden="true">
       <span class="nm">${esc(d.name)}</span>
       <span class="lb">${esc(d.label)}</span>
-      ${d.item&&d.item.provenance==="pinned"?`<span class="pinstate">Pinned mine</span>`
+      ${d.item&&d.item.provenance==="pinned"?`<span class="pinstate">${state.pinnedMeta[slotName]&&state.pinnedMeta[slotName].source==="catalog"?"Pinned unique":"Pinned mine"}</span>`
         : key==="weapon"?`<span class="pinstate">${state.mode.tier==="pin"?"Pinned tier":"Tier assumed"}</span>`:""}
       ${d.item&&dots?`<span class="dots">${"<i class=\"dot\"></i>".repeat(dots)}</span>`:""}
     </button>`;}).join("")
@@ -378,7 +353,9 @@ function renderDoll() {
   const nm = item ? (item.name||item.base) : slotName+" — Open";
   const base = item
     ? item.base+" · "+(item.provenance==="pinned"
-        ? "pinned by you · as pasted, mod legality not verified"
+        ? (state.pinnedMeta[item.slot]&&state.pinnedMeta[item.slot].source==="catalog"
+          ? "catalog unique · mid-roll assumption · PoB-default variant · pinned by you"
+          : "pinned by you · as pasted, mod legality not verified")
         : item.slot==="Weapon 1"
         ? "template weapon, "+(state.mode.tier==="pin"?state.sel.tier:"Floor")+" tier"
         : "template resist gear (test set)")
@@ -407,13 +384,15 @@ function renderDoll() {
         : "Calc not connected on this page yet: pins are kept here and validated by Generate once the calc is hosted."}
       Pinned items are calculated as pasted; mod legality is not verified.</p>
       ${state.pinMsg?`<p class="pinmsg ${state.pinMsgKind}" role="alert">${esc(state.pinMsg)}</p>`:""}
-    </div>`;
+    </div>`
+    + (window.POE2_CATALOG ? window.POE2_CATALOG.html(catalogCtx()) : "");
   $("#pinSlot").onchange = e => { state.pinSlot = e.target.value; state.pinMsg=""; renderDoll(); };
   $("#pinItem").onclick = () => {
     const text = $("#pinText").value;
     const err = pinLocalError(state.pinSlot, text);
     if (err) { state.pinMsg = err; state.pinMsgKind = "bad"; renderDoll(); return; }
     state.pinnedItems[state.pinSlot] = text.trim();
+    delete state.pinnedMeta[state.pinSlot];
     state.topItems = null; state.emptySlots = null;
     state.pinMsg = state.pinSlot+" pinned — Generate will calculate around it.";
     state.pinMsgKind = "good";
@@ -421,79 +400,16 @@ function renderDoll() {
   };
   $("#clearPin").onclick = () => {
     delete state.pinnedItems[state.pinSlot];
+    delete state.pinnedMeta[state.pinSlot];
     state.topItems = null; state.emptySlots = null;
     state.pinMsg = state.pinSlot+" pin cleared — template/Open again.";
     state.pinMsgKind = "good";
     renderAll();
   };
   $("#validatePin").onclick = validatePins;
-}
-async function validatePins() {
-  const cfg = window.POE2_CALC || {};
-  if (!cfg.endpoint) return;
-  if (!pinnedPayload().length) {
-    state.pinMsg = "Pin an item first, then validate.";
-    state.pinMsgKind = "bad"; renderDoll(); return;
-  }
-  state.pinMsg = "Validating with the calc…"; state.pinMsgKind = "";
-  renderDoll();
-  try {
-    const r = await fetch(cfg.endpoint.replace(/\/$/,"") + "/public/validate-items", {
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({ class:state.sel.class||"Sorceress",
-        ascendancy:state.sel.ascendancy, mainSkill:state.sel.main||"Fireball",
-        secondSkill:state.mode.second==="pin"?state.sel.second:null,
-        league:state.league, tier:state.sel.tier, useCase:state.enemy,
-        level:state.level, pinnedItems:pinnedPayload() }),
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || ("HTTP "+r.status));
-    const mine = (d.items||[]).filter(i=>i.provenance==="pinned")
-      .map(i=>i.slot+": "+(i.name||i.base)).join(" · ");
-    state.pinMsg = "Calc accepted your pinned item(s) — "+mine;
-    state.pinMsgKind = "good";
-  } catch (e) {
-    state.pinMsg = "Calc rejected the pinned item: "+e.message;
-    state.pinMsgKind = "bad";
-  }
-  renderDoll();
+  if (window.POE2_CATALOG) window.POE2_CATALOG.wire($("#itemcard"), catalogCtx());
 }
 function kv(k,v) { return `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`; }
-function renderStats() {
-  const main = state.sel.main, second = state.mode.second==="pin" ? state.sel.second : null;
-  const sup = state.supports.filter(s=>s.mode==="pin"&&s.value).map(s=>s.value);
-  const enemyLabel = {mapping:"mapping",boss:"map boss",pinnacle:"pinnacle boss"}[state.enemy];
-  $("#stats").innerHTML = `
-    <p class="note">No candidate selected yet — numbers appear here from the real calc output once Generate has run.</p>
-    <h3>Character</h3>
-    ${kv("Class / Ascendancy", esc((state.sel.class||"Open")+" / "+(state.sel.ascendancy||"Open")))}
-    ${kv("Level", state.level)}
-    ${kv("Passive points","— / 113")}
-    ${kv("Ascendancy points","— / 8")}
-    <h3>Defensive</h3>
-    ${kv("Effective HP (TotalEHP)","— not reported")}
-    ${kv("Life","— not reported")}
-    ${kv("Energy Shield","— not reported")}
-    <div class="kv"><span class="k">Resistances (F / C / L / Chaos)</span>
-      <span class="v"><b class="r-fire">—</b> / <b class="r-cold">—</b> /
-      <b class="r-light">—</b> / <b class="r-chaos">—</b></span></div>
-    ${kv("Resist gate (75% elemental)","—")}
-    ${kv("Resist gear", state.mode.resist==="open" ? "Open — varied" : state.sel.resist)}
-    <h3>Recovery</h3>
-    ${kv("Life / ES recovery","— not reported")}
-    ${kv("Spirit reserved","— not reported")}
-    <h3>Main skills</h3>
-    <div class="skillbox"><div class="top">
-      ${main?icon("skills",main,28):icon("skills",null,28)}
-      ${second?icon("skills",second,28):""}
-      <div><b>${esc(main||"No main skill pinned")}${second?" + "+esc(second):""}</b>
-      <div class="note">${sup.length?esc(sup.join(" · ")):"Supports are calculated by Generate unless pinned"}</div></div>
-      <span class="dpschip">—</span></div></div>
-    <p class="note">FullDPS vs ${enemyLabel} enemy (level 82). No damage-type split is shown —
-    the calc does not report one yet.</p>
-    ${kv("TotalDPS","— not reported")}
-    ${kv("Cost","unknown — not measured yet")}`;
-}
 function renderSkills() {
   const main = state.sel.main, second = state.mode.second==="pin" ? state.sel.second : null;
   const pinnedElsewhere = i => state.supports
@@ -550,21 +466,6 @@ function renderSkills() {
     wirePicker($(".picker",host), opts, "supports", 22, () => state.supports[i].value,
       v => { state.supports[i].value = v; if (v) state.supports[i].mode="pin"; renderAll(); });
   }
-}
-function renderTree() {
-  const asc = state.mode.ascendancy==="pin" ? state.sel.ascendancy : null;
-  $("#treePanel").innerHTML = `
-    <div class="chips"><span class="chip">— / 113 points</span>
-    <span class="chip">Ascendancy — / 8</span>
-    <span class="chip">Variant: open — calculated</span></div>
-    <div class="inset"><b>Tree variations</b>
-      <p>Generate ranks DPS / balanced / defence full-tree variants (113/113 points at level 90);
-      the tree stays an Open axis unless pinned.</p></div>
-    <div class="inset"><b>${asc?icon("ascendancies",asc,24)+" ":""}Ascendancy</b>
-      <p>${asc ? esc(asc)+" — 8/8 points allocated by its measured template."
-              : "No ascendancy pinned — only the pinned template's nodes apply."}</p></div>
-    <p class="note">Tree rendering (node map) is a later step; this panel shows points, variant,
-    and ascendancy summary.</p>`;
 }
 function renderRef() {
   const rows = D.tops.slice().sort((a,b)=>b[state.sort]-a[state.sort]);
@@ -638,7 +539,7 @@ function loadExample() {
                 tier:"Floor", resist:"vary" };
   state.mode = { class:"pin", ascendancy:"pin", main:"pin", second:"pin", tier:"pin", resist:"open" };
   state.supports = [null,null,null,null,null].map(() => ({value:null, mode:"open"}));
-  state.topItems = null; state.emptySlots = null; state.pinnedItems = {}; state.pinMsg="";
+  state.topItems = null; state.emptySlots = null; state.pinnedItems = {}; state.pinnedMeta = {}; state.pinMsg="";
   syncControls(); renderAll();
 }
 function clearAll() {
@@ -646,7 +547,7 @@ function clearAll() {
   state.sel = { class:null, ascendancy:null, main:null, second:null, tier:"Floor", resist:"vary" };
   state.mode = { class:"open", ascendancy:"open", main:"open", second:"open", tier:"pin", resist:"open" };
   state.supports = [null,null,null,null,null].map(() => ({value:null, mode:"open"}));
-  $("#generateResult").innerHTML = ""; state.topItems=null; state.emptySlots=null; state.pinnedItems={}; state.pinMsg="";
+  $("#generateResult").innerHTML = ""; state.topItems=null; state.emptySlots=null; state.pinnedItems={}; state.pinnedMeta={}; state.pinMsg="";
   syncControls(); renderAll();
 }
 function syncControls() {

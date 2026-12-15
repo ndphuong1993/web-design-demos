@@ -246,3 +246,11 @@ footer p{margin:8px 0}
 .pinmsg{margin:0;font-size:13px;font-weight:600}
 .pinmsg.bad{color:var(--bad)}
 .pinmsg.good{color:var(--good)}
+.catalog{margin-top:12px;border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.catalogcontrols{display:flex;flex-wrap:wrap;gap:8px}
+.catalogcontrols input{flex:1 1 180px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:8px;min-height:44px}
+.catalogcontrols select{min-height:44px}
+.catalogrow{border:1px solid var(--border);border-radius:4px;padding:8px;margin-bottom:8px;background:var(--surface)}
+.cataloghead{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.cataloghead .unique{color:var(--unique,#c8a24a)}
+.catalogmods{margin:6px 0}

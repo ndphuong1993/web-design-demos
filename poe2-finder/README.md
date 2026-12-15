@@ -15,6 +15,15 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
   format) — pinned items replace the template piece, calculated as
   pasted, mod legality not verified. Caps: 4 KB/item, 16 KB total on
   the public route.
+- Uniques catalog: 435 uniques from pinned Path of Building data
+  (`uniques-data.js`, generated — do not edit by hand), 426 pinnable
+  into equipment slots, 9 tree jewels shown as not pinnable yet.
+  Search/filter by slot + name (incl. 12 charms, slot-specific
+  life/mana flasks); pinning feeds the same pinned-items
+  flow. Rolls use the mid-roll assumption (every range at its
+  midpoint) and the PoB-default variant (Current where versioned);
+  cost unknown. Empty categories at this pin (axe, claw, sword, …)
+  are shown honestly, never filled from memory.
 
 ## Generate / calc wiring
 
