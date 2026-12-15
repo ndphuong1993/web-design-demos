@@ -92,7 +92,7 @@ const PLACEHOLDERS = [
     hint:() => state.sel.class
       ? `${ascendanciesFor(state.sel.class).length} ${state.sel.class} ascendancies (27 across all classes) — scroll or type to search.`
       : "Pin a class first — 27 ascendancies across 10 classes.",
-    openText:"no ascendancy pinned. Ascendancies are not searched yet — only the pinned template's nodes apply.",
+    openText:"no ascendancy pinned — Generate searches every ascendancy of the pinned class.",
     clearable:true },
   { key:"main", label:"Main skill", cat:"skills", size:28, badge:"Anchors measured",
     options:() => D.skills, placeholder:"Search all active skills",
@@ -224,7 +224,7 @@ function pinnedList() {
 function openList() {
   const out = ["tree variations"];
   if (state.mode.class==="open") out.push("class (not searched yet)");
-  if (state.mode.ascendancy==="open") out.push("ascendancy nodes");
+  if (state.mode.ascendancy==="open") out.push("ascendancy (all of the pinned class searched)");
   if (state.mode.main==="open") out.push("main skill (not searched yet)");
   if (state.mode.second==="open") out.push("second skill");
   const openSup = state.supports.slice(0,state.sockets).filter(s=>s.mode==="open").length;
