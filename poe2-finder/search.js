@@ -266,15 +266,26 @@ function synergyHTML(rows) {
         + (c.knownExaltedEquivalent
            ? "; known part ≈" + Math.round(c.knownExaltedEquivalent)
              .toLocaleString() + " exalted" : "") + ")";
+  const cfg = r => r.config && Object.keys(r.config).length
+    ? " · config " + Object.entries(r.config)
+        .map(([k, v]) => k + "=" + v).join(", ") : "";
+  const ks = r => r.keystones && r.keystones.length
+    ? " · keystones " + r.keystones.map(k => k.name).join(", ") : "";
+  const ws = r => r.weaponSets && r.weaponSets.length
+    ? " · " + r.weaponSets.map(w => "set " + w.set + ": "
+        + w.weapons.map(x => x.name).join(" + ")
+        + " (" + w.groups.join(", ") + ")").join("; ") : "";
   return `<h3>Unique synergy sets (curated candidates)</h3>`
     + syn.map(r => `<div class="kv"><span class="k">${esc(r.synergySet.label)}
       · ${esc(r.ascendancy || "")} · ${esc(r.tree)}</span>
       <span class="v">${Math.round(r.fullDPS).toLocaleString()} FullDPS ·
       ${Math.round(r.totalEHP).toLocaleString()} EHP · resists
       ${r.resists.join("/")} · ${esc(cost(r.synergySet.cost))}</span></div>
-      <p class="note">${esc(r.synergySet.mechanic)}</p>`).join("")
-    + `<p class="note">Synergy mechanic not credited in modelled DPS
-      yet (Parried/Frenzy loop, Blood Magic life-cost scaling; weapon
-      sets are Wave 5) — rows rank by modelled stats only. Search
-      slot "Synergy set" evaluates each set against the baseline.</p>`;
+      <p class="note">${esc(r.synergySet.mechanic)}${esc(cfg(r))}${esc(ks(r))}${esc(ws(r))}</p>`).join("")
+    + `<p class="note">Weapon sets and config preset are modelled
+      (Greentusk pair rides set 2 with Engage; Frenzy max, Rage 10,
+      Parried/Bleeding assumed — see Generate notes). Blood Magic
+      life-cost scaling is not implemented in pinned PoB, so Blood
+      Price ranks by gear stats only. Search slot "Synergy set"
+      evaluates each set against the baseline.</p>`;
 }
