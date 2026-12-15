@@ -36,7 +36,7 @@ function searchHTML() {
       delta vs your current top candidate (best single swap)</span></div>
     <div class="searchcontrols">
       <label>Slot <select id="searchSlot" aria-label="Slot to search">
-        ${ALL_SLOTS.map(s => `<option ${s === ss.slot ? "selected" : ""}
+        ${ALL_SLOTS.concat(["Synergy set"]).map(s => `<option ${s === ss.slot ? "selected" : ""}
           ${state.pinnedItems[s] ? "disabled" : ""}>${s}${
           state.pinnedItems[s] ? " (pinned)" : ""}</option>`).join("")}
       </select></label>
@@ -119,7 +119,7 @@ function searchHTML() {
         <div class="catalogmods">${r.mods.map(m =>
           `<div class="mod">${esc(m)}</div>`).join("")}</div>
         <div class="pinbtns"><button type="button"
-          data-search-pin="${i}">Pin to ${esc(r.slot)}</button></div>
+          data-search-pin="${i}">${r.pinnedItems ? "Pin synergy set (" + r.pinnedItems.length + " items)" : "Pin to " + esc(r.slot)}</button></div>
       </div>`).join("");
     if (!(d.results || []).length)
       out += `<p class="note">No uniques evaluated for this slot and
@@ -221,6 +221,23 @@ function wireSearch(root) {
   root.querySelectorAll("[data-search-pin]").forEach(b => {
     b.onclick = () => {
       const r = ss.result.results[+b.dataset.searchPin];
+      if (r.pinnedItems) {
+        for (const p of r.pinnedItems) {
+          const e2 = pinLocalError(p.slot, p.text);
+          if (e2) { state.pinMsg = e2; state.pinMsgKind = "bad";
+                    renderDoll(); return; }
+        }
+        for (const p of r.pinnedItems) {
+          state.pinnedItems[p.slot] = p.text;
+          state.pinnedMeta[p.slot] = { source: "synergy", name: r.name };
+        }
+        state.topItems = null; state.emptySlots = null;
+        state.pinMsg = r.name + " synergy set pinned ("
+          + r.pinnedItems.length + " items) — Generate will "
+          + "calculate around it.";
+        state.pinMsgKind = "good";
+        renderAll(); return;
+      }
       const err = pinLocalError(r.slot, r.pinText);
       if (err) { state.pinMsg = err; state.pinMsgKind = "bad";
                  renderDoll(); return; }
@@ -236,4 +253,28 @@ function wireSearch(root) {
       renderAll();
     };
   });
+}
+function synergyHTML(rows) {
+  const syn = (rows || []).filter(r => r.synergySet);
+  if (!syn.length) return "";
+  const cost = c => !c ? "cost unknown"
+    : c.totalExaltedEquivalent !== null
+      ? "≈" + Math.round(c.totalExaltedEquivalent).toLocaleString()
+        + " exalted (poe.ninja, pair counted per copy)"
+      : "cost unknown (" + (c.unknown || []).join(", ")
+        + " unpriced/ambiguous on poe.ninja"
+        + (c.knownExaltedEquivalent
+           ? "; known part ≈" + Math.round(c.knownExaltedEquivalent)
+             .toLocaleString() + " exalted" : "") + ")";
+  return `<h3>Unique synergy sets (curated candidates)</h3>`
+    + syn.map(r => `<div class="kv"><span class="k">${esc(r.synergySet.label)}
+      · ${esc(r.ascendancy || "")} · ${esc(r.tree)}</span>
+      <span class="v">${Math.round(r.fullDPS).toLocaleString()} FullDPS ·
+      ${Math.round(r.totalEHP).toLocaleString()} EHP · resists
+      ${r.resists.join("/")} · ${esc(cost(r.synergySet.cost))}</span></div>
+      <p class="note">${esc(r.synergySet.mechanic)}</p>`).join("")
+    + `<p class="note">Synergy mechanic not credited in modelled DPS
+      yet (Parried/Frenzy loop, Blood Magic life-cost scaling; weapon
+      sets are Wave 5) — rows rank by modelled stats only. Search
+      slot "Synergy set" evaluates each set against the baseline.</p>`;
 }

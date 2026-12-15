@@ -530,6 +530,7 @@ async function generate() {
     state.topGroups = top ? (top.skillGroups || null) : null;
     state.topSpirit = top ? (top.spirit || null) : null;
     state.topJewels = top ? (top.jewels || null) : null;
+    state.synergyRows = (d.results || []).concat(d.excluded || []);
     state.topSkillDPS = top ? (top.skillDPS || null) : null;
     state.emptySlots = top ? (top.emptySlots || null) : null;
     renderDoll();
@@ -547,7 +548,7 @@ async function generate() {
       </div>` : "";
     out.innerHTML = top
       ? `<div class="downbox" style="border-color:var(--good)"><strong style="color:var(--good)">
-         Results ready — top ${esc(Number(top.fullDPS).toLocaleString())} FullDPS</strong> (${esc(top.label||"")})</div>${groupsHTML}`
+         Results ready — top ${esc(Number(top.fullDPS).toLocaleString())} FullDPS</strong> (${esc(top.label||"")})</div>${groupsHTML}${synergyHTML(state.synergyRows)}`
       : `<div class="downbox" role="alert"><strong>Calc returned no candidates.</strong></div>`;
   } catch (e) {
     out.innerHTML = `<div class="downbox" role="alert"><strong>Generate failed:</strong>
