@@ -22,7 +22,7 @@ function renderStats() {
     ${kv("Resist gear", state.mode.resist==="open" ? "Open — varied" : state.sel.resist)}
     <h3>Recovery</h3>
     ${kv("Life / ES recovery","— not reported")}
-    ${kv("Spirit reserved","— not reported")}
+    ${kv("Spirit reserved", state.topSpirit ? state.topSpirit.reserved+" / "+state.topSpirit.total+" ("+state.topSpirit.unreserved+" unreserved)" : "— not reported")}
     <h3>Main skills</h3>
     <div class="skillbox"><div class="top">
       ${main?icon("skills",main,28):icon("skills",null,28)}

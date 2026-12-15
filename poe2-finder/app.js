@@ -527,11 +527,22 @@ async function generate() {
     const top = d.results && d.results[0];
     state.topItems = top ? (top.items || null) : null;
   state.topGearSet = top ? (top.gearSet || null) : null;
+    state.topGroups = top ? (top.skillGroups || null) : null;
+    state.topSpirit = top ? (top.spirit || null) : null;
+    state.topSkillDPS = top ? (top.skillDPS || null) : null;
     state.emptySlots = top ? (top.emptySlots || null) : null;
     renderDoll();
+    const groupsHTML = top && top.skillGroups ? `<div class="skillgroups">
+      <h3>Skill groups (top candidate)</h3>
+      ${top.skillGroups.map(g=>`<div class="kv"><span class="k">${esc(g.name)} ${g.gems&&g.gems[0]?esc(g.gems[0].level+"/"+g.gems[0].quality):""}${g.spiritReserved?` · reserves ${esc(g.spiritReserved)} Spirit`:""}</span>
+        <span class="v">${esc((g.supports||[]).join(" · ")||"no supports")}</span></div>`).join("")}
+      ${top.spirit?`<p class="note">Spirit ${esc(top.spirit.reserved)} reserved / ${esc(top.spirit.total)} total (${esc(top.spirit.unreserved)} unreserved)${top.spirit.unreserved<0?" — WARNING over-reserved":""}.
+      FullDPS is PoB's roll-up over all groups (loop/herald hit DPS included, see breakdown) — an upper-bound comparison number for 2-button loops.</p>`:""}
+      ${top.skillDPS?`<p class="note">DPS breakdown: ${top.skillDPS.map(x=>esc(x.name)+" "+esc(Math.round(x.dps).toLocaleString())).join(" · ")}</p>`:""}
+      </div>` : "";
     out.innerHTML = top
       ? `<div class="downbox" style="border-color:var(--good)"><strong style="color:var(--good)">
-         Results ready — top ${esc(Number(top.fullDPS).toLocaleString())} FullDPS</strong> (${esc(top.label||"")})</div>`
+         Results ready — top ${esc(Number(top.fullDPS).toLocaleString())} FullDPS</strong> (${esc(top.label||"")})</div>${groupsHTML}`
       : `<div class="downbox" role="alert"><strong>Calc returned no candidates.</strong></div>`;
   } catch (e) {
     out.innerHTML = `<div class="downbox" role="alert"><strong>Generate failed:</strong>
