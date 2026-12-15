@@ -254,3 +254,12 @@ footer p{margin:8px 0}
 .cataloghead{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
 .cataloghead .unique{color:var(--unique,#c8a24a)}
 .catalogmods{margin:6px 0}
+
+.searchbox{border-top:1px solid var(--border);margin-top:12px;padding-top:10px}
+.searchcontrols{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 0}
+.searchcontrols label{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.searchrow{border:1px solid var(--border);border-radius:6px;padding:8px;margin:8px 0}
+.searchdelta{font-size:13px;margin:4px 0}
+.gatebreak{color:var(--bad,#e5534b);font-weight:600}
+.gateok{color:var(--good,#6fce8b)}
+.searchcontrols input[type=checkbox]{width:16px;height:16px;min-height:0}

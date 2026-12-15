@@ -22,8 +22,13 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
   life/mana flasks); pinning feeds the same pinned-items
   flow. Rolls use the mid-roll assumption (every range at its
   midpoint) and the PoB-default variant (Current where versioned);
-  cost unknown. Empty categories at this pin (axe, claw, sword, …)
-  are shown honestly, never filled from memory.
+  cost unknown in catalog rows. Empty categories at this pin (axe,
+  claw, sword, …) are shown honestly, never filled from memory.
+- Search upgrades (Wave 4 C1): per open slot, catalog uniques ranked
+  by delta DPS/EHP vs the top Generate candidate baseline (best
+  single swap), budget caps ≤10/≤100/≤1000 exalted-equivalent,
+  prices from poe.ninja (current league, fetched timestamp shown)
+  or cost unknown. Applying a result only pins it.
 
 ## Generate / calc wiring
 
@@ -32,8 +37,9 @@ Pages has no backend. Live Generate needs the hosted calc service
 `config.js`: set `POE2_CALC.endpoint` to the calc HTTPS URL.
 
 No API key is published: the page calls the calc's unauthenticated
-`POST /public/generate` route, CORS-restricted to this Pages origin and
-rate-limited server-side (private routes still require a token that never
+`POST /public/generate` and `POST /public/search-items` routes,
+CORS-restricted to this Pages origin and rate-limited server-side
+(search stricter: 40 evaluations, 2/min) (private routes still require a token that never
 appears in this repo). Until configured, Generate shows an honest
 "calc service not connected yet" state — no invented numbers.
 

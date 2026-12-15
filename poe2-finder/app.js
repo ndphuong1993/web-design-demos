@@ -385,7 +385,8 @@ function renderDoll() {
       Pinned items are calculated as pasted; mod legality is not verified.</p>
       ${state.pinMsg?`<p class="pinmsg ${state.pinMsgKind}" role="alert">${esc(state.pinMsg)}</p>`:""}
     </div>`
-    + (window.POE2_CATALOG ? window.POE2_CATALOG.html(catalogCtx()) : "");
+    + (window.POE2_CATALOG ? window.POE2_CATALOG.html(catalogCtx()) : "")
+    + searchHTML();
   $("#pinSlot").onchange = e => { state.pinSlot = e.target.value; state.pinMsg=""; renderDoll(); };
   $("#pinItem").onclick = () => {
     const text = $("#pinText").value;
@@ -408,6 +409,7 @@ function renderDoll() {
   };
   $("#validatePin").onclick = validatePins;
   if (window.POE2_CATALOG) window.POE2_CATALOG.wire($("#itemcard"), catalogCtx());
+  wireSearch($("#itemcard"));
 }
 function kv(k,v) { return `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`; }
 function renderSkills() {

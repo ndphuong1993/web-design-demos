@@ -52,7 +52,7 @@
       midpoint) and the PoB-default variant (Current where versioned) —
       your actual item may differ; paste your own text above for exact
       rolls. Pinning only updates your selection; Generate calculates.
-      Cost unknown — not measured. Offhand uniques need a one-handed weapon: pin one too, or the calc rejects the offhand beside a two-handed template weapon. ${U.counts.jewels} unique jewels socket
+      Catalog rows show no price; Search upgrades below prices via poe.ninja or shows cost unknown. Offhand uniques need a one-handed weapon: pin one too, or the calc rejects the offhand beside a two-handed template weapon. ${U.counts.jewels} unique jewels socket
       into the passive tree and are not pinnable yet. No uniques in PoB
       data at this pin for: ${esc(emptyCategories().join(", "))}.</p>
       <div class="catalogcontrols">
