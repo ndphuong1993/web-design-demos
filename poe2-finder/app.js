@@ -2,7 +2,46 @@
 const D = window.POE2_DATA;
 const SLOT_ICONS = {"icon_amulet": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAFhJREFUOI1jYBhowIhLor+v6z8yv7CoDKdaDI3omvGJ47WVJDXEaMamlolYTSSbTKwa6roAZgPZsYAObj97+f/2s5d4NeFMHOgaVaXEiUtIpLqA+oFIdwAASLQ7wQXsJwwAAAAASUVORK5CYII=", "icon_belt": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAIFJREFUOI3tj7ENgDAMBN8RO0RKn6lgCSgYIkWyRDwVPRJThMqIRCRADd/Z1v2/gV9ULoa+Ty0gMmfMMdyBNSMFAMG7FJmpdK+BkZmCdwkAOjkE79I4zY9MBM4MzodxmmlZt+wlazSdQZFqJVmjyRrdbKQk8a52KWGq4NULb0O+oh2i+C+3RIO1igAAAABJRU5ErkJggg==", "icon_body_armour": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAFhJREFUOI1jYBhowIhL4vazl/+R+apS4jjVEtSMS4yBgYGBhRhF6PLIrmFEl0QGMIX45Jjw2UgMwDAAX2Bhk6O+C0gF8FggNp7R1WG4AF9UYpMb+FgYeAAAYQckcHJKe0EAAAAASUVORK5CYII=", "icon_boots": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAG9JREFUOI1jYBhU4Pazl/9vP3v5nxR5FlwKGRgYGFSlxBmR+dgAE3luHUwG4ATI/sYXBoy4NMECkJAcEzYFpLiOCZtmVSlxxv6+LrhYf1/Xf3wuggvABJE1IxuCrg5DEpdmotT193X9x6eZVHX0AwBquGNtwMiqNQAAAABJRU5ErkJggg==", "icon_gloves": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAaklEQVQ4y2NgoBe4+OLlf2QaBpgoNZCRVA3IQF9CnJGJHI04vYDLn/gMYSKkQF9CnBGZRgeM+PxHcRgQ8j8DAwMDC6mhjjUa0RXrS4gzXnzx8j8+b8DkiA4DoqKR4nROSuChRCMu/9EFAACENlBgWr8HpgAAAABJRU5ErkJggg==", "icon_helmet": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAGlJREFUOI1jYKAQMOKSuP3s5X9kvqqUOFa1GILoGtEBukEoHEKasRnCRIwGfABuErG2Y3MFyQYgq2Uh1xCCJsP42MSQ+Uy4JIi1CG4ALFDwGQSTQw5AFlyK0RXiAhSnAwxAjBdo6wJSAQC/IUCxdks8HAAAAABJRU5ErkJggg==", "icon_ring_left": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAH1JREFUOI1jYBjU4Pazl/9vP3v5n2KN+AxixGcIMl9VShyrWiZ0gf6+LpxOxibHhEsBso3IbJwWoEughwEutRheIOQCdIDTAGIB0Qb8//+fcHrAFwMwA/CpgRuCTdH///+xiuMMHHTFBYWlDIyMjBjqcRqAzQUoGrEYRhYAANGAU8iglooCAAAAAElFTkSuQmCC", "icon_ring_right": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAIhJREFUOI3NUUEOgCAMo8Y/mHj3f0Iij/CgD/Ru4ivqaQkOhhov9sRY17Xg3K+x7Qe3/eDnwZoQaiJpPfRdkdvoi3WZTculXmMR0o3p2VygG/oNLG4W4c6BhinwFO1TIslLDB9iTqr9gAgIR+osmxB8iCgJCACgKGC5Gf3kAIAkZfgVUgfazSecvoZdKQYkppYAAAAASUVORK5CYII=", "icon_shield": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJUExURdvm6Y+OigAAAKViB6cAAAADdFJOU///ANfKDUEAAAAJcEhZcwAADsIAAA7CARUoSoAAAAA5SURBVChTpY/JDQBACAKV/otW8Nhkv04ikvGl4UPCYMn0nGUEL+QJdz+LhO4iZHqrl+lk9DdVlQsQziABiZC5KFEAAAAASUVORK5CYII=", "icon_weapon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAHJJREFUOI1jYBgIcPvZy/+3n738z8DAwMBEjmZkPiO5mlWlxBlJMgCbZqINwKWZKAPwaSZoACHNDAxIsYAeusRoxmkjLJ7RDSUK9Pd1wQ0hRj2K02CaGRgYGAqLykhKI3DNpLqAAVkxsgtIMoTsAKMGAADAe1nhJnveNwAAAABJRU5ErkJggg=="};
 const LEAGUES = ["Conquerors of Wraeclast","HC Conquerors of Wraeclast","Standard","Hardcore"];
-const TIERS = [["Floor","+50%"],["Mid","+89%"],["High","+149%"],["Top","+209%"]];
+const CASTER_TIERS = [["Floor","+50%"],["Mid","+89%"],["High","+149%"],["Top","+209%"]];
+const PHYS_TIERS = [["Floor","+50%"],["Mid","+85%"],["High","+135%"],["Top","+170%"]];
+// Template weapon per class for the 27 measured slices (registry SSOT);
+// non-slice selections fall back to the default Ravenous Staff template.
+const CLASS_WEAPONS = {
+  Sorceress:["Ravenous Staff","Spell Damage",CASTER_TIERS],
+  Witch:["Ravenous Staff","Spell Damage",CASTER_TIERS],
+  Druid:["Ravenous Staff","Spell Damage",CASTER_TIERS],
+  Monk:["Razor Quarterstaff","Physical Damage",PHYS_TIERS],
+  Warrior:["Massive Greathammer","Physical Damage",PHYS_TIERS],
+  Ranger:["Warmonger Bow","Physical Damage",PHYS_TIERS],
+  Mercenary:["Gemini Crossbow","Physical Damage",PHYS_TIERS],
+  Huntress:["Spiked Spear","Physical Damage",PHYS_TIERS],
+  Shadow:["Ornate Knife","Physical Damage",PHYS_TIERS],
+  Duelist:["Khanda","Physical Damage",PHYS_TIERS],
+};
+const RESIST_SET = [
+  ["Helmet","Test Helm","Rusted Greathelm",["+25% to Fire Resistance","+25% to Cold Resistance"]],
+  ["Body Armour","Test Body","Rusted Cuirass",["+25% to Fire Resistance","+25% to Lightning Resistance","+10% to all Elemental Resistances"]],
+  ["Gloves","Test Gloves","Stocky Mitts",["+25% to Cold Resistance","+25% to Lightning Resistance"]],
+  ["Boots","Test Boots","Rough Greaves",["+25% to Fire Resistance","+25% to Cold Resistance"]],
+  ["Amulet","Test Amulet","Crimson Amulet",["+25% to Fire Resistance","+25% to Lightning Resistance"]],
+  ["Ring 1","Test Ring One","Iron Ring",["+25% to Cold Resistance","+25% to Lightning Resistance"]],
+  ["Ring 2","Test Ring Two","Iron Ring",["+25% to Fire Resistance","+25% to Cold Resistance"]],
+  ["Belt","Test Belt","Rawhide Belt",["+25% to Fire Resistance","+25% to Lightning Resistance"]],
+];
+function isSlice() {
+  return D.tops.some(t => t.class===state.sel.class
+    && t.ascendancy===state.sel.ascendancy && t.skill===state.sel.main);
+}
+function templateWeapon() {
+  if (isSlice() && CLASS_WEAPONS[state.sel.class])
+    return CLASS_WEAPONS[state.sel.class];
+  return CLASS_WEAPONS.Sorceress;
+}
+function tierRoll() {
+  const tiers = templateWeapon()[2];
+  const t = state.mode.tier==="pin" ? state.sel.tier : "Floor";
+  return (tiers.find(x=>x[0]===t)||tiers[0])[1];
+}
 const state = {
   league: LEAGUES[0], enemy: "mapping", level: 90, resistGate: false,
   sel: { class:"Sorceress", ascendancy:"Stormweaver", main:"Fireball", second:"Spark",
@@ -10,7 +49,7 @@ const state = {
   mode: { class:"pin", ascendancy:"pin", main:"pin", second:"pin", tier:"pin", resist:"open" },
   sockets: 5,
   supports: [null,null,null,null,null].map(() => ({ value:null, mode:"open" })),
-  slot: "weapon", sort: "top",
+  slot: "weapon", sort: "top", topItems: null, emptySlots: null,
 };
 const $ = (s,r=document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -120,10 +159,10 @@ function renderPlaceholders() {
     + `<div class="ph" data-ph="tier">
       <div class="ph-head"><span class="lab">Weapon tier</span>${pinOpen("tier")}</div>
       ${state.mode.tier === "open"
-        ? `<div class="openbox"><b>Open — </b>Floor tier (+50%) assumed — tiers are not varied yet.</div>`
-        : `<div class="seg-legend">Weapon tier you have (Staves roll)</div>
+        ? `<div class="openbox"><b>Open — </b>Floor tier (${templateWeapon()[2][0][1]} ${esc(templateWeapon()[1])} on ${esc(templateWeapon()[0])}) assumed — tiers are not varied yet.</div>`
+        : `<div class="seg-legend">Weapon tier you have (${esc(templateWeapon()[0])} · ${esc(templateWeapon()[1])} roll)</div>
            <div class="seg" role="group" aria-label="Weapon tier">
-           ${TIERS.map(([t,s]) => `<button type="button" data-tier="${t}"
+           ${templateWeapon()[2].map(([t,s]) => `<button type="button" data-tier="${t}"
              aria-pressed="${state.sel.tier===t}">${t}<small>${s}</small></button>`).join("")}
            </div>`}
     </div>
@@ -222,52 +261,76 @@ function renderHero() {
   $("#portalTitle").textContent = "Build portal · " + state.league;
 }
 const SLOTS = [
-  ["weapon","s-weapon tall rare","icon_weapon","Ravenous Staff",()=>"Weapon · "+(state.mode.tier==="pin"?state.sel.tier:"Floor")+" tier",2],
-  ["offhand","s-offhand tall placeholder","icon_shield","Open",()=>"Offhand",0],
-  ["helmet","s-helmet rare","icon_helmet",null,()=>"Helmet",2],
-  ["amulet","s-amulet placeholder","icon_amulet","Open",()=>"Amulet",0],
-  ["body","s-body rare","icon_body_armour",null,()=>"Body Armour",3],
-  ["ringl","s-ringl magic","icon_ring_left",null,()=>"Ring",0],
-  ["ringr","s-ringr magic","icon_ring_right",null,()=>"Ring",0],
-  ["gloves","s-gloves rare","icon_gloves",null,()=>"Gloves",2],
-  ["boots","s-boots rare","icon_boots",null,()=>"Boots",2],
-  ["belt","s-belt placeholder","icon_belt","Open",()=>"Belt",0],
+  ["weapon","Weapon 1","s-weapon tall rare","icon_weapon",2],
+  ["offhand","Weapon 2","s-offhand tall placeholder","icon_shield",0],
+  ["helmet","Helmet","s-helmet rare","icon_helmet",2],
+  ["amulet","Amulet","s-amulet rare","icon_amulet",2],
+  ["body","Body Armour","s-body rare","icon_body_armour",3],
+  ["ringl","Ring 1","s-ringl rare","icon_ring_left",2],
+  ["ringr","Ring 2","s-ringr rare","icon_ring_right",2],
+  ["gloves","Gloves","s-gloves rare","icon_gloves",2],
+  ["boots","Boots","s-boots rare","icon_boots",2],
+  ["belt","Belt","s-belt rare","icon_belt",2],
 ];
-function resistSlotName() {
-  if (state.mode.resist==="open") return "Resist gear?";
-  return state.sel.resist==="on" ? "Resist gear" : "No resist gear";
+function previewItems() {
+  const [base, modKind] = templateWeapon();
+  const items = [{slot:"Weapon 1", name:base, base, rarity:null,
+    mods:[tierRoll().slice(1)+" increased "+modKind], provenance:"template"}];
+  if (state.mode.resist==="pin" && state.sel.resist==="on")
+    for (const [slot,name,b,mods] of RESIST_SET)
+      items.push({slot,name,base:b,rarity:"RARE",mods,provenance:"template"});
+  return items;
 }
-const CARDS = {
-  weapon:() => ["Ravenous Staff","Staff · "+(state.mode.tier==="pin"?state.sel.tier:"Floor")+" tier pinned",
-    ["Reference caster weapon at the pinned tier roll","Augment sockets: display-only in v1"]],
-  offhand:() => ["Offhand — Open","Leave open: calculated for you",["No offhand wired in v1 — honest placeholder"]],
-  amulet:() => ["Amulet — Open","Leave open: calculated for you",["Not wired in v1 — honest placeholder"]],
-  belt:() => ["Belt — Open","Leave open: calculated for you",["Not wired in v1 — honest placeholder"]],
-};
-function resistCard(label) {
-  return () => ["Resist gear set", label+" · resist axis "+(state.mode.resist==="open"?"Open":state.sel.resist),
-    ["Part of the set reaching 75/75/75 elemental when on","Generate tries resist gear on and off when left open","Augment sockets: display-only in v1"]];
+function dollItems() {
+  const src = state.topItems || previewItems();
+  return Object.fromEntries(src.map(i=>[i.slot,i]));
 }
-CARDS.helmet=resistCard("Helmet"); CARDS.body=resistCard("Body Armour");
-CARDS.ringl=resistCard("Ring"); CARDS.ringr=resistCard("Ring");
-CARDS.gloves=resistCard("Gloves"); CARDS.boots=resistCard("Boots");
+function slotDisplay(key, slotName, items) {
+  const item = items[slotName];
+  if (item) return {name:item.name||item.base, label:slotName, item};
+  if (state.topItems) return {name:"Open", label:slotName, item:null};
+  if (key==="offhand") return {name:"Open", label:slotName, item:null};
+  if (state.mode.resist==="open") {
+    const piece = RESIST_SET.find(r=>r[0]===slotName);
+    if (piece) return {name:"Resist gear?", label:slotName,
+      item:{slot:slotName,name:piece[1],base:piece[2],rarity:"RARE",
+            mods:piece[3],provenance:"template",varied:true}};
+  }
+  return {name:"Open", label:slotName, item:null};
+}
 function renderDoll() {
-  $("#doll").innerHTML = SLOTS.map(([key,cls,img,name,label,dots]) => `
-    <button type="button" class="slot ${cls}" data-slot="${key}"
-      aria-pressed="${state.slot===key}" title="${esc(label())}">
+  const items = dollItems();
+  $("#doll").innerHTML = SLOTS.map(([key,slotName,cls,img,dots]) => {
+    const d = slotDisplay(key, slotName, items);
+    const frame = d.item ? cls : cls.replace(/\b(rare|magic)\b/g,"placeholder");
+    return `
+    <button type="button" class="slot ${frame}" data-slot="${key}"
+      aria-pressed="${state.slot===key}" title="${esc(d.label)}">
       <img src="${SLOT_ICONS[img]}" alt="" aria-hidden="true">
-      <span class="nm">${esc(name||resistSlotName())}</span>
-      <span class="lb">${esc(label())}</span>
+      <span class="nm">${esc(d.name)}</span>
+      <span class="lb">${esc(d.label)}</span>
       ${key==="weapon"?`<span class="pinstate">${state.mode.tier==="pin"?"Pinned tier":"Tier assumed"}</span>`:""}
-      ${dots?`<span class="dots">${"<i class=\"dot\"></i>".repeat(dots)}</span>`:""}
-    </button>`).join("")
+      ${d.item&&dots?`<span class="dots">${"<i class=\"dot\"></i>".repeat(dots)}</span>`:""}
+    </button>`;}).join("")
     + `<div class="s-flasks" aria-label="Flasks and charms (display only)">
        <span class="flask">Flask</span><span class="flask">Flask</span>
        <span class="flask">Charm</span><span class="flask">Charm</span><span class="flask">Charm</span></div>`;
   $("#doll").querySelectorAll("[data-slot]").forEach(b => b.onclick = () => {
     state.slot = b.dataset.slot; renderDoll();
   });
-  const [nm, base, mods] = CARDS[state.slot]();
+  const slotName = (SLOTS.find(x=>x[0]===state.slot)||SLOTS[0])[1];
+  const d = slotDisplay(state.slot, slotName, items);
+  const item = d.item;
+  const nm = item ? (item.name||item.base) : slotName+" — Open";
+  const base = item
+    ? item.base+" · "+(item.slot==="Weapon 1"
+        ? "template weapon, "+(state.mode.tier==="pin"?state.sel.tier:"Floor")+" tier"
+        : "template resist gear (test set)")
+      +(item.varied?" · resist axis Open — Generate tries on and off":"")
+      +(state.topItems?" · from top Generate candidate":" · template preview")
+    : "No item equipped in this slot"+(state.topItems?" in the top candidate":" yet");
+  const mods = item ? item.mods.slice() : ["Honest empty slot — nothing calculated here yet"];
+  if (item) mods.push("Augment sockets: display-only in v1");
   $("#itemcard").innerHTML = `<div class="nm">${esc(nm)}</div><div class="base">${esc(base)}</div><hr>`
     + mods.map(m=>`<div class="mod">${esc(m)}</div>`).join("");
 }
@@ -431,6 +494,9 @@ async function generate() {
     if (!r.ok) throw new Error("HTTP "+r.status);
     const d = await r.json();
     const top = d.results && d.results[0];
+    state.topItems = top ? (top.items || null) : null;
+    state.emptySlots = top ? (top.emptySlots || null) : null;
+    renderDoll();
     out.innerHTML = top
       ? `<div class="downbox" style="border-color:var(--good)"><strong style="color:var(--good)">
          Results ready — top ${esc(Number(top.fullDPS).toLocaleString())} FullDPS</strong> (${esc(top.label||"")})</div>`
@@ -446,6 +512,7 @@ function loadExample() {
                 tier:"Floor", resist:"vary" };
   state.mode = { class:"pin", ascendancy:"pin", main:"pin", second:"pin", tier:"pin", resist:"open" };
   state.supports = [null,null,null,null,null].map(() => ({value:null, mode:"open"}));
+  state.topItems = null; state.emptySlots = null;
   syncControls(); renderAll();
 }
 function clearAll() {
