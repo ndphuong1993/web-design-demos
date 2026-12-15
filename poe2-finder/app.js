@@ -358,7 +358,9 @@ function renderDoll() {
           : "pinned by you · as pasted, mod legality not verified")
         : item.slot==="Weapon 1"
         ? "template weapon, "+(state.mode.tier==="pin"?state.sel.tier:"Floor")+" tier"
-        : "template resist gear (test set)")
+        : (state.topGearSet==="physical-melee"
+          ? "archetype gear target (legal rare set, not a market item)"
+          : "template resist gear (test set)"))
       +(item.varied?" · resist axis Open — Generate tries on and off":"")
       +(state.topItems?" · from top Generate candidate":" · template preview")
     : "No item equipped in this slot"+(state.topItems?" in the top candidate":" yet");
@@ -524,6 +526,7 @@ async function generate() {
     if (!r.ok) throw new Error(d.error || ("HTTP "+r.status));
     const top = d.results && d.results[0];
     state.topItems = top ? (top.items || null) : null;
+  state.topGearSet = top ? (top.gearSet || null) : null;
     state.emptySlots = top ? (top.emptySlots || null) : null;
     renderDoll();
     out.innerHTML = top
