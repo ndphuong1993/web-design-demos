@@ -9,7 +9,7 @@
   const U = window.POE2_UNIQUES;
   const SLOTS = ["Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves",
     "Boots", "Amulet", "Ring 1", "Ring 2", "Ring 3", "Belt", "Flask 1",
-    "Flask 2", "Charm 1", "Charm 2", "Charm 3"];
+    "Flask 2", "Charm 1", "Charm 2", "Charm 3", "Jewel 1"];
   const RENDER_CAP = 60;
 
   function modsOf(item) {
@@ -20,7 +20,7 @@
   function filterItems(query, slotFilter) {
     const q = (query || "").trim().toLowerCase();
     let out = U.items.filter(i => {
-      if (slotFilter === "jewel") { if (i.slots.length) return false; }
+      if (slotFilter === "jewel") { if (i.category !== "jewel") return false; }
       else if (slotFilter && slotFilter !== "all"
                && !i.slots.includes(slotFilter)) return false;
       if (!q) return true;
@@ -61,7 +61,7 @@
         <select id="catalogSlot" aria-label="Filter by slot">
           <option value="all" ${ctx.slotFilter === "all" ? "selected" : ""}>All slots</option>
           ${SLOTS.map(s => `<option ${ctx.slotFilter === s ? "selected" : ""}>${s}</option>`).join("")}
-          <option value="jewel" ${ctx.slotFilter === "jewel" ? "selected" : ""}>Jewels (not pinnable)</option>
+          <option value="jewel" ${ctx.slotFilter === "jewel" ? "selected" : ""}>Jewels (tree socket)</option>
         </select>
       </div>
       <div id="catalogList"></div>

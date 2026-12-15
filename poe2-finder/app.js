@@ -55,7 +55,7 @@ const state = {
 };
 const ALL_SLOTS = ["Weapon 1","Weapon 2","Helmet","Body Armour","Gloves",
   "Boots","Amulet","Ring 1","Ring 2","Ring 3","Belt","Flask 1","Flask 2",
-  "Charm 1","Charm 2","Charm 3"];
+  "Charm 1","Charm 2","Charm 3","Jewel 1"];
 const RESIST_SLOTS = ["Helmet","Body Armour","Gloves","Boots","Amulet",
   "Ring 1","Ring 2","Belt"];
 const $ = (s,r=document) => r.querySelector(s);
@@ -529,6 +529,7 @@ async function generate() {
   state.topGearSet = top ? (top.gearSet || null) : null;
     state.topGroups = top ? (top.skillGroups || null) : null;
     state.topSpirit = top ? (top.spirit || null) : null;
+    state.topJewels = top ? (top.jewels || null) : null;
     state.topSkillDPS = top ? (top.skillDPS || null) : null;
     state.emptySlots = top ? (top.emptySlots || null) : null;
     renderDoll();
@@ -538,6 +539,10 @@ async function generate() {
         <span class="v">${esc((g.supports||[]).join(" · ")||"no supports")}</span></div>`).join("")}
       ${top.spirit?`<p class="note">Spirit ${esc(top.spirit.reserved)} reserved / ${esc(top.spirit.total)} total (${esc(top.spirit.unreserved)} unreserved)${top.spirit.unreserved<0?" — WARNING over-reserved":""}.
       FullDPS is PoB's roll-up over all groups (loop/herald hit DPS included, see breakdown) — an upper-bound comparison number for 2-button loops.</p>`:""}
+      ${top.jewels&&top.jewels.length?`<h3>Jewels (top candidate)</h3>
+      ${top.jewels.map(j=>`<div class="kv"><span class="k">${esc(j.name||j.base)} · socket node ${esc(j.nodeId)} · ${esc(j.provenance||"")}</span>
+        <span class="v">${esc((j.mods||[]).join(" · "))}</span></div>`).join("")}
+      <p class="note">Jewels socket into allocated passive-tree sockets; socket path points are paid inside the 113/113 budget (see notes). Pin a jewel into Jewel 1 or Search Jewel 1 to swap the first socket.</p>`:""}
       ${top.skillDPS?`<p class="note">DPS breakdown: ${top.skillDPS.map(x=>esc(x.name)+" "+esc(Math.round(x.dps).toLocaleString())).join(" · ")}</p>`:""}
       </div>` : "";
     out.innerHTML = top
