@@ -264,3 +264,20 @@ footer p{margin:8px 0}
 .gateok{color:var(--good,#6fce8b)}
 .searchcontrols input[type=checkbox]{width:16px;height:16px;min-height:0}
 .searchprogress{margin:8px 0}.searchbar{height:8px;border:1px solid var(--border);border-radius:4px;overflow:hidden;margin:6px 0}.searchbar>div{height:100%;background:var(--accent,#4da3e0);transition:width .3s}
+
+/* session recovery: restored/interrupted banner + crash overlay */
+.session-banner{margin-top:12px;border:1px solid var(--accent);
+  background:var(--accent-soft);color:var(--text);padding:10px 14px;
+  display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px}
+.session-banner strong{color:var(--text)}
+.session-banner .bannerbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.session-banner button{min-height:44px;font-weight:600}
+.restored-label{margin-top:10px}
+.crash-overlay{position:fixed;inset:0;z-index:100;background:var(--bg);
+  color:var(--text);display:grid;place-items:center;padding:16px}
+.crash-card{background:var(--surface);border:1px solid var(--bad);
+  max-width:480px;width:100%;padding:20px}
+.crash-card h2{margin:0 0 8px;font-size:18px;color:var(--bad)}
+.crash-card p{margin:8px 0}
+.crash-card button{min-height:44px;padding:8px 24px;font-weight:700;
+  background:var(--accent);color:var(--on-accent);border-color:var(--accent)}

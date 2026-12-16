@@ -5,9 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>POE2 Best Build Finder</title>
 <meta name="description" content="Path of Exile 2 build finder: pin what you have, leave the rest open. Unofficial fan tool.">
+<style>
+/* Pre-paint theme: first paint is never white, even before styles.css. */
+html{background:#0d1117;color:#e8edf2;color-scheme:dark}
+html[data-theme="light"]{background:#e8ebee;color:#17202a;color-scheme:light}
+#bootLoading{max-width:1280px;margin:0 auto;padding:24px 16px;
+  font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:inherit}
+</style>
+<script>
+/* Restore the saved theme before first paint; capture early errors so
+   the recovery overlay can show instead of a blank page. */
+(function(){try{var s=JSON.parse(localStorage.getItem("poe2-finder-session-v1")||"null");
+if(s&&s.theme==="light")document.documentElement.dataset.theme="light";}catch(e){}
+window.addEventListener("error",function(e){
+if(e.target&&e.target!==window)return;
+window.__poe2EarlyError=e.message||"Unknown error";});})();
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="bootLoading" role="status">Loading POE2 Best Build Finder…</div>
+<noscript><div id="bootLoading">This finder needs JavaScript to run.
+No numbers are shown without it.</div></noscript>
 <div class="wrap">
 <header class="hero">
   <div class="portrait" id="portrait" aria-hidden="true"></div>
@@ -54,6 +73,8 @@
     <span class="note" id="coverageNote"></span>
   </div>
 </section>
+
+<div id="sessionBanner" aria-live="polite"></div>
 
 <section class="genbar" aria-label="What Generate will do">
   <div class="genrow">
@@ -160,6 +181,7 @@
 <script src="items.js"></script>
 <script src="panels.js"></script>
 <script src="search.js"></script>
+<script src="session.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -33,6 +33,14 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
   results labelled partial as evaluations complete, and a cancel
   button; repeats are cached.
 
+- Session recovery (`session.js`): pins, picker choices, theme, and
+  the last Generate result persist in versioned localStorage and
+  restore on return, the result labelled by when it was calculated.
+  A Generate interrupted by leaving is reported honestly with an
+  exact re-run (no server cache on this page); a crash shows a themed
+  recovery screen with Reload, and first paint is themed, never white.
+  Corrupt/tampered saved state degrades to defaults.
+
 ## Generate / calc wiring
 
 Pages has no backend. Live Generate needs the hosted calc service

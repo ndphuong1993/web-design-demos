@@ -203,7 +203,7 @@ function renderPlaceholders() {
   $("#coverageNote").textContent =
     "Coverage final: 15336 combinations — 486 curated-flagship, "+
     "8532 archetype-gear, 6318 utility-not-main (supporting groups, "+
-    "not build mains), unknown 0.");
+    "not build mains), unknown 0.";
 }
 function chip(label, pinned) {
   return `<span class="chip${pinned?"":" open"}">${esc(label)} <b>${pinned?"Pinned":"Open — calculate"}</b></span>`;
@@ -512,49 +512,25 @@ async function generate() {
     return;
   }
   out.innerHTML = `<p class="note">Calculating live in Path of Building… cold Generate can take ~17–25 s.</p>`;
+  const sup = state.supports.filter(s=>s.mode==="pin"&&s.value).map(s=>s.value);
+  const payload = { class:state.sel.class, ascendancy:state.sel.ascendancy,
+    mainSkill:state.sel.main, secondSkill:state.mode.second==="pin"?state.sel.second:null,
+    supports: sup.length?sup:undefined, league:state.league, tier:state.sel.tier,
+    useCase:state.enemy, level:state.level, resistGate:state.resistGate,
+    resistGear: state.mode.resist==="pin" ? state.sel.resist==="on" : null,
+    pinnedItems: pinnedPayload().length ? pinnedPayload() : undefined };
+  beginGenerate(payload);
   try {
-    const sup = state.supports.filter(s=>s.mode==="pin"&&s.value).map(s=>s.value);
     const r = await fetch(cfg.endpoint.replace(/\/$/,"") + "/public/generate", {
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({ class:state.sel.class, ascendancy:state.sel.ascendancy,
-        mainSkill:state.sel.main, secondSkill:state.mode.second==="pin"?state.sel.second:null,
-        supports: sup.length?sup:undefined, league:state.league, tier:state.sel.tier,
-        useCase:state.enemy, level:state.level, resistGate:state.resistGate,
-        resistGear: state.mode.resist==="pin" ? state.sel.resist==="on" : null,
-        pinnedItems: pinnedPayload().length ? pinnedPayload() : undefined }),
+      body: JSON.stringify(payload),
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || ("HTTP "+r.status));
-    const top = d.results && d.results[0];
-    state.topItems = top ? (top.items || null) : null;
-  state.topGearSet = top ? (top.gearSet || null) : null;
-    state.topGroups = top ? (top.skillGroups || null) : null;
-    state.topSpirit = top ? (top.spirit || null) : null;
-    state.topJewels = top ? (top.jewels || null) : null;
-    state.synergyRows = (d.results || []).concat(d.excluded || []);
-    state.topSkillDPS = top ? (top.skillDPS || null) : null;
-    state.emptySlots = top ? (top.emptySlots || null) : null;
-    renderDoll();
-    const groupsHTML = top && top.skillGroups ? `<div class="skillgroups">
-      <h3>Skill groups (top candidate)</h3>
-      ${top.skillGroups.map(g=>`<div class="kv"><span class="k">${esc(g.name)} ${g.gems&&g.gems[0]?esc(g.gems[0].level+"/"+g.gems[0].quality):""}${g.spiritReserved?` · reserves ${esc(g.spiritReserved)} Spirit`:""}</span>
-        <span class="v">${esc((g.supports||[]).join(" · ")||"no supports")}</span></div>`).join("")}
-      ${top.spirit?`<p class="note">Spirit ${esc(top.spirit.reserved)} reserved / ${esc(top.spirit.total)} total (${esc(top.spirit.unreserved)} unreserved)${top.spirit.unreserved<0?" — WARNING over-reserved":""}.
-      FullDPS is PoB's roll-up over all groups (loop/herald hit DPS included, see breakdown) — an upper-bound comparison number for 2-button loops.</p>`:""}
-      ${top.jewels&&top.jewels.length?`<h3>Jewels (top candidate)</h3>
-      ${top.jewels.map(j=>`<div class="kv"><span class="k">${esc(j.name||j.base)} · socket node ${esc(j.nodeId)} · ${esc(j.provenance||"")}</span>
-        <span class="v">${esc((j.mods||[]).join(" · "))}</span></div>`).join("")}
-      <p class="note">Jewels socket into allocated passive-tree sockets; socket path points are paid inside the 113/113 budget (see notes). Pin a jewel into Jewel 1 or Search Jewel 1 to swap the first socket.</p>`:""}
-      ${top.skillDPS?`<p class="note">DPS breakdown: ${top.skillDPS.map(x=>esc(x.name)+" "+esc(Math.round(x.dps).toLocaleString())).join(" · ")}</p>`:""}
-      </div>` : "";
-    const compHTML = top && top.comparability ? `<p class="note"><strong>Comparability (${esc(top.comparability.model)}):</strong> ${esc(top.comparability.label)}</p>` : "";
-    const notesHTML = d.notes && d.notes.length ? `<div class="skillgroups"><h3>Model notes</h3>${d.notes.map(n=>`<p class="note">${esc(n)}</p>`).join("")}</div>` : "";
-    out.innerHTML = top
-      ? `<div class="downbox" style="border-color:var(--good)"><strong style="color:var(--good)">
-         Results ready — top ${esc(Number(top.fullDPS).toLocaleString())} FullDPS</strong> (${esc(top.label||"")})</div>${compHTML}${groupsHTML}${synergyHTML(state.synergyRows)}${notesHTML}`
-      : `<div class="downbox" role="alert"><strong>Calc returned no candidates.</strong></div>`;
+    endGenerate(d);
   } catch (e) {
+    failGenerate(e);
     out.innerHTML = `<div class="downbox" role="alert"><strong>Generate failed:</strong>
       ${esc(e.message)}. No numbers shown rather than invented ones.</div>`;
   }
@@ -566,6 +542,7 @@ function loadExample() {
   state.mode = { class:"pin", ascendancy:"pin", main:"pin", second:"pin", tier:"pin", resist:"open" };
   state.supports = [null,null,null,null,null].map(() => ({value:null, mode:"open"}));
   state.topItems = null; state.emptySlots = null; state.pinnedItems = {}; state.pinnedMeta = {}; state.pinMsg="";
+  $("#generateResult").innerHTML = ""; clearSessionResult();
   syncControls(); renderAll();
 }
 function clearAll() {
@@ -574,6 +551,7 @@ function clearAll() {
   state.mode = { class:"open", ascendancy:"open", main:"open", second:"open", tier:"pin", resist:"open" };
   state.supports = [null,null,null,null,null].map(() => ({value:null, mode:"open"}));
   $("#generateResult").innerHTML = ""; state.topItems=null; state.emptySlots=null; state.pinnedItems={}; state.pinnedMeta={}; state.pinMsg="";
+  clearSessionResult();
   syncControls(); renderAll();
 }
 function syncControls() {
@@ -585,19 +563,23 @@ function syncControls() {
 function renderAll() {
   renderHero(); renderPlaceholders(); renderGenBar();
   renderDoll(); renderStats(); renderSkills(); renderTree();
+  persistSession();
 }
-$("#league").onchange = e => { state.league = e.target.value; renderHero(); renderGenBar(); };
-$("#enemy").onchange = e => { state.enemy = e.target.value; renderStats(); };
-$("#level").onchange = e => { state.level = Math.min(100, Math.max(1, +e.target.value||90)); renderHero(); renderStats(); };
-$("#resistGate").onchange = e => { state.resistGate = e.target.checked; };
+$("#league").onchange = e => { state.league = e.target.value; renderHero(); renderGenBar(); persistSession(); };
+$("#enemy").onchange = e => { state.enemy = e.target.value; renderStats(); persistSession(); };
+$("#level").onchange = e => { state.level = Math.min(100, Math.max(1, +e.target.value||90)); renderHero(); renderStats(); persistSession(); };
+$("#resistGate").onchange = e => { state.resistGate = e.target.checked; persistSession(); };
 $("#generate").onclick = generate;
 $("#loadExample").onclick = loadExample;
 $("#clearAll").onclick = clearAll;
-document.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { state.sort = b.dataset.sort; renderRef(); });
+document.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { state.sort = b.dataset.sort; renderRef(); persistSession(); });
 $("#themeToggle").onclick = e => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
   e.target.textContent = next === "dark" ? "Light theme" : "Dark theme";
+  persistSession();
 };
+restoreSession();
 renderAll(); renderRef();
+initSessionUI();
 if (typeof module !== "undefined") module.exports = { state, filterOptions, blockers, pinnedList, openList, pinnedPayload, pinLocalError, parsePinnedLocal };
