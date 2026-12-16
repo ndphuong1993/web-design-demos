@@ -358,7 +358,7 @@ function renderDoll() {
           : "pinned by you · as pasted, mod legality not verified")
         : item.slot==="Weapon 1"
         ? "template weapon, "+(state.mode.tier==="pin"?state.sel.tier:"Floor")+" tier"
-        : (state.topGearSet==="physical-melee"
+        : (state.topGearSet&&state.topGearSet!=="resist-test-set"
           ? "archetype gear target (legal rare set, not a market item)"
           : "template resist gear (test set)"))
       +(item.varied?" · resist axis Open — Generate tries on and off":"")

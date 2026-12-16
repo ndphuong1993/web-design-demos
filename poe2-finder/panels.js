@@ -49,7 +49,7 @@ function renderTree() {
               : "No ascendancy pinned — only the pinned template's nodes apply."}</p></div>
     ${state.topJewels&&state.topJewels.length?`<div class="inset"><b>Jewels socketed</b>
       ${state.topJewels.map(j=>`<p>${esc(j.name||j.base)} — socket node ${esc(j.nodeId)} (${esc(j.provenance||"")}): ${esc((j.mods||[]).join(" · "))}</p>`).join("")}</div>`
-      :`<div class="inset"><b>Jewels</b><p>No jewel socketed in the top candidate yet — archetype trees allocate sockets where one is within 2 points.</p></div>`}
+      :`<div class="inset"><b>Jewels</b><p>No jewel socketed in the top candidate yet — archetype trees allocate sockets where one is within 4 points.</p></div>`}
     <p class="note">Tree rendering (node map) is a later step; this panel shows points, variant,
     jewels, and ascendancy summary.</p>`;
 }
