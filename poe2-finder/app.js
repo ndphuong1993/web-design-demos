@@ -201,7 +201,9 @@ function renderPlaceholders() {
       v => selectPlaceholder(p.key, v));
   });
   $("#coverageNote").textContent =
-    "All 27 ascendancy slices have a measured full-tree template (113/113 points, gate 12/12).";
+    "Coverage final: 15336 combinations — 486 curated-flagship, "+
+    "8532 archetype-gear, 6318 utility-not-main (supporting groups, "+
+    "not build mains), unknown 0.");
 }
 function chip(label, pinned) {
   return `<span class="chip${pinned?"":" open"}">${esc(label)} <b>${pinned?"Pinned":"Open — calculate"}</b></span>`;
