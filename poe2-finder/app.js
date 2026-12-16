@@ -50,6 +50,9 @@ const state = {
   sockets: 5,
   supports: [null,null,null,null,null].map(() => ({ value:null, mode:"open" })),
   slot: "weapon", sort: "top", topItems: null, emptySlots: null,
+  selectedRow: null, selectedIndex: 0, resultResp: null,
+  resultRestoredAt: null, pinToolsOpen: false, skillPinOpen: false,
+  sheetOpen: { how: false, details: false, alt: false },
   pinnedItems: {}, pinnedMeta: {}, pinSlot: "Weapon 1", pinMsg: "", pinMsgKind: "",
   catalogOpen: false, catalogQuery: "", catalogSlot: "all",
 };
@@ -273,30 +276,36 @@ function renderGenBar() {
     ? `To Generate, pin: ${b.join(" and ")}. The calc works inside one class and one main skill; it does not search across them yet.`
     : "";
 }
-function renderHero() {
-  const asc = state.mode.ascendancy==="pin" ? state.sel.ascendancy : null;
-  const cls = state.mode.class==="pin" ? state.sel.class : null;
-  $("#portrait").innerHTML = asc ? icon("ascendancies", asc, 64)
-    : cls ? icon("classes", cls, 64) : "?";
-  $("#heroSub").textContent = `${state.league} · pin what you have, leave the rest open`;
-  $("#heroMeta").innerHTML = `
-    <div><dt>Class</dt><dd>${cls?icon("classes",cls,24)+esc(cls):"Open"}</dd></div>
-    <div><dt>Ascendancy</dt><dd>${asc?icon("ascendancies",asc,24)+esc(asc):"Open"}</dd></div>
-    <div><dt>Level</dt><dd>${state.level}</dd></div>`;
-  $("#portalTitle").textContent = "Build portal · " + state.league;
-}
+/* In-game paper-doll silhouette (UAT2 v2): see styles.css geometry;
+   Ring 3 / jewels / weapon-swap in the secondary strip below. */
 const SLOTS = [
-  ["weapon","Weapon 1","s-weapon tall rare","icon_weapon",2],
-  ["offhand","Weapon 2","s-offhand tall placeholder","icon_shield",0],
-  ["helmet","Helmet","s-helmet rare","icon_helmet",2],
-  ["amulet","Amulet","s-amulet rare","icon_amulet",2],
-  ["body","Body Armour","s-body rare","icon_body_armour",3],
-  ["ringl","Ring 1","s-ringl rare","icon_ring_left",2],
-  ["ringr","Ring 2","s-ringr rare","icon_ring_right",2],
-  ["gloves","Gloves","s-gloves rare","icon_gloves",2],
-  ["boots","Boots","s-boots rare","icon_boots",2],
-  ["belt","Belt","s-belt rare","icon_belt",2],
+  ["weapon","Weapon 1","pos-weapon1 tall","icon_weapon"],
+  ["helmet","Helmet","pos-helmet","icon_helmet"],
+  ["amulet","Amulet","pos-amulet","icon_amulet"],
+  ["body","Body Armour","pos-body","icon_body_armour"],
+  ["offhand","Weapon 2","pos-weapon2 tall","icon_weapon"],
+  ["ringl","Ring 1","pos-ring1","icon_ring_left"],
+  ["gloves","Gloves","pos-gloves","icon_gloves"],
+  ["belt","Belt","pos-belt","icon_belt"],
+  ["ringr","Ring 2","pos-ring2","icon_ring_right"],
+  ["boots","Boots","pos-boots","icon_boots"],
+  ["flask1","Flask 1","pos-flask1",null],
+  ["flask2","Flask 2","pos-flask2",null],
+  ["charm1","Charm 1","pos-charm1",null],
+  ["charm2","Charm 2","pos-charm2",null],
+  ["charm3","Charm 3","pos-charm3",null],
 ];
+const SECONDARY_FIXED = [
+  ["ring3","Ring 3","icon_ring_left"],
+  ["swap1","Weapon 1 Swap","icon_weapon"],
+  ["swap2","Weapon 2 Swap","icon_weapon"],
+];
+function slotNameForKey(key) {
+  const fixed = SLOTS.concat(SECONDARY_FIXED).find(x => x[0] === key);
+  if (fixed) return fixed[1];
+  const j = /^jewel(\d+)$/.exec(key || "");
+  return j ? "Jewel " + j[1] : "Weapon 1";
+}
 function previewItems() {
   const [base, modKind] = templateWeapon();
   let items = [{slot:"Weapon 1", name:base, base, rarity:null,
@@ -310,68 +319,112 @@ function previewItems() {
   return items;
 }
 function dollItems() {
-  const src = state.topItems || previewItems();
+  const src = (state.topItems || previewItems()).slice();
+  /* Jewels ride row.jewels[]: assign Jewel 1..N in socket order. */
+  (state.topJewels || []).forEach((j, i) => {
+    const slot = j.slot || "Jewel " + (i + 1);
+    if (!src.some(x => x.slot === slot))
+      src.push(Object.assign({}, j, { slot }));
+  });
   return Object.fromEntries(src.map(i=>[i.slot,i]));
 }
 function slotDisplay(key, slotName, items) {
   const item = items[slotName];
-  if (item) return {name:item.name||item.base, label:slotName, item};
-  if (state.topItems) return {name:"Open", label:slotName, item:null};
-  if (key==="offhand") return {name:"Open", label:slotName, item:null};
+  if (item) return {name:item.displayName||item.name||item.base,
+    label:slotName, item};
+  if (state.topItems) return {name:"Empty", label:slotName, item:null};
   if (state.mode.resist==="open") {
     const piece = RESIST_SET.find(r=>r[0]===slotName);
     if (piece) return {name:"Resist gear?", label:slotName,
       item:{slot:slotName,name:piece[1],base:piece[2],rarity:"RARE",
             mods:piece[3],provenance:"template",varied:true}};
   }
-  return {name:"Open", label:slotName, item:null};
+  return {name:"Empty", label:slotName, item:null};
+}
+function slotIconHTML(key, slotName, item, img) {
+  if (key.startsWith("jewel"))
+    return `<span class="sicon mono" aria-hidden="true">${
+      esc(slotName.replace("Jewel ", "J"))}</span>`;
+  if (!img) return `<span class="sicon mono" aria-hidden="true">${
+    slotName.startsWith("Flask") ? "F" : "C"}</span>`;
+  let use = img;
+  if (key === "offhand" && item
+      && /shield|buckler|focus|quiver/i.test(item.base || ""))
+    use = "icon_shield";
+  return `<img class="sicon" src="${SLOT_ICONS[use]}" alt="" aria-hidden="true">`;
+}
+function slotButton(key, slotName, cls, img, items, secondary) {
+  const d = slotDisplay(key, slotName, items);
+  const rarity = d.item
+    ? String(d.item.rarity || "normal").toLowerCase() : "empty";
+  const pin = d.item && d.item.provenance === "pinned"
+    ? `<span class="pinstate">${state.pinnedMeta[slotName]
+        && state.pinnedMeta[slotName].source === "catalog"
+        ? "Pinned unique" : "Pinned mine"}</span>`
+    : key === "weapon" && !state.topItems
+    ? `<span class="pinstate">${state.mode.tier === "pin"
+        ? "Pinned tier" : "Tier assumed"}</span>` : "";
+  return `<button type="button" data-slot="${key}"
+    class="slot ${cls} rarity-${rarity}${d.item ? "" : " slot-empty"}"
+    aria-pressed="${state.slot===key}"
+    title="${esc(slotName)}${d.item ? " — " + esc(d.name) : " — empty"}"
+    aria-label="${esc(slotName)}${d.item ? ": " + esc(d.name) : ", empty"}">
+    ${slotIconHTML(key, slotName, d.item, img)}
+    ${secondary ? `<span class="nm">${esc(d.item ? d.name : "Empty")}</span>` : ""}
+    <span class="lb">${esc(slotName)}</span>${pin}
+  </button>`;
 }
 function renderDoll() {
   const items = dollItems();
-  $("#doll").innerHTML = SLOTS.map(([key,slotName,cls,img,dots]) => {
-    const d = slotDisplay(key, slotName, items);
-    const frame = d.item ? cls : cls.replace(/\b(rare|magic)\b/g,"placeholder");
-    return `
-    <button type="button" class="slot ${frame}" data-slot="${key}"
-      aria-pressed="${state.slot===key}" title="${esc(d.label)}">
-      <img src="${SLOT_ICONS[img]}" alt="" aria-hidden="true">
-      <span class="nm">${esc(d.name)}</span>
-      <span class="lb">${esc(d.label)}</span>
-      ${d.item&&d.item.provenance==="pinned"?`<span class="pinstate">${state.pinnedMeta[slotName]&&state.pinnedMeta[slotName].source==="catalog"?"Pinned unique":"Pinned mine"}</span>`
-        : key==="weapon"?`<span class="pinstate">${state.mode.tier==="pin"?"Pinned tier":"Tier assumed"}</span>`:""}
-      ${d.item&&dots?`<span class="dots">${"<i class=\"dot\"></i>".repeat(dots)}</span>`:""}
-    </button>`;}).join("")
-    + `<div class="s-flasks" aria-label="Flasks and charms (display only)">
-       <span class="flask">Flask</span><span class="flask">Flask</span>
-       <span class="flask">Charm</span><span class="flask">Charm</span><span class="flask">Charm</span></div>`;
+  const jewelKeys = Object.keys(items)
+    .filter(s => /^Jewel \d+$/.test(s))
+    .sort((a, b) => (+a.slice(6)) - (+b.slice(6)));
+  if (!jewelKeys.includes("Jewel 1")) jewelKeys.unshift("Jewel 1");
+  const secondary = [["ring3","Ring 3","icon_ring_left"]]
+    .concat(jewelKeys.map(s => ["jewel" + s.slice(6), s, null]))
+    .concat(SECONDARY_FIXED.slice(1));
+  $("#doll").innerHTML =
+    SLOTS.map(([key,slotName,cls,img]) =>
+      slotButton(key, slotName, cls, img, items, false)).join("")
+    + `<div class="secondary-strip">
+        <div class="strip-label">Outside the doll — Ring 3 ·
+          passive-tree jewels · weapon-swap</div>
+        <div class="secondary-slots">${secondary.map(([key,slotName,img]) =>
+          slotButton(key, slotName, "secondary", img, items, true)).join("")}
+        </div></div>`;
   $("#doll").querySelectorAll("[data-slot]").forEach(b => b.onclick = () => {
     state.slot = b.dataset.slot;
-    state.pinSlot = (SLOTS.find(x=>x[0]===state.slot)||SLOTS[0])[1];
+    const name = slotNameForKey(state.slot);
+    if (ALL_SLOTS.includes(name)) state.pinSlot = name;
     renderDoll();
+    persistSession();
   });
-  const slotName = (SLOTS.find(x=>x[0]===state.slot)||SLOTS[0])[1];
+  const slotName = slotNameForKey(state.slot);
   const d = slotDisplay(state.slot, slotName, items);
   const item = d.item;
-  const nm = item ? (item.name||item.base) : slotName+" — Open";
-  const base = item
-    ? item.base+" · "+(item.provenance==="pinned"
+  const baseLine = item
+    ? (item.provenance==="pinned"
         ? (state.pinnedMeta[item.slot]&&state.pinnedMeta[item.slot].source==="catalog"
           ? "catalog unique · mid-roll assumption · PoB-default variant · pinned by you"
           : "pinned by you · as pasted, mod legality not verified")
-        : item.slot==="Weapon 1"
+        : item.provenance==="synergy"
+        ? "synergy set item (curated candidate)"
+        : /^Jewel /.test(item.slot)
+        ? "passive-tree jewel · " + (item.provenance || "archetype")
+          + (item.nodeId ? " · socket node " + item.nodeId : "")
+        : item.slot==="Weapon 1" && !state.topItems
         ? "template weapon, "+(state.mode.tier==="pin"?state.sel.tier:"Floor")+" tier"
         : (state.topGearSet&&state.topGearSet!=="resist-test-set"
           ? "archetype gear target (legal rare set, not a market item)"
           : "template resist gear (test set)"))
       +(item.varied?" · resist axis Open — Generate tries on and off":"")
-      +(state.topItems?" · from top Generate candidate":" · template preview")
-    : "No item equipped in this slot"+(state.topItems?" in the top candidate":" yet");
-  const mods = item ? item.mods.slice() : ["Honest empty slot — nothing calculated here yet"];
-  if (item) mods.push("Augment sockets: display-only in v1");
+      +(state.topItems
+        ? (state.selectedIndex ? " · from selected Generate candidate"
+                               : " · from top Generate candidate")
+        : " · template preview")
+    : "";
   const cfg = window.POE2_CALC || {};
-  $("#itemcard").innerHTML = `<div class="nm">${esc(nm)}</div><div class="base">${esc(base)}</div><hr>`
-    + mods.map(m=>`<div class="mod">${esc(m)}</div>`).join("")
-    + `<div class="pineditor">
+  const pinTools = `<div class="pineditor">
       <label>Pin your item
         <select id="pinSlot" aria-label="Slot to pin">
           ${ALL_SLOTS.map(s=>`<option ${s===state.pinSlot?"selected":""}>${s}</option>`).join("")}
@@ -391,6 +444,23 @@ function renderDoll() {
     </div>`
     + (window.POE2_CATALOG ? window.POE2_CATALOG.html(catalogCtx()) : "")
     + searchHTML();
+  $("#itemcard").innerHTML =
+    window.POE2_RESULT.itemCardHTML(item, slotName,
+      { baseLine, hideAbsentTag: !!(item && item.provenance === "pinned") })
+    + (item && !Array.isArray(item.sockets)
+        ? `<div class="mod note">Augment sockets: display-only in v1</div>` : "")
+    + (state.topItems
+        ? `<details class="sheet-details pin-tools"
+            ${state.pinToolsOpen ? "open" : ""}>
+            <summary>Pin your own item · uniques catalog · Search upgrades</summary>
+            <div class="det-body">${pinTools}</div></details>`
+        : pinTools);
+  const pinDet = $("#itemcard .pin-tools");
+  if (pinDet) {
+    pinDet.ontoggle = () => { state.pinToolsOpen = pinDet.open; };
+    const sum = pinDet.querySelector("summary");
+    if (sum) sum.onclick = () => { state.pinToolsOpen = !pinDet.open; };
+  }
   $("#pinSlot").onchange = e => { state.pinSlot = e.target.value; state.pinMsg=""; renderDoll(); };
   $("#pinItem").onclick = () => {
     const text = $("#pinText").value;
@@ -416,85 +486,6 @@ function renderDoll() {
   wireSearch($("#itemcard"));
 }
 function kv(k,v) { return `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`; }
-function renderSkills() {
-  const main = state.sel.main, second = state.mode.second==="pin" ? state.sel.second : null;
-  const pinnedElsewhere = i => state.supports
-    .filter((s,j)=>j!==i && s.mode==="pin" && s.value).map(s=>s.value);
-  let sockets = "";
-  for (let i=0;i<state.sockets;i++) {
-    const s = state.supports[i];
-    sockets += `<div class="sockrow">
-      ${icon("supports", s.mode==="pin"?s.value:null, 22)}
-      <span class="slabel">${s.mode==="pin" ? esc(s.value||`Socket ${i+1} — choose a gem`)
-        : `Socket ${i+1} — open, calculated for you`}</span>
-      <span class="pinopen" role="group" aria-label="Socket ${i+1} pin or open">
-        <button type="button" class="pin" data-sock="${i}" data-smode="pin" aria-pressed="${s.mode==="pin"}">Pin mine</button>
-        <button type="button" class="open" data-sock="${i}" data-smode="open" aria-pressed="${s.mode==="open"}">Leave open</button>
-      </span></div>`
-      + (s.mode==="pin" ? `<div class="sockpicker" data-sockpicker="${i}"></div>` : "");
-  }
-  const locked = state.sockets < 5
-    ? `<div class="lockedline"><span class="lockcirc" aria-hidden="true">🔒</span>
-       Sockets ${state.sockets+1}–5 locked by the socket-count setting.</div>` : "";
-  $("#skillGroups").innerHTML = `
-    <div class="group">
-      <div class="grow">${icon("skills",main,28)}
-        <div class="gname"><b>${esc(main||"No main skill")}</b>
-        <span class="note">main skill · ${state.mode.main}</span></div>
-        <label>Sockets <select id="socketCount" aria-label="Support socket count">
-          <option value="5" ${state.sockets===5?"selected":""}>Template default (5)</option>
-          ${[1,2,3,4,5].map(n=>`<option value="${n}" ${state.sockets===n?"selected":""}>${n} socket${n>1?"s":""}</option>`).join("")}
-        </select></label></div>
-      <p class="note">Pin support gems you have; open sockets are filled/varied by Generate and may stay empty.
-      All 658 support gems are searchable; tag compatibility is not checked yet. Socket count is a
-      display/pinning limit in v1.</p>
-      <div class="sockets">${sockets}${locked}</div>
-    </div>
-    <div class="group">
-      <div class="grow">${icon("skills",second,28)}
-        <div class="gname"><b>${esc(second||"No second skill")}</b>
-        <span class="note">${second?"second skill · pinned":"open — none pinned"}</span></div></div>
-      <div class="second-sockets">${[0,1,2,3,4].map(() =>
-        `<span class="lockcirc" aria-hidden="true">·</span>`).join("")}</div>
-      <p class="note">Second-skill supports are not pinned separately and second skills are not searched yet.</p>
-    </div>`;
-  $("#socketCount").onchange = e => { state.sockets = +e.target.value; renderAll(); };
-  $("#skillGroups").querySelectorAll("[data-sock]").forEach(b => b.onclick = () => {
-    state.supports[+b.dataset.sock].mode = b.dataset.smode; renderAll();
-  });
-  for (let i=0;i<state.sockets;i++) {
-    const host = $(`[data-sockpicker="${i}"]`);
-    if (!host) continue;
-    const opts = D.supports.filter(o => !pinnedElsewhere(i).includes(o));
-    host.innerHTML = pickerHTML("support"+i, "supports", 22, state.supports[i].value,
-      "Search all support gems you have", true)
-      + `<div class="hint">All 658 support gems — scroll the full list or type to search.</div>`;
-    wirePicker($(".picker",host), opts, "supports", 22, () => state.supports[i].value,
-      v => { state.supports[i].value = v; if (v) state.supports[i].mode="pin"; renderAll(); });
-  }
-}
-function renderRef() {
-  const rows = D.tops.slice().sort((a,b)=>b[state.sort]-a[state.sort]);
-  $("#refTable tbody").innerHTML = rows.map(t => `
-    <tr data-class="${esc(t.class)}" data-asc="${esc(t.ascendancy)}" data-skill="${esc(t.skill)}"
-      title="Load ${esc(t.class)} / ${esc(t.ascendancy)} / ${esc(t.skill)} into the pickers">
-      <td class="num"><b>${t.rank}</b></td>
-      <td>${icon("ascendancies",t.ascendancy,24)} ${esc(t.class)} / ${esc(t.ascendancy)} /
-        ${icon("skills",t.skill,28)} ${esc(t.skill)}</td>
-      <td class="num"><b>${t.top.toLocaleString(undefined,{maximumFractionDigits:1})}</b></td>
-      <td class="num">${t.boss.toLocaleString(undefined,{maximumFractionDigits:1})}</td>
-      <td class="num">${t.pinnacle.toLocaleString(undefined,{maximumFractionDigits:1})}</td>
-    </tr>`).join("");
-  $("#refTable tbody").querySelectorAll("tr").forEach(tr => tr.onclick = () => {
-    state.sel.class = tr.dataset.class; state.mode.class = "pin";
-    state.sel.ascendancy = tr.dataset.asc; state.mode.ascendancy = "pin";
-    state.sel.main = tr.dataset.skill; state.mode.main = "pin";
-    renderAll();
-    window.scrollTo({top:0, behavior:"smooth"});
-  });
-  document.querySelectorAll("[data-sort]").forEach(b =>
-    b.setAttribute("aria-pressed", String(b.dataset.sort===state.sort)));
-}
 async function generate() {
   const out = $("#generateResult");
   const b = blockers();
@@ -561,8 +552,20 @@ function syncControls() {
   $("#resistGate").checked = state.resistGate;
 }
 function renderAll() {
+  if (!state.topItems && state.selectedRow) {
+    /* A pin/selection change invalidated the calculated sheet:
+       clear it rather than showing stale numbers as current. */
+    state.selectedRow = null; state.resultResp = null;
+    state.resultRestoredAt = null; state.topJewels = null;
+    state.topSpirit = null; state.topGroups = null;
+    const out = $("#generateResult");
+    if (out && /Results ready|Restored from your last/.test(out.innerHTML))
+      out.innerHTML = "";
+  }
   renderHero(); renderPlaceholders(); renderGenBar();
   renderDoll(); renderStats(); renderSkills(); renderTree();
+  renderResultSheet();
+  if (window.POE2_RESULT) window.POE2_RESULT.wireTips(document);
   persistSession();
 }
 $("#league").onchange = e => { state.league = e.target.value; renderHero(); renderGenBar(); persistSession(); };

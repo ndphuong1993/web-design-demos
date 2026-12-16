@@ -21,7 +21,8 @@ body{margin:0;background:var(--bg);color:var(--text);
 .wrap{max-width:1280px;margin:0 auto;padding:12px 12px 40px}
 @media(min-width:640px){.wrap{padding-left:16px;padding-right:16px}}
 button,select,input{font:inherit;color:var(--text);background:var(--surface-alt);
-  border:1px solid var(--border);border-radius:4px;padding:6px 8px;min-height:36px}
+  border:1px solid var(--border);border-radius:4px;padding:6px 8px;min-height:48px}
+input[type="checkbox"],input[type="radio"]{min-height:0}
 button{cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{
   outline:3px solid var(--focus);outline-offset:2px}
@@ -47,7 +48,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 .controlrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end}
 .controlrow label{display:flex;flex-direction:column;gap:4px;font-size:12px;
   color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
-.controlrow label.gate{flex-direction:row;align-items:center;gap:8px;min-height:44px;
+.controlrow label.gate{flex-direction:row;align-items:center;gap:8px;min-height:48px;
   font-size:14px;font-weight:500;color:var(--text);text-transform:none;letter-spacing:0}
 .controlrow input[type="number"]{width:80px;font-size:16px;padding:6px 10px}
 .controlrow input[type="checkbox"]{width:20px;height:20px;accent-color:var(--accent)}
@@ -91,7 +92,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 .dropdown .dhead{position:sticky;top:0;background:var(--surface-alt);color:var(--dim);
   font-size:12px;padding:6px 12px}
 .dropdown button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;
-  border:0;border-radius:0;background:transparent;padding:8px 12px;font-size:14px;min-height:0}
+  border:0;border-radius:0;background:transparent;padding:8px 12px;font-size:14px;min-height:48px}
 .dropdown button:hover,.dropdown button:focus-visible{background:var(--accent-soft)}
 .dropdown button[aria-selected="true"]{background:var(--accent-soft);font-weight:500}
 .dropdown .none{padding:8px 12px;color:var(--dim)}
@@ -125,10 +126,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{
   padding:10px 14px;font-size:14px}
 .downbox strong{color:var(--bad)}
 /* panels / rows */
-.row,.row2{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px;align-items:start}
+.sheet-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+.sheet-grid>*{min-width:0}
+.sheet-side{display:grid;gap:14px;align-items:start}
+.tree-panel{margin-top:14px}
 @media(min-width:900px){
-  .row{grid-template-columns:42% 1fr}
-  .row2{grid-template-columns:1fr 340px}
+  .sheet-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
 }
 .panel{background:var(--surface);border:1px solid var(--border)}
 .panel>h2{margin:0;padding:8px 14px;background:var(--head);font-size:13px;font-weight:600;
@@ -140,38 +143,74 @@ button:focus-visible,select:focus-visible,input:focus-visible{
 .portal{margin-top:14px}
 .portalbox{border:1px dashed var(--border);text-align:center;padding:24px 16px}
 .portalbox p{margin:4px auto;max-width:448px}
-/* equipment doll */
-.doll{display:grid;grid-template-columns:repeat(10,1fr);grid-auto-rows:44px;gap:5px}
-.slot{position:relative;background:var(--slot-bg);border:1px solid var(--border);
-  border-radius:2px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;
+/* equipment doll: in-game paper-doll silhouette (UAT2 v2).
+   10-unit grid; weapons 2x4 edges, helmet 2x2 top-centre, amulet 1x1
+   beside it, body 2x3 centre, rings 1x1 flanking, gloves/boots 2x2
+   lower corners, belt 2x1 under body, flasks/charms bottom row.
+   Ring 3 / jewels / weapon-swap: secondary strip under the doll. */
+.doll{display:grid;grid-template-columns:repeat(10,1fr);
+  grid-template-rows:repeat(7,54px) auto;gap:5px;min-width:0;
+  background:radial-gradient(ellipse 46% 62% at 50% 42%,var(--surface-alt) 0%,transparent 72%);
+  border:1px solid var(--border);border-radius:12px;padding:10px}
+.slot{position:relative;background:var(--surface);border:1px solid var(--border);
+  border-radius:6px;padding:4px;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:2px;min-height:0;text-align:center;overflow:hidden}
-.slot img{width:22px;height:22px;image-rendering:pixelated}
-.slot.tall img{width:34px;height:34px}
-.slot .nm{font-size:10.5px;line-height:1.15;font-weight:600}
-.slot .lb{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
-.slot.rare{border-color:var(--rare)}.slot.rare .nm{color:var(--rare)}
-.slot.magic{border-color:var(--magic)}.slot.magic .nm{color:var(--magic)}
-.slot.placeholder{border-style:dashed}
-.slot.placeholder .nm{color:var(--dim);font-style:italic;font-weight:400}
+.slot .sicon{width:40px;height:40px;object-fit:contain;background:#232a33;
+  border-radius:8px;padding:4px;image-rendering:pixelated}
+.slot span.sicon.mono{background:var(--surface-alt);color:var(--text);
+  display:grid;place-items:center;font-weight:700}
+.slot .lb{position:absolute;left:0;right:0;bottom:3px;font-size:9.5px;line-height:1;
+  color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.slot .nm{font-size:12.5px;line-height:1.15;font-weight:600}
+.slot.rarity-rare{border-color:var(--rare)}.slot.rarity-rare .nm{color:var(--rare)}
+.slot.rarity-magic{border-color:var(--magic)}.slot.rarity-magic .nm{color:var(--magic)}
+.slot.rarity-unique{border-color:var(--unique)}.slot.rarity-unique .nm{color:var(--unique)}
+.slot.slot-empty{border-style:dashed;opacity:.6}
+.slot.slot-empty .nm{color:var(--dim);font-style:italic;font-weight:400}
 .slot[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:-2px}
-.s-weapon{grid-column:1/3;grid-row:1/5}.s-offhand{grid-column:9/11;grid-row:1/5}
-.s-helmet{grid-column:5/7;grid-row:1/3}.s-amulet{grid-column:7/8;grid-row:1/2}
-.s-body{grid-column:5/7;grid-row:3/6}.s-ringl{grid-column:4/5;grid-row:4/5}
-.s-ringr{grid-column:7/8;grid-row:4/5}.s-gloves{grid-column:3/5;grid-row:5/7}
-.s-boots{grid-column:7/9;grid-row:5/7}.s-belt{grid-column:5/7;grid-row:6/7}
-.s-flasks{grid-column:1/11;grid-row:7/8;display:flex;gap:5px}
-.flask{flex:1;background:var(--slot-bg);border:1px dashed var(--border);
-  display:grid;place-items:center;font-size:10px;color:var(--dim)}
-.dots{display:flex;gap:3px}
-.dot{width:8px;height:8px;border-radius:50%;border:1px solid var(--border);
-  background:var(--socket-empty)}
-.pinstate{font-size:9.5px;font-weight:700;color:var(--accent);text-transform:uppercase}
+.pos-weapon1{grid-column:1/3;grid-row:1/5}.pos-weapon2{grid-column:9/11;grid-row:1/5}
+.pos-helmet{grid-column:5/7;grid-row:1/3}.pos-amulet{grid-column:7/8;grid-row:1/2}
+.pos-body{grid-column:5/7;grid-row:3/6}
+.pos-ring1{grid-column:4/5;grid-row:4/5}.pos-ring2{grid-column:7/8;grid-row:4/5}
+.pos-gloves{grid-column:3/5;grid-row:5/7}.pos-boots{grid-column:7/9;grid-row:5/7}
+.pos-belt{grid-column:5/7;grid-row:6/7}
+.pos-flask1{grid-column:1/3;grid-row:7/8}.pos-flask2{grid-column:3/5;grid-row:7/8}
+.pos-charm1{grid-column:5/7;grid-row:7/8}.pos-charm2{grid-column:7/9;grid-row:7/8}
+.pos-charm3{grid-column:9/11;grid-row:7/8}
+.pos-weapon1 .sicon,.pos-weapon2 .sicon{width:64px;height:150px}
+.pos-body .sicon{width:68px;height:118px}
+.pos-helmet .sicon,.pos-gloves .sicon,.pos-boots .sicon{width:56px;height:56px}
+.pos-amulet .sicon,.pos-ring1 .sicon,.pos-ring2 .sicon{width:34px;height:34px}
+.pos-belt .sicon{width:48px;height:30px}
+.pos-amulet .lb,.pos-ring1 .lb,.pos-ring2 .lb,.pos-belt .lb{display:none}
+.secondary-strip{grid-column:1/11;grid-row:8/9;min-width:0}
+.strip-label{color:var(--dim);font-size:11px;text-transform:uppercase;
+  letter-spacing:.06em;margin:8px 0 6px}
+.secondary-slots{display:flex;gap:8px;flex-wrap:wrap;min-width:0}
+.secondary-slots .slot{flex:1 1 96px;min-width:0;min-height:72px}
+.secondary-slots .lb{position:static}
+.pinstate{font-size:9.5px;font-weight:700;color:var(--accent);
+  text-transform:uppercase;position:absolute;top:3px;left:0;right:0}
 .itemcard{margin-top:12px;border:1px solid var(--border);background:var(--surface-alt);
-  padding:12px;text-align:center}
-.itemcard .nm{font-weight:700;color:var(--rare);font-size:15px}
+  padding:12px;text-align:center;border-radius:12px}
+.itemcard .nm{font-weight:700;color:var(--rare);font-size:16px}
+.itemcard .nm.rarity-unique{color:var(--unique)}
+.itemcard .nm.rarity-magic{color:var(--magic)}
+.itemcard .nm.rarity-normal,.itemcard .nm.dim{color:var(--text)}
 .itemcard .base{color:var(--dim);font-size:13px}
+.itemcard .target-label{display:inline-block;margin-top:6px;font-size:12px;
+  border:1px solid var(--rare);color:var(--rare);border-radius:6px;padding:2px 8px}
+.itemcard .item-facts{margin-top:6px;font-size:13px;color:var(--dim)}
 .itemcard hr{border:0;border-top:1px solid var(--border);margin:8px 30%}
 .itemcard .mod{font-size:13px}
+.itemcard .mod.implicit{color:var(--magic)}
+.sockets-line{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.socket-chip{border:1px solid var(--accent);color:var(--accent);border-radius:999px;
+  padding:2px 10px;font-size:12px;font-weight:600}
+.socket-chip.empty{border-style:dashed;border-color:var(--border);color:var(--dim)}
+.effects-inactive{margin-top:8px;font-size:13px;font-weight:600;color:var(--bad)}
+.tag{font-size:11px;border:1px dashed var(--dim);color:var(--dim);
+  border-radius:6px;padding:1px 6px}
 /* stats */
 .stats h3{margin:14px 0 4px;font-size:11.5px;font-weight:600;text-transform:uppercase;
   letter-spacing:.08em;color:var(--dim)}
@@ -230,10 +269,19 @@ footer p{margin:8px 0}
   display:grid;place-items:center;flex:none}
 .mono.empty{background:var(--socket-empty);color:var(--dim)}
 .gicon{object-fit:contain;flex:none}
-@media(max-width:560px){
-  .doll{grid-auto-rows:40px;gap:4px}
-  .slot .lb{display:none}
-  .slot .nm{font-size:9.5px}
+@media(max-width:820px){
+  /* Jewellery 1x1 slots shrink below 48px on narrow mobile to
+     preserve the silhouette (approved UAT2 default); main controls
+     stay >=48px. */
+  .doll{grid-template-rows:repeat(7,36px) auto;gap:4px;padding:6px}
+  .pos-weapon1 .sicon,.pos-weapon2 .sicon{width:40px;height:96px}
+  .pos-body .sicon{width:44px;height:74px}
+  .pos-helmet .sicon,.pos-gloves .sicon,.pos-boots .sicon{width:38px;height:38px}
+  .pos-amulet .sicon,.pos-ring1 .sicon,.pos-ring2 .sicon{width:24px;height:24px}
+  .pos-belt .sicon{width:34px;height:20px}
+  .slot .lb{font-size:8px}
+  .slot .nm{font-size:11px}
+  .bar-row{grid-template-columns:104px 1fr 112px}
   .meta{margin-left:0}
 }
 .pineditor{margin-top:12px;border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px}
@@ -241,15 +289,15 @@ footer p{margin:8px 0}
 .pineditor textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:8px;width:100%;resize:vertical;min-height:96px}
 .pineditor textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .pinbtns{display:flex;flex-wrap:wrap;gap:8px}
-.pinbtns button{min-height:44px}
+.pinbtns button{min-height:48px}
 .pinbtns button:disabled{opacity:.5;cursor:not-allowed}
 .pinmsg{margin:0;font-size:13px;font-weight:600}
 .pinmsg.bad{color:var(--bad)}
 .pinmsg.good{color:var(--good)}
 .catalog{margin-top:12px;border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px}
 .catalogcontrols{display:flex;flex-wrap:wrap;gap:8px}
-.catalogcontrols input{flex:1 1 180px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:8px;min-height:44px}
-.catalogcontrols select{min-height:44px}
+.catalogcontrols input{flex:1 1 180px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:8px;min-height:48px}
+.catalogcontrols select{min-height:48px}
 .catalogrow{border:1px solid var(--border);border-radius:4px;padding:8px;margin-bottom:8px;background:var(--surface)}
 .cataloghead{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
 .cataloghead .unique{color:var(--unique,#c8a24a)}
@@ -271,7 +319,7 @@ footer p{margin:8px 0}
   display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px}
 .session-banner strong{color:var(--text)}
 .session-banner .bannerbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
-.session-banner button{min-height:44px;font-weight:600}
+.session-banner button{min-height:48px;font-weight:600}
 .restored-label{margin-top:10px}
 .crash-overlay{position:fixed;inset:0;z-index:100;background:var(--bg);
   color:var(--text);display:grid;place-items:center;padding:16px}
@@ -279,5 +327,70 @@ footer p{margin:8px 0}
   max-width:480px;width:100%;padding:20px}
 .crash-card h2{margin:0 0 8px;font-size:18px;color:var(--bad)}
 .crash-card p{margin:8px 0}
-.crash-card button{min-height:44px;padding:8px 24px;font-weight:700;
+.crash-card button{min-height:48px;padding:8px 24px;font-weight:700;
   background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+
+/* UAT2 result sheet: hero, ? tooltips, expandables, damage bars,
+   alternatives. Dark primary; light via tokens (never pure white). */
+.qbtn{width:48px;height:48px;padding:0;border-radius:50%;flex:none;
+  font-weight:700;color:var(--rare);border-color:var(--rare);
+  background:transparent;margin-left:auto}
+.hero .qbtn{margin-left:0}
+.tip{background:var(--surface-alt);border:1px solid var(--rare);
+  border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13.5px;
+  flex-basis:100%}
+.result-hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;padding:16px;margin-top:14px}
+.hero-icon img,.hero-icon .mono{width:64px;height:64px}
+.buildname{font-size:24px;font-weight:700}
+.result-hero .sub{color:var(--dim);font-size:13px}
+.stat-chips{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.stat-chip{background:var(--surface-alt);border:1px solid var(--border);
+  border-radius:999px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.stat-chip b{color:var(--rare)}
+.result-hero .tip{margin:0}
+.sheet-details{background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;margin-top:14px}
+.sheet-details>summary{cursor:pointer;padding:14px 16px;font-weight:700;
+  min-height:48px;display:flex;align-items:center}
+.det-body{padding:0 16px 16px}
+.det-body h3{margin:14px 0 6px;font-size:15px}
+.steps li{margin:6px 0}
+.utility-label{border:1px solid var(--rare);border-radius:10px;padding:10px 12px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 150px;gap:10px;
+  align-items:center;margin:7px 0}
+.bar{background:var(--surface-alt);border-radius:6px;height:16px;overflow:hidden}
+.bar-fill{display:block;height:100%;background:var(--rare)}
+.bar-val{text-align:right;font-variant-numeric:tabular-nums}
+.result-group{border:1px solid var(--border);border-radius:12px;
+  padding:10px;margin-bottom:10px;background:var(--surface-alt)}
+.gmain{display:flex;align-items:center;gap:10px}
+.gmain .gicon,.gmain .mono{width:44px;height:44px}
+.gname{font-weight:700}
+.gmeta{color:var(--dim);font-size:12.5px}
+.gmain .stat-chip{margin-left:auto}
+.sups{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sup{display:flex;align-items:center;gap:6px;background:var(--surface);
+  border:1px solid var(--border);border-radius:999px;
+  padding:3px 10px 3px 3px;font-size:12.5px}
+.sup .gicon,.sup .mono{width:26px;height:26px}
+.alternatives{margin-top:14px;border-radius:14px}
+.alt-strip{display:flex;gap:8px;flex-wrap:wrap}
+.alt-chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;
+  flex:1 1 150px;min-height:48px;text-align:left;border-radius:10px;
+  background:var(--surface-alt)}
+.alt-chip[aria-pressed="true"]{border-color:var(--rare);color:var(--rare);
+  font-weight:600}
+.alt-label{font-size:12px;color:var(--dim);max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alt-nums{font-size:12.5px;font-variant-numeric:tabular-nums}
+.alt-full{margin-top:10px}
+.alt-pick{min-height:48px;min-width:48px}
+tr.sel td{color:var(--rare);font-weight:600}
+.pin-tools,.pin-skills,.honesty-details{border-radius:10px}
+@media(max-width:560px){
+  .buildname{font-size:20px}
+  .stat-chips{margin-left:0}
+  .alt-chip{flex-basis:100%}
+}

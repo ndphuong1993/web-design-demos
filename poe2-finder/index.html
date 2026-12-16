@@ -35,7 +35,13 @@ No numbers are shown without it.</div></noscript>
     <div class="sub" id="heroSub"></div>
   </div>
   <dl class="meta" id="heroMeta"></dl>
+  <button type="button" class="qbtn" data-tip="tipTop"
+    aria-expanded="false" aria-label="About this finder">?</button>
   <button id="themeToggle" type="button">Light theme</button>
+  <div class="tip" id="tipTop" hidden>Pin what you have, leave the rest
+  open, then Generate. Explanations live behind <b>?</b> buttons and
+  expandable sections — the default view shows the build, not
+  paragraphs. Nothing calculates until Generate is clicked.</div>
 </header>
 
 <section class="controls" aria-label="Build controls">
@@ -90,12 +96,23 @@ No numbers are shown without it.</div></noscript>
   only the cost labels do.</p>
 </section>
 
-<div class="row">
+<div id="resultHero"></div>
+<div class="sheet-grid">
   <section class="panel" aria-label="Equipment">
-    <h2>Equipment <span class="note">tap a slot for its card</span></h2>
+    <h2>Equipment <span class="note">tap a slot for its card</span>
+      <button type="button" class="qbtn" data-tip="tipItems"
+        aria-expanded="false" aria-label="About these items">?</button></h2>
     <div class="body">
+      <div class="tip" id="tipItems" hidden>Target items: real bases
+      with legal modifiers you could find or craft toward — not
+      listings copied from the market. Tap any slot for full
+      modifiers. Cost stays unknown until priced. Ring 3, passive-tree
+      jewels and the weapon-swap set sit in the strip under the doll.</div>
       <div class="doll" id="doll"></div>
       <div class="itemcard" id="itemcard" aria-live="polite"></div>
+      <details class="sheet-details honesty-details">
+      <summary>About these items / gear models</summary>
+      <div class="det-body">
       <p class="note">Template items shown honestly: the slice weapon at the pinned tier plus the
       template resist gear (test set) when on — melee attack skills get the physical-melee or elemental-melee archetype gear target (elemental adds on gloves/rings), bow/crossbow/spear projectile skills get the projectile archetype gear target (evasion set, quiver/buckler offhand where the weapon allows) and spell skills get the spell archetype gear target (ES/life/mana set, wand+focus or staff; +spell levels, Spirit on the amulet) and chaos/DoT spell skills get the chaos archetype gear target (chaos-damage rings, Herald of Chayula + Despair curse; DoT DPS is PoB's damage-over-time model, labelled per row) and main-viable minion skills get the minion archetype gear target (sceptre+focus, +minion levels, Spirit for reservations, Pain Offering + curse; minion DPS is PoB's minion model, labelled per row; offering/companion minions are supporting groups, not build mains) and main-viable totem/trap skills get the totem/trap archetype gear target (totem/trap DPS is PoB's totem/trap model at modelled count, labelled per row; hazard/socketed-skill totems are supporting groups, not build mains) and main-viable ranged attack skills get the ranged-attack archetype gear target (granted-only concoction/surge skills are supporting groups, not build mains), each a legal rare set, not a market item, cost unknown, with family skill groups/herald (plus curse for spells and melee) and jewels where a socket is within 4 points. Lightning Arrow, Galvanic Rounds, Lightning Spear, Fireball, Comet, Arc, Ice Strike, Sunder, Viper Strike, Cyclone, Essence Drain, Hexblast, Unearth, Skeletal Frost Mage, Ancestral Warrior Totem, Artillery Ballista and Molten Blast are curated flagships with synergy candidates (spell flagships add a Cast on Elemental Ailment trigger group; Spirit reservation shown per row). Utility skills (heralds, auras, buffs, marks, warcries, banners, meta triggers, granted-only and offering/companion skills) are classified supporting groups, not build mains — socketed as a main they calculate with the resist test set and a classification note, incidental DPS only. Coverage final: 15336 combinations = 486 curated-flagship + 8532 archetype-gear + 6318 utility-not-main, unknown 0. Pin your own item per slot below the doll card —
       pinned items replace the template piece and Generate calculates around them (as pasted;
@@ -108,24 +125,27 @@ No numbers are shown without it.</div></noscript>
       Search slot "Synergy set" evaluates each set as a whole.
       Augment sockets are display-only. After Generate, the doll
       shows the top candidate's actual items.</p>
+      </div></details>
     </div>
   </section>
+  <div class="sheet-side">
   <section class="panel stats" aria-label="Stats">
     <h2>Stats <span class="note">run Generate, then select a build</span></h2>
     <div class="body" id="stats"></div>
   </section>
-</div>
-
-<div class="row2">
   <section class="panel" aria-label="Skills">
-    <h2>Skills <span class="note" id="skillsNote">support sockets 1–5</span></h2>
+    <h2>Skill gems <span class="note" id="skillsNote">support sockets 1–5</span></h2>
     <div class="body" id="skillGroups"></div>
   </section>
-  <section class="panel" aria-label="Passive tree">
-    <h2>Passive tree <span class="note">summary only</span></h2>
-    <div class="body" id="treePanel"></div>
-  </section>
+  </div>
 </div>
+
+<section class="panel tree-panel" aria-label="Passive tree">
+  <h2>Passive tree <span class="note">summary only</span></h2>
+  <div class="body" id="treePanel"></div>
+</section>
+
+<div id="resultExpandables"></div>
 
 <section class="panel" id="reference" aria-label="Measured reference">
   <h2>Measured reference — all 27 ascendancies
@@ -181,6 +201,7 @@ No numbers are shown without it.</div></noscript>
 <script src="items.js"></script>
 <script src="panels.js"></script>
 <script src="search.js"></script>
+<script src="result.js"></script>
 <script src="session.js"></script>
 <script src="app.js"></script>
 </body>

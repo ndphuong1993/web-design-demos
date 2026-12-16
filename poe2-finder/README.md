@@ -33,6 +33,17 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
   results labelled partial as evaluations complete, and a cancel
   button; repeats are cached.
 
+- Result sheet (UAT2, `result.js` + `panels.js`): in-game paper-doll
+  silhouette (Ring 3 / passive-tree jewels / weapon-swap in the strip
+  under the doll), hero stat chips, compact stats, skill groups with
+  supports socketed, "How to play / Build mechanic" (damage bars from
+  per-skill DPS; damage-type bars only when the calc reports them) and
+  "Details & assumptions" expandables carrying all model honesty text,
+  slim alternatives strip + full ranked table behind an expandable.
+  Item cards render display fields when the calc sends them
+  (display name, target label, quality, sockets/runes, implicits,
+  item level, requirements, effects-inactive); absent fields are
+  tagged "not in calc data yet", never invented.
 - Session recovery (`session.js`): pins, picker choices, theme, and
   the last Generate result persist in versioned localStorage and
   restore on return, the result labelled by when it was calculated.

@@ -18,7 +18,9 @@
   const ENEMIES = ["mapping", "boss", "pinnacle"];
   const TIERS = ["Floor", "Mid", "High", "Top"];
   const DOLL_SLOTS = ["weapon", "offhand", "helmet", "amulet", "body",
-    "ringl", "ringr", "gloves", "boots", "belt"];
+    "ringl", "ringr", "gloves", "boots", "belt", "flask1", "flask2",
+    "charm1", "charm2", "charm3", "ring3", "jewel1", "jewel2",
+    "jewel3", "jewel4", "jewel5", "jewel6", "swap1", "swap2"];
   const PIN_ITEM_CAP = 4096, PIN_TOTAL_CAP = 16384;
 
   const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
@@ -41,6 +43,7 @@
       slot: "weapon", sort: "top", pinnedItems: {}, pinnedMeta: {},
       pinSlot: "Weapon 1", catalogOpen: false, catalogQuery: "",
       catalogSlot: "all", lastResult: null, pending: null,
+      selectedIndex: 0,
     };
   }
 
@@ -116,6 +119,9 @@
     s.catalogQuery = strOr(raw.catalogQuery, 200, "");
     s.catalogSlot = oneOf(raw.catalogSlot, ["all", "jewel"].concat(SLOTS),
       "all");
+    s.selectedIndex = Number.isInteger(raw.selectedIndex)
+      && raw.selectedIndex >= 0 && raw.selectedIndex <= 47
+      ? raw.selectedIndex : 0;
     s.lastResult = validateLastResult(raw.lastResult);
     s.pending = validatePending(raw.pending);
     return s;
@@ -146,7 +152,8 @@
       sel: s.sel, mode: s.mode, sockets: s.sockets,
       supports: s.supports, slot: s.slot, sort: s.sort,
       pinnedItems: s.pinnedItems, pinnedMeta: s.pinnedMeta,
-      pinSlot: s.pinSlot, pending: s.pending, lastResult: null };
+      pinSlot: s.pinSlot, pending: s.pending, lastResult: null,
+      selectedIndex: s.selectedIndex || 0 };
   }
   function loadSession(storage, data) {
     try {
@@ -213,6 +220,7 @@
       catalogQuery: state.catalogQuery, catalogSlot: state.catalogSlot,
       lastResult: current ? current.lastResult : null,
       pending: current ? current.pending : null,
+      selectedIndex: state.selectedIndex || 0,
     }, dataLists());
   }
   function forcePersist() {
@@ -233,6 +241,7 @@
     state.supports = s.supports; state.slot = s.slot; state.sort = s.sort;
     state.pinnedItems = s.pinnedItems; state.pinnedMeta = s.pinnedMeta;
     state.pinSlot = s.pinSlot; state.catalogOpen = s.catalogOpen;
+    state.selectedIndex = s.selectedIndex || 0;
     state.catalogQuery = s.catalogQuery; state.catalogSlot = s.catalogSlot;
     document.documentElement.dataset.theme = s.theme;
     const toggle = document.querySelector("#themeToggle");
@@ -305,33 +314,21 @@
 
   /* Render a Generate response (live or restored). Restored results
      are labelled with their calculated-at time and age, never shown
-     as fresh. Copy preserved from the original inline rendering. */
+     as fresh. Sheet rendering lives in result.js/panels.js; all
+     honesty copy is relocated into its expandables/tooltips. */
   function renderGenerateResponse(d, restoredAt) {
     const out = document.querySelector("#generateResult");
     const top = d.results && d.results[0];
-    state.topItems = top ? (top.items || null) : null;
-    state.topGearSet = top ? (top.gearSet || null) : null;
-    state.topGroups = top ? (top.skillGroups || null) : null;
-    state.topSpirit = top ? (top.spirit || null) : null;
-    state.topJewels = top ? (top.jewels || null) : null;
-    state.synergyRows = (d.results || []).concat(d.excluded || []);
-    state.topSkillDPS = top ? (top.skillDPS || null) : null;
-    state.emptySlots = top ? (top.emptySlots || null) : null;
-    renderDoll();
-    const groupsHTML = top && top.skillGroups ? `<div class="skillgroups">
-      <h3>Skill groups (top candidate)</h3>
-      ${top.skillGroups.map(g=>`<div class="kv"><span class="k">${esc(g.name)} ${g.gems&&g.gems[0]?esc(g.gems[0].level+"/"+g.gems[0].quality):""}${g.spiritReserved?` · reserves ${esc(g.spiritReserved)} Spirit`:""}</span>
-        <span class="v">${esc((g.supports||[]).join(" · ")||"no supports")}</span></div>`).join("")}
-      ${top.spirit?`<p class="note">Spirit ${esc(top.spirit.reserved)} reserved / ${esc(top.spirit.total)} total (${esc(top.spirit.unreserved)} unreserved)${top.spirit.unreserved<0?" — WARNING over-reserved":""}.
-      FullDPS is PoB's roll-up over all groups (loop/herald hit DPS included, see breakdown) — an upper-bound comparison number for 2-button loops.</p>`:""}
-      ${top.jewels&&top.jewels.length?`<h3>Jewels (top candidate)</h3>
-      ${top.jewels.map(j=>`<div class="kv"><span class="k">${esc(j.name||j.base)} · socket node ${esc(j.nodeId)} · ${esc(j.provenance||"")}</span>
-        <span class="v">${esc((j.mods||[]).join(" · "))}</span></div>`).join("")}
-      <p class="note">Jewels socket into allocated passive-tree sockets; socket path points are paid inside the 113/113 budget (see notes). Pin a jewel into Jewel 1 or Search Jewel 1 to swap the first socket.</p>`:""}
-      ${top.skillDPS?`<p class="note">DPS breakdown: ${top.skillDPS.map(x=>esc(x.name)+" "+esc(Math.round(x.dps).toLocaleString())).join(" · ")}</p>`:""}
-      </div>` : "";
-    const compHTML = top && top.comparability ? `<p class="note"><strong>Comparability (${esc(top.comparability.model)}):</strong> ${esc(top.comparability.label)}</p>` : "";
-    const notesHTML = d.notes && d.notes.length ? `<div class="skillgroups"><h3>Model notes</h3>${d.notes.map(n=>`<p class="note">${esc(n)}</p>`).join("")}</div>` : "";
+    state.resultResp = d;
+    state.resultRestoredAt = restoredAt || null;
+    if (top) {
+      /* Re-renders hero/doll/stats/groups/expandables/alternatives
+         from the selected row (UAT2 sheet, result.js + panels.js). */
+      selectAlternative(state.selectedIndex || 0);
+    } else {
+      state.selectedRow = null; state.topItems = null;
+      state.emptySlots = null; renderAll();
+    }
     const restoredHTML = restoredAt
       ? `<p class="note restored-label"><strong>Restored from your last
          session</strong> · calculated ${
@@ -340,7 +337,7 @@
          Re-run Generate for fresh numbers.</p>` : "";
     out.innerHTML = restoredHTML + (top
       ? `<div class="downbox" style="border-color:var(--good)"><strong style="color:var(--good)">
-         Results ready — top ${esc(Number(top.fullDPS).toLocaleString())} FullDPS</strong> (${esc(top.label||"")})</div>${compHTML}${groupsHTML}${synergyHTML(state.synergyRows)}${notesHTML}`
+         Results ready — top ${esc(Number(top.fullDPS).toLocaleString())} FullDPS</strong> (${esc(top.label||"")})</div>`
       : `<div class="downbox" role="alert"><strong>Calc returned no candidates.</strong></div>`);
   }
 
@@ -356,6 +353,7 @@
     current.pending = null;
     if (d.results && d.results[0])
       current.lastResult = { calculatedAt: Date.now(), response: d };
+    state.selectedIndex = 0; /* fresh Generate selects the top row */
     forcePersist();
     renderGenerateResponse(d, null);
   }
