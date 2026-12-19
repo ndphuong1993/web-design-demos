@@ -131,7 +131,8 @@ function wirePinSkills() {
 function renderSkills() {
   const row = state.selectedRow;
   const groups = row && window.POE2_RESULT
-    ? window.POE2_RESULT.skillGroupsHTML(row, icon) : "";
+    ? window.POE2_RESULT.skillGroupsHTML(row, icon,
+        window.POE2_SUPPORT_INFO) : "";
   const pin = pinSkillsHTML();
   $("#skillGroups").innerHTML = groups
     ? groups + `<details class="sheet-details pin-skills"
@@ -146,6 +147,9 @@ function renderSkills() {
     if (sum) sum.onclick = () => { state.skillPinOpen = !det.open; };
   }
   wirePinSkills();
+  if (window.POE2_RESULT && window.POE2_RESULT.wireSupports)
+    window.POE2_RESULT.wireSupports($("#skillGroups"), icon,
+      window.POE2_SUPPORT_INFO);
 }
 function renderRef() {
   const rows = D.tops.slice().sort((a,b)=>b[state.sort]-a[state.sort]);
@@ -189,6 +193,8 @@ function selectAlternative(index) {
   state.emptySlots = row.emptySlots || null;
   state.synergyRows = rows.concat(resp.excluded || []);
   renderAll();
+  if (typeof startTradePricing === "function")
+    startTradePricing(row);
 }
 function renderResultSheet() {
   const hero = $("#resultHero"), exp = $("#resultExpandables");
@@ -200,7 +206,8 @@ function renderResultSheet() {
     { main: state.sel.main, className: state.sel.class,
       ascendancy: state.sel.ascendancy, level: state.level,
       enemy: state.enemy });
-  exp.innerHTML = R.howToPlayHTML(row) + R.detailsHTML(resp, row)
+  exp.innerHTML = R.tradePricesHTML(state.tradePrices)
+    + R.howToPlayHTML(row) + R.detailsHTML(resp, row)
     + R.alternativesHTML(resp, state.selectedIndex);
   const open = { howToPlay: "how", detailsAssumptions: "details" };
   for (const [id, key] of Object.entries(open)) {

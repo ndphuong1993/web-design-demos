@@ -5,8 +5,9 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
 
 - Pickers: 10 classes / 27 ascendancies / 568 skills / 658 supports, searchable,
   Pin/Open per placeholder, "What Generate will do" summary.
-- Icons: 1,221 bundled webp images (classes 10/10, ascendancies 27/27, skills
-  560/568, supports 624/658; 42 monogram fallbacks), embedded as base64 data
+- Icons: 1,294 bundled webp images (classes 10/10, ascendancies 27/27, skills
+  560/568, supports 624/658, item bases/uniques 73 keyed by base/unique name;
+  monogram fallbacks), embedded as base64 data
   modules (`icons-*.js`) because the push path is UTF-8-only. No hotlinking.
 - Reference table: precomputed measured tops for all 27 ascendancies
   (2026-12-14, Floor/mapping/level 90), clearly labelled, not live output.
@@ -15,9 +16,9 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
   format) — pinned items replace the template piece, calculated as
   pasted, mod legality not verified. Caps: 4 KB/item, 16 KB total on
   the public route.
-- Uniques catalog: 435 uniques from pinned Path of Building data
-  (`uniques-data.js`, generated — do not edit by hand), 426 pinnable
-  into equipment slots, 9 tree jewels shown as not pinnable yet.
+- Uniques catalog: 436 uniques from pinned Path of Building data
+  (`uniques-data.js`, generated — do not edit by hand), 436 pinnable
+  incl. 9 tree jewels into Jewel 1.
   Search/filter by slot + name (incl. 12 charms, slot-specific
   life/mana flasks); pinning feeds the same pinned-items
   flow. Rolls use the mid-roll assumption (every range at its
@@ -26,9 +27,10 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
   claw, sword, …) are shown honestly, never filled from memory.
 - Search upgrades (Wave 4 C1): per open slot, catalog uniques ranked
   by delta DPS/EHP vs the top Generate candidate baseline (best
-  single swap), budget caps ≤10/≤100/≤1000 exalted-equivalent,
-  prices from poe.ninja (current league, fetched timestamp shown)
-  or cost unknown. Applying a result only pins it. Search runs as
+  single swap), budget caps ≤10/≤100/≤1000 exalted (cached trade
+  prices only), prices from the trade site instant-buyout
+  (securable, current league, fetched async, listing count +
+  timestamp shown) or cost unknown. No poe.ninja pricing. Applying a result only pins it. Search runs as
   an async job: progress bar with evaluated/total, partial ranked
   results labelled partial as evaluations complete, and a cancel
   button; repeats are cached.
@@ -40,7 +42,13 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
   per-skill DPS; damage-type bars only when the calc reports them) and
   "Details & assumptions" expandables carrying all model honesty text,
   slim alternatives strip + full ranked table behind an expandable.
-  Item cards render display fields when the calc sends them
+  Item cards use poe.ninja tooltip layout (layout only, own colours):
+  centred name → base/type → item level → implicit → prefix/suffix-
+  marked mod groups → source footer → item icon. Supports are
+  socketed (icon+name+level/quality) with hover/tap info cards
+  (pinned PoB descriptions, 629/658). Trade prices fill in async
+  after Generate (`trade.js`), per item, totals per currency,
+  unpriced named. Item cards render display fields when the calc sends them
   (display name, target label, quality, sockets/runes, implicits,
   item level, requirements, effects-inactive); absent fields are
   tagged "not in calc data yet", never invented.

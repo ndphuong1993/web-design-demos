@@ -3,8 +3,9 @@
    functions run after app.js state exists (shared global scope).
    Separate action from Generate: search runs only on the explicit
    button; applying a result only pins it (selection != execution).
-   Prices come from the calc (poe.ninja, current league) or are shown
-   as cost unknown — never invented here. */
+   Prices come from the trade site instant-buyout via the calc
+   (current league), priced async after search, or are shown as
+   cost unknown — never invented here. */
 function searchState() {
   if (!state.search) state.search = {
     slot: state.pinSlot || "Weapon 1", objective: "dps", budget: "",
@@ -19,12 +20,10 @@ function fmtDelta(v) {
   return (n > 0 ? "+" : "") + n.toLocaleString();
 }
 function fmtPrice(p) {
-  if (!p) return "cost unknown";
-  const ex = p.exaltedEquivalent;
-  const exText = ex < 10 ? ex.toFixed(2) : Math.round(ex).toLocaleString();
-  return "≈" + exText + " exalted (" + p.amount + " " + p.currency
-    + (p.listingCount ? ", " + p.listingCount.toLocaleString()
-       + " listings" : "") + ", poe.ninja)";
+  if (!p) return "cost unknown (trade price pending)";
+  return p.amount + " " + p.currency
+    + (p.listingCount ? " (" + p.listingCount.toLocaleString()
+       + " listings, trade instant buyout)" : " (trade)");
 }
 function searchHTML() {
   const ss = searchState();
@@ -50,7 +49,7 @@ function searchHTML() {
         <option value="" ${ss.budget === "" ? "selected" : ""}>No cap</option>
         ${[10, 100, 1000].map(b => `<option value="${b}"
           ${String(ss.budget) === String(b) ? "selected" : ""}>
-          ≤${b} exalted</option>`).join("")}
+          ≤${b} exalted (cached trade)</option>`).join("")}
       </select></label>
       <label class="gate"><input id="searchWiden" type="checkbox"
         ${ss.widen ? "checked" : ""}> All weapon categories</label>
@@ -101,10 +100,9 @@ function searchHTML() {
       ${d.evaluated} evaluated${filteredText
         ? ", filtered: " + esc(filteredText) : ""}${
         d.truncated ? ", " + d.truncated + " not evaluated (cap)" : ""}.
-      Prices: ${d.pricing && d.pricing.available
-        ? "poe.ninja, " + esc(d.pricing.league) + ", fetched "
-          + esc(d.pricing.fetchedAt)
-        : "cost unknown (not measured for this league)"}.
+      Prices: trade site instant buyout (${esc(
+        (d.pricing && d.pricing.league) || state.league)}),
+      priced async below; unpriced rows stay cost unknown.
       Mid-roll assumption.</p>`;
     out += (d.results || []).map((r, i) => `
       <div class="searchrow">
@@ -190,6 +188,60 @@ async function runSearch() {
     ss.error = e.message;
   }
   ss.busy = false; ss.jobId = null; renderDoll();
+  priceSearchRows();
+}
+/* Price returned search rows on the trade site async (uniques by
+   name; synergy sets price their uniques and sum per currency). */
+async function priceSearchRows() {
+  const ss = searchState();
+  const cfg = window.POE2_CALC || {};
+  const rows = ss.result && ss.result.results;
+  if (!cfg.endpoint || !rows || !rows.length) return;
+  const items = [];
+  rows.forEach((r, i) => {
+    if (r.pinnedItems) {
+      r._tradeSlots = [];
+      r.pinnedItems.forEach((pi, j) => {
+        const lines = pi.text.split("\n");
+        if (/Rarity: Unique/.test(pi.text)) {
+          items.push({ slot: "search" + i + "-" + j,
+            name: lines[1], base: lines[2], rarity: "UNIQUE",
+            mods: [] });
+          r._tradeSlots.push("search" + i + "-" + j);
+        }
+      });
+    } else if (!r.price) {
+      items.push({ slot: "search" + i, name: r.name, base: r.base,
+        rarity: "UNIQUE", mods: [] });
+      r._tradeSlots = ["search" + i];
+    }
+  });
+  if (!items.length) return;
+  try {
+    const r = await fetch(cfg.endpoint.replace(/\/$/, "")
+      + "/public/trade-prices", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ league: state.league, items }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return;
+    const bySlot = Object.fromEntries(
+      (d.prices || []).map(pr => [pr.slot, pr]));
+    rows.forEach(row => {
+      const parts = (row._tradeSlots || []).map(s => bySlot[s])
+        .filter(Boolean);
+      if (parts.length && parts.every(pr => pr.status === "priced")) {
+        const totals = {};
+        parts.forEach(pr => { totals[pr.currency] =
+          (totals[pr.currency] || 0) + pr.amount; });
+        const cur = Object.keys(totals)[0];
+        if (Object.keys(totals).length === 1)
+          row.price = { amount: totals[cur], currency: cur,
+            listingCount: parts[0].listingCount,
+            fetchedAt: parts[0].fetchedAt, source: "trade" };
+      }
+    });
+    renderDoll();
+  } catch (e) { /* rows stay cost unknown, honestly */ }
 }
 async function cancelSearch() {
   const ss = searchState();

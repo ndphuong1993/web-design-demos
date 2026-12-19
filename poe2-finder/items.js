@@ -52,7 +52,7 @@
       midpoint) and the PoB-default variant (Current where versioned) —
       your actual item may differ; paste your own text above for exact
       rolls. Pinning only updates your selection; Generate calculates.
-      Catalog rows show no price; Search upgrades below prices via poe.ninja or shows cost unknown. Offhand uniques need a one-handed weapon: pin one too, or the calc rejects the offhand beside a two-handed template weapon. ${U.counts.jewels} unique jewels socket
+      Catalog rows show no price; Search upgrades below prices via the trade site (instant buyout) or shows cost unknown. Offhand uniques need a one-handed weapon: pin one too, or the calc rejects the offhand beside a two-handed template weapon. ${U.counts.jewels} unique jewels socket
       into the passive tree and are not pinnable yet. No uniques in PoB
       data at this pin for: ${esc(emptyCategories().join(", "))}.</p>
       <div class="catalogcontrols">
@@ -197,4 +197,30 @@ async function validatePins() {
     state.pinMsgKind = "bad";
   }
   renderDoll();
+}
+/* Doll item icons keyed by base/unique (UAT2 fix 1). */
+function itemIconSrc(item) {
+  if (!item) return null;
+  const icons = window.POE2_ITEM_ICONS || {};
+  return icons[item.iconKey] || icons[item.base] || icons[item.name]
+    || null;
+}
+function slotIconHTML(key, slotName, item, img) {
+  /* Real item art keyed by base/unique name (UAT2 blank-doll fix);
+     generic slot silhouette only for genuinely empty slots. */
+  const src = itemIconSrc(item);
+  if (src) return `<img class="sicon item-art" src="${src}" alt=""
+    aria-hidden="true" loading="lazy" decoding="async">`;
+  if (item) {
+    const mono = (item.base || item.name || slotName)
+      .split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+    return `<span class="sicon mono item-mono" aria-hidden="true">${
+      esc(mono)}</span>`;
+  }
+  if (key.startsWith("jewel") || !img)
+    return `<span class="sicon mono" aria-hidden="true">${
+      esc(slotName.replace("Jewel ", "J").slice(0, 2))}</span>`;
+  let use = img;
+  return `<img class="sicon slot-silhouette" src="${SLOT_ICONS[use]}"
+    alt="" aria-hidden="true">`;
 }

@@ -98,8 +98,7 @@
     const spirit = row.spirit || {};
     const pts = row.points || {};
     const ks = arr(row.keystones).map(k => k && k.name).filter(Boolean);
-    const cost = typeof row.cost === "string" && row.cost !== "unknown"
-      ? esc(row.cost) : "Unknown — not priced";
+    const cost = "Trade instant-buyout — see Trade prices panel";
     const kv = (k, v) => `<div class="kv"><span class="k">${esc(k)}</span>
       <span class="v">${v}</span></div>`;
     return `<div class="compact-stats">
@@ -119,13 +118,35 @@
     </div>`;
   }
 
-  function skillGroupsHTML(row, iconFn) {
+  function supportCardHTML(name, gem, iconFn, info) {
+    const icon = iconFn || (() => "");
+    const meta = [gem && gem.level !== undefined
+        ? `Level ${esc(gem.level)}` : "",
+      gem && gem.quality !== undefined
+        ? `Quality ${esc(gem.quality)}%` : "",
+      info && info.tags ? esc(info.tags) : ""]
+      .filter(Boolean).join(" · ");
+    return `<div class="support-card" role="note">
+      <div class="sc-head">${icon("supports", name, 40)}
+        <div><div class="sc-name">${esc(name)}</div>
+        <div class="gmeta">${meta || "level/quality not reported"}</div>
+        </div></div>
+      <p>${info && info.description ? esc(info.description)
+        : "Effect description not in pinned PoB data — unknown, "
+          + "not invented."}</p>
+      ${info && info.source
+        ? `<p class="note">Source: ${esc(info.source)}</p>` : ""}
+    </div>`;
+  }
+  function skillGroupsHTML(row, iconFn, supportInfo) {
     const groups = arr(row && row.skillGroups);
     if (!groups.length) return "";
     const icon = iconFn || (() => "");
+    const infoOf = n => (supportInfo || {})[n];
     return `<h3>Skill groups (top candidate)</h3>`
-      + groups.map(g => {
-        const gem = arr(g.gems)[0] || {};
+      + groups.map((g, gi) => {
+        const gems = arr(g.gems);
+        const gem = gems[0] || {};
         const meta = [gem.level !== undefined
             ? `Level ${esc(gem.level)}` : "",
           gem.quality !== undefined ? `Quality ${esc(gem.quality)}%` : "",
@@ -134,9 +155,22 @@
             ? esc(g.weaponSetLabel) : "",
           g.enabled === false ? "disabled in this candidate" : ""]
           .filter(Boolean).join(" · ");
-        const sups = arr(g.supports).map(s =>
-          `<span class="sup" title="${esc(s)}">${icon("supports", s, 26)}
-           <span>${esc(s)}</span></span>`).join("");
+        const supGems = gems.slice(1);
+        const supNames = supGems.length
+          ? supGems.map(s => s.name) : arr(g.supports);
+        const sups = supNames.map((s, si) => {
+          const sg = supGems[si] || {};
+          const lvl = sg.level !== undefined
+            ? ` ${esc(sg.level)}/${esc(sg.quality ?? 0)}` : "";
+          return `<button type="button" class="sup socketed"
+            data-support="${esc(s)}" data-group="${gi}"
+            data-level="${esc(sg.level ?? "")}"
+            data-quality="${esc(sg.quality ?? "")}"
+            aria-expanded="false"
+            title="${esc(s)} — tap for support info">
+            <span class="socket-ring">${icon("supports", s, 30)}</span>
+            <span>${esc(s)}${lvl}</span></button>`;
+        }).join("");
         return `<div class="group result-group">
           <div class="gmain">${icon("skills", g.name, 44)}
             <div><div class="gname">${esc(g.name)}</div>
@@ -145,38 +179,92 @@
               title="reserves ${esc(g.spiritReserved)} Spirit">${
               esc(g.spiritReserved)} Spirit</span>` : ""}
           </div>
-          <div class="sups">${sups
+          <div class="sups socket-row">${sups
             || `<span class="note">no supports socketed</span>`}</div>
+          <div class="support-card-host" data-host="${gi}"></div>
         </div>`;
       }).join("")
-      + `<p class="note">Supports are socketed under each main gem;
-        Spirit reservation is shown per group. Granted skills from
-        gear/ascendancy ride along in their groups.</p>`;
+      + `<p class="note">Supports are socketed under each main gem
+        (icon + name + level/quality in the sockets); hover or tap a
+        support for its effect card. Spirit reservation is shown per
+        group. Granted skills from gear/ascendancy ride along in
+        their groups.</p>`;
+  }
+  /* Wire support buttons: hover (desktop) / tap toggles the info
+     card under its group. */
+  function wireSupports(root, iconFn, supportInfo) {
+    if (!root) return;
+    root.querySelectorAll("[data-support]").forEach(b => {
+      const show = () => {
+        const host = root.querySelector(
+          `[data-host="${b.dataset.group}"]`);
+        if (!host) return;
+        const gem = { level: b.dataset.level === ""
+            ? undefined : +b.dataset.level,
+          quality: b.dataset.quality === ""
+            ? undefined : +b.dataset.quality };
+        host.innerHTML = supportCardHTML(b.dataset.support, gem,
+          iconFn, (supportInfo || {})[b.dataset.support]);
+        root.querySelectorAll("[data-support]").forEach(x =>
+          x.setAttribute("aria-expanded", String(x === b)));
+      };
+      b.addEventListener("mouseenter", show);
+      b.addEventListener("focus", show);
+      b.onclick = show;
+    });
   }
 
-  /* Item card: full mods + display-contract fields when present.
-     opts: {baseLine, hideAbsentTag} from the doll (provenance copy
-     lives with the pin/template logic in app.js). */
+  /* Item card in poe.ninja tooltip LAYOUT (layout only, our
+     colours/tokens): centred name header -> base/type -> Item
+     Level -> implicit -> mods grouped with prefix/suffix markers
+     -> corrupted/source footer -> item icon at the bottom.
+     opts: {baseLine, hideAbsentTag, iconSrc, price} */
+  function priceLineHTML(price) {
+    if (!price) return "";
+    if (price.status === "priced")
+      return `<div class="ic-price">Trade (instant buyout): <b>${
+        esc(price.amount)} ${esc(price.currency)}</b> · ${
+        esc(price.listingCount)} listings · fetched ${
+        esc(price.fetchedAt)}${price.cached ? " (cached)" : ""}</div>`;
+    if (price.status === "not-measured")
+      return `<div class="ic-price">Trade price not measured — ${
+        esc(price.reason || "rate limited")}</div>`;
+    return `<div class="ic-price">Trade price unknown — ${
+      esc(price.reason || "no matching instant-buyout listings")}</div>`;
+  }
   function itemCardHTML(item, slotName, opts) {
     opts = opts || {};
-    if (!item) return `<div class="nm dim">${esc(slotName)} — empty</div>
-      <div class="base">Nothing equipped in this slot in the
+    if (!item) return `<div class="ic-name dim">${esc(slotName)} — empty</div>
+      <div class="ic-base">Nothing equipped in this slot in the
       calculated build — an honest empty slot, nothing calculated
       here.</div>`;
     const display = item.displayName || item.name || item.base || slotName;
-    const baseBits = [item.base, slotName,
-      item.name && item.name !== display ? item.name : "",
-      opts.baseLine || ""].filter(Boolean).join(" · ");
+    const isJewel = /^Jewel /.test(item.slot || slotName || "");
+    const typeLine = isJewel ? "Jewel"
+      : [item.base, slotName].filter(Boolean).join(" · ");
     const facts = [];
-    if (item.quality !== null && item.quality !== undefined)
-      facts.push(`Quality: +${esc(item.quality)}%`);
     if (item.itemLevel !== null && item.itemLevel !== undefined)
       facts.push(`Item Level: ${esc(item.itemLevel)}`);
+    if (item.quality !== null && item.quality !== undefined)
+      facts.push(`Quality: +${esc(item.quality)}%`);
     if (item.requirements) facts.push(esc(item.requirements));
     const implicits = arr(item.implicitMods).map(m =>
       `<div class="mod implicit">${esc(m)}</div>`).join("");
-    const mods = arr(item.mods).length
-      ? arr(item.mods).map(m => `<div class="mod">${esc(m)}</div>`).join("")
+    const groups = arr(item.modGroups).length
+      ? item.modGroups
+      : arr(item.mods).map(line => ({ line, kind: null }));
+    const modRow = g => `<div class="mod">${g.kind
+      ? `<span class="affix-marker ${g.kind.toLowerCase()}"
+          title="${esc(g.kind)}${g.affix
+            ? " — " + esc(g.affix) : ""}">${g.kind[0]}</span> `
+      : ""}${esc(g.line)}</div>`;
+    const prefixes = groups.filter(g => g.kind === "Prefix");
+    const suffixes = groups.filter(g => g.kind === "Suffix");
+    const unmarked = groups.filter(g => !g.kind);
+    const mods = groups.length
+      ? [prefixes, suffixes, unmarked].filter(x => x.length)
+          .map(x => `<div class="mod-group">${
+            x.map(modRow).join("")}</div>`).join("")
       : `<div class="mod note">No modifiers — base item as calculated.</div>`;
     let sockets = "";
     if (Array.isArray(item.sockets)) {
@@ -197,16 +285,27 @@
     const absentTag = absent.length && !opts.hideAbsentTag
       ? `<div class="note"><span class="tag">illustrative — ${
           absent.join(" / ")} not in calc data yet</span></div>` : "";
-    return `<div class="nm rarity-${esc(String(item.rarity || "normal")
-        .toLowerCase())}">${esc(display)}</div>
-      <div class="base">${esc(baseBits)}</div>
-      ${item.targetLabel ? `<div class="target-label">${
-        esc(item.targetLabel)}</div>` : ""}
-      ${facts.length ? `<div class="item-facts">${facts.join(" · ")}</div>`
-        : ""}
-      <hr>${implicits}${implicits ? "<hr>" : ""}${mods}${sockets}
+    const footer = [item.corrupted ? "Corrupted" : "",
+      item.targetLabel || "", opts.baseLine || "",
+      item.provenance ? `source: ${item.provenance}` : ""]
+      .filter(Boolean).join(" · ");
+    return `<div class="ic rarity-${esc(String(item.rarity || "normal")
+        .toLowerCase())}">
+      <div class="ic-name">${esc(display)}</div>
+      <div class="ic-base">${esc(typeLine)}</div>
+      ${item.name && item.name !== display
+        ? `<div class="ic-base">${esc(item.name)}</div>` : ""}
+      ${facts.length ? `<hr><div class="ic-facts">${
+        facts.map(f => `<div>${f}</div>`).join("")}</div>` : ""}
+      ${implicits ? `<hr>${implicits}` : ""}
+      <hr>${mods}${sockets}
       ${item.effectsInactive ? `<div class="effects-inactive">Effects inactive in this calculation — this item's effects are not counted in the numbers above.</div>` : ""}
-      ${absentTag}`;
+      ${priceLineHTML(opts.price)}
+      ${footer ? `<hr><div class="ic-footer">${esc(footer)}</div>` : ""}
+      ${absentTag}
+      ${opts.iconSrc ? `<div class="ic-icon"><img src="${opts.iconSrc}"
+        alt="" aria-hidden="true"></div>` : ""}
+    </div>`;
   }
 
   function barRow(name, dps, sharePct) {
@@ -277,15 +376,53 @@
 
   function synergyCostText(c) {
     if (!c) return "cost unknown";
-    if (c.totalExaltedEquivalent !== null
-        && c.totalExaltedEquivalent !== undefined)
-      return "≈" + num(c.totalExaltedEquivalent)
-        + " exalted (poe.ninja, pair counted per copy)";
+    if (c.status === "pending-async")
+      return "trade price pending (priced async after Generate; "
+        + arr(c.unknown).join(", ") + " not priced yet)";
     return "cost unknown (" + arr(c.unknown).join(", ")
-      + " unpriced/ambiguous on poe.ninja"
-      + (c.knownExaltedEquivalent
-        ? "; known part ≈" + num(c.knownExaltedEquivalent)
-          + " exalted" : "") + ")";
+      + " unpriced on trade site)";
+  }
+  /* Trade prices panel (async after Generate): per-item price,
+     listing count + timestamp, totals per currency, unpriced
+     named. state: {status, data, error} from app.js. */
+  function tradePricesHTML(state) {
+    if (!state) return "";
+    let body = "";
+    if (state.status === "loading" && !(state.data
+        && arr(state.data.prices).length))
+      body = `<p class="note">Pricing on the trade site
+        (instant buyout, paced) — Generate result above is already
+        final; prices fill in here.</p>`;
+    else if (state.status === "error")
+      body = `<p class="note">Trade pricing unavailable: ${
+        esc(state.error || "unknown error")} — prices unknown,
+        never estimated.</p>`;
+    else if (state.data) {
+      const d = state.data;
+      body = arr(d.prices).map(pr => `<div class="kv">
+        <span class="k">${esc(pr.slot || "")} · ${
+          esc(pr.name || pr.base || "")}</span>
+        <span class="v">${pr.status === "priced"
+          ? `${esc(pr.amount)} ${esc(pr.currency)} · ${
+              esc(pr.listingCount)} listings`
+          : pr.status === "not-measured"
+            ? "not measured (rate limit)"
+            : "price unknown"}</span></div>`).join("")
+        + `<p class="note">Total (priced items only): ${
+          Object.entries(d.totals || {}).length
+            ? Object.entries(d.totals).map(([c, v]) =>
+                `${esc(v)} ${esc(c)}`).join(" + ")
+            : "nothing priced yet"}${
+          arr(d.unpriced).length
+            ? ` · unpriced: ${esc(d.unpriced.join(", "))}` : ""}.
+          Trade site instant buyout (securable), ${
+          esc(d.league || "")}, fetched ${esc(d.fetchedAt || "")}.
+          Rares matched by base + key mods at ≥85% of target rolls;
+          totals sum per currency (no FX conversion invented).</p>`;
+    }
+    return `<details class="sheet-details" id="tradePrices" open>
+      <summary>Trade prices (instant buyout)</summary>
+      <div class="det-body">${body}</div></details>`;
   }
   /* All synergy candidates (relocated from search.js synergyHTML). */
   function synergyHTML(rows) {
@@ -361,10 +498,9 @@
     if (ws) body += line("Weapon sets", esc(ws));
     body += line("TotalDPS (main skill)", num(row.totalDPS));
     body += line("Energy Shield / recovery", "— not reported");
-    body += line("Cost", typeof row.cost === "string"
-      && row.cost !== "unknown" ? esc(row.cost)
-      : "cost unknown — not priced (archetype rares are targets, "
-        + "not market listings)");
+    body += line("Cost", "trade site instant-buyout, priced async "
+      + "after Generate — see Trade prices panel (archetype rares "
+      + "are targets matched by base + key mods, not listings)");
     if (spirit.total !== undefined)
       body += `<p class="note">Spirit ${num(spirit.reserved)} reserved / ${
         num(spirit.total)} total (${num(spirit.unreserved)} unreserved)${
@@ -403,7 +539,8 @@
       + (resp.elapsedMs ? `, calc ${num(resp.elapsedMs)} ms` : "")
       + `. Target items: real bases with legal modifiers you could
         find or craft toward — not listings copied from the market.
-        Cost stays unknown until priced.</p>`;
+        Prices come from the trade site (instant buyout), priced
+        async after Generate; unpriced items stay unknown.</p>`;
     return `<details class="sheet-details" id="detailsAssumptions">
       <summary>Details &amp; assumptions</summary>
       <div class="det-body">${body}</div></details>`;
@@ -449,7 +586,8 @@
   }
 
   const api = { esc, num, heroHTML, statsHTML, skillGroupsHTML,
-    itemCardHTML, damageBarsHTML, howToPlayHTML, detailsHTML,
+    itemCardHTML, supportCardHTML, wireSupports, tradePricesHTML,
+    priceLineHTML, damageBarsHTML, howToPlayHTML, detailsHTML,
     alternativesHTML, synergyHTML, wireTips, qbtn, tipHTML };
   if (typeof module !== "undefined" && module.exports)
     module.exports = api;

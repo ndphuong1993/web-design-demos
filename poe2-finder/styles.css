@@ -394,3 +394,59 @@ tr.sel td{color:var(--rare);font-weight:600}
   .stat-chips{margin-left:0}
   .alt-chip{flex-basis:100%}
 }
+
+/* UAT2 fixes: visible doll items both themes, poe.ninja-layout item
+   card (our colours), socketed supports + info card, trade prices. */
+.slot{background:var(--slot-bg);border:2px solid var(--border)}
+.slot .sicon.item-art{background:#141a21;border:1px solid var(--border);
+  border-radius:6px;padding:2px;object-fit:contain}
+html[data-theme="light"] .slot .sicon.item-art{background:#232a33;
+  border-color:#8a97a5}
+.slot.rarity-rare{border-color:var(--rare);
+  box-shadow:inset 0 0 0 1px var(--rare)}
+.slot.rarity-magic{border-color:var(--magic);
+  box-shadow:inset 0 0 0 1px var(--magic)}
+.slot.rarity-unique{border-color:var(--unique);
+  box-shadow:inset 0 0 0 1px var(--unique)}
+.slot.rarity-normal{border-color:var(--dim)}
+.slot .sicon.item-mono{background:var(--surface-alt);color:var(--text);
+  border:1px solid var(--dim);display:grid;place-items:center;
+  font-weight:800;font-size:15px}
+.slot .lb{color:var(--text);font-weight:700;
+  text-shadow:0 1px 2px var(--bg)}
+.ic{text-align:center}
+.ic-name{font-weight:700;font-size:17px;color:var(--rare)}
+.ic.rarity-unique .ic-name{color:var(--unique)}
+.ic.rarity-magic .ic-name{color:var(--magic)}
+.ic.rarity-normal .ic-name{color:var(--text)}
+.ic-base{color:var(--dim);font-size:13px}
+.ic-facts{font-size:13px;color:var(--text)}
+.ic .mod-group{margin:4px 0}
+.ic .mod{font-size:13.5px}
+.affix-marker{display:inline-grid;place-items:center;width:16px;
+  height:16px;border-radius:50%;font-size:10px;font-weight:800;
+  vertical-align:-2px;border:1px solid currentColor}
+.affix-marker.prefix{color:var(--accent)}
+.affix-marker.suffix{color:var(--good)}
+.ic-footer{color:var(--dim);font-size:12.5px}
+.ic-price{margin-top:8px;font-size:13px;color:var(--text)}
+.ic-icon{margin-top:10px}
+.ic-icon img{max-width:96px;max-height:128px;object-fit:contain;
+  background:#232a33;border:1px solid var(--border);border-radius:8px;
+  padding:6px}
+.sup.socketed{cursor:pointer;min-height:40px;font:inherit;
+  color:var(--text)}
+.sup.socketed:hover,.sup.socketed:focus-visible{
+  border-color:var(--accent);outline:2px solid var(--focus);
+  outline-offset:1px}
+.socket-ring{display:grid;place-items:center;width:34px;height:34px;
+  border-radius:50%;border:2px solid var(--gem);
+  background:var(--surface-alt);flex:none}
+.socket-ring .gicon,.socket-ring .mono{width:28px;height:28px;
+  border-radius:50%}
+.support-card{margin-top:8px;border:1px solid var(--accent);
+  border-radius:10px;padding:10px 12px;background:var(--surface);
+  text-align:left}
+.sc-head{display:flex;gap:10px;align-items:center}
+.sc-name{font-weight:700;font-size:15px}
+.support-card p{margin:8px 0 0}

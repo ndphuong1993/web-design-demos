@@ -54,6 +54,7 @@ const state = {
   resultRestoredAt: null, pinToolsOpen: false, skillPinOpen: false,
   sheetOpen: { how: false, details: false, alt: false },
   pinnedItems: {}, pinnedMeta: {}, pinSlot: "Weapon 1", pinMsg: "", pinMsgKind: "",
+  tradePrices: null, tradeRowKey: null,
   catalogOpen: false, catalogQuery: "", catalogSlot: "all",
 };
 const ALL_SLOTS = ["Weapon 1","Weapon 2","Helmet","Body Armour","Gloves",
@@ -341,18 +342,6 @@ function slotDisplay(key, slotName, items) {
   }
   return {name:"Empty", label:slotName, item:null};
 }
-function slotIconHTML(key, slotName, item, img) {
-  if (key.startsWith("jewel"))
-    return `<span class="sicon mono" aria-hidden="true">${
-      esc(slotName.replace("Jewel ", "J"))}</span>`;
-  if (!img) return `<span class="sicon mono" aria-hidden="true">${
-    slotName.startsWith("Flask") ? "F" : "C"}</span>`;
-  let use = img;
-  if (key === "offhand" && item
-      && /shield|buckler|focus|quiver/i.test(item.base || ""))
-    use = "icon_shield";
-  return `<img class="sicon" src="${SLOT_ICONS[use]}" alt="" aria-hidden="true">`;
-}
 function slotButton(key, slotName, cls, img, items, secondary) {
   const d = slotDisplay(key, slotName, items);
   const rarity = d.item
@@ -446,7 +435,11 @@ function renderDoll() {
     + searchHTML();
   $("#itemcard").innerHTML =
     window.POE2_RESULT.itemCardHTML(item, slotName,
-      { baseLine, hideAbsentTag: !!(item && item.provenance === "pinned") })
+      { baseLine, hideAbsentTag: !!(item && item.provenance === "pinned"),
+        iconSrc: itemIconSrc(item),
+        price: item && state.tradePrices && state.tradePrices.data
+          ? (state.tradePrices.data.prices || [])
+              .find(pr => pr.slot === item.slot) : null })
     + (item && !Array.isArray(item.sockets)
         ? `<div class="mod note">Augment sockets: display-only in v1</div>` : "")
     + (state.topItems
