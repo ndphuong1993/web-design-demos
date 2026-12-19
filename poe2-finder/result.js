@@ -17,6 +17,11 @@
   const num = v => (v === null || v === undefined || !Number.isFinite(+v))
     ? "—" : Math.round(+v).toLocaleString();
   const arr = v => Array.isArray(v) ? v : [];
+  const DEF = (typeof window !== "undefined" && window.POE2_DEFENCE)
+    || (typeof require !== "undefined" ? require("./defence.js") : null);
+  const VER = (typeof window !== "undefined" && window.POE2_VERSION) || (typeof require !== "undefined" ? require("./version.js") : null);
+  const presetLineHTML = DEF ? DEF.presetLineHTML : () => "";
+  const defenceHTML = DEF ? DEF.defenceHTML : () => "";
   const mainSkillOf = (row, resp, ctx) =>
     (resp && resp.input && resp.input.main) || (ctx && ctx.main)
     || (arr(row && row.skillGroups)[0] || {}).name
@@ -49,7 +54,6 @@
       };
     });
   }
-
   function heroHTML(row, resp, iconFn, ctx) {
     if (!row) return "";
     const main = mainSkillOf(row, resp, ctx);
@@ -76,6 +80,7 @@
         ${chip("Life", num(row.life))}
         ${chip("Spirit", num(spirit.reserved) + "/" + num(spirit.total))}
       </div>
+      ${presetLineHTML(row, resp)}
       ${qbtn("tipDps", "What FullDPS means")}
       ${tipHTML("tipDps", `FullDPS is PoB's roll-up over all skill
         groups, counting loop/herald skills as if they hit
@@ -85,7 +90,6 @@
         assumptions” for the comparability model.`)}
     </section>`;
   }
-
   function statsHTML(row, resp, ctx) {
     if (!row) return "";
     const main = mainSkillOf(row, resp, ctx);
@@ -106,6 +110,7 @@
       ${kv("Main skill DPS", num(mainDps))}
       ${kv("Effective HP", num(row.totalEHP))}
       ${kv("Life", num(row.life))}
+      ${defenceHTML(row)}
       <div class="kv"><span class="k">Resistances F/C/L/Chaos</span>
         <span class="v">${res(0,"r-fire")} / ${res(1,"r-cold")} /
         ${res(2,"r-light")} / ${res(3,"r-chaos")}</span></div>
@@ -117,7 +122,6 @@
       ${kv("Cost", cost)}
     </div>`;
   }
-
   function supportCardHTML(name, gem, iconFn, info) {
     const icon = iconFn || (() => "");
     const meta = [gem && gem.level !== undefined
@@ -213,7 +217,6 @@
       b.onclick = show;
     });
   }
-
   /* Item card in poe.ninja tooltip LAYOUT (layout only, our
      colours/tokens): centred name header -> base/type -> Item
      Level -> implicit -> mods grouped with prefix/suffix markers
@@ -307,7 +310,6 @@
         alt="" aria-hidden="true"></div>` : ""}
     </div>`;
   }
-
   function barRow(name, dps, sharePct) {
     const w = Math.max(0, Math.min(100, sharePct || 0));
     return `<div class="bar-row"><span class="bar-name">${esc(name)}</span>
@@ -345,7 +347,6 @@
     }
     return out;
   }
-
   function howToPlayHTML(row) {
     const how = row && row.howToPlay;
     const comp = (row && row.comparability) || {};
@@ -373,7 +374,6 @@
       <summary>How to play / Build mechanic</summary>
       <div class="det-body">${body}</div></details>`;
   }
-
   function synergyCostText(c) {
     if (!c) return "cost unknown";
     if (c.status === "pending-async")
@@ -459,7 +459,6 @@
         Price ranks by gear stats only. Search slot "Synergy set"
         evaluates each set against the baseline.</p>`;
   }
-
   function detailsHTML(resp, row) {
     resp = resp || {}; row = row || {};
     const comparability = row.comparability || {};
@@ -476,7 +475,7 @@
       + ` (${arr(w.groups).join(", ")})`).join("; ");
     const line = (k, v) => `<div class="kv"><span class="k">${esc(k)}</span>
       <span class="v">${v}</span></div>`;
-    let body = "";
+    let body = VER ? VER.detailsHTML() : "";
     if (comparability.model || comparability.label)
       body += `<p class="note"><strong>Comparability (${
         esc(comparability.model || "")}):</strong> ${esc(comparability.label || "")}</p>`;
@@ -554,7 +553,10 @@
         aria-pressed="${i === selectedIndex}" title="${esc(r.label || "")}">
         <b>#${esc(r.rank ?? i + 1)}</b>
         <span class="alt-label">${esc(r.label || "")}</span>
-        <span class="alt-nums">${num(r.fullDPS)} DPS · ${num(r.totalEHP)} EHP</span>
+        <span class="alt-nums">${num(r.fullDPS)} DPS · ${num(r.totalEHP)} EHP${
+          r.presetPick ? " · preset pick" : ""}${
+          r.defence && r.defence.benchmark
+            ? (r.defence.benchmark.pass ? " · T15 PASS" : " · T15 fail") : ""}</span>
       </button>`).join("");
     const table = rows.map((r, i) =>
       `<tr class="${i === selectedIndex ? "sel" : ""}">

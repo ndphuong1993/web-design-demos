@@ -1,0 +1,75 @@
+"use strict";
+/* Wave B Balanced preset / T15-ready defence display.
+   Pure HTML builders: preset pick trade-off line, effective pool
+   (life+ES+mana behind MoM), lowest MaximumHitTaken, recovery,
+   mechanic defence tags, benchmark pass/fail. Defensive: old rows
+   without defence fields show not-in-data, never invented. */
+(function () {
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const num = v => (v === null || v === undefined || !Number.isFinite(+v))
+    ? "—" : Math.round(+v).toLocaleString();
+  const arr = v => Array.isArray(v) ? v : [];
+
+  function presetLineHTML(row, resp) {
+    const p = resp && resp.preset;
+    if (!p || p.name === "dps") return "";
+    if (p.pickIndex === null)
+      return `<p class="note preset-line"><strong>${
+        esc(p.name)} preset:</strong> ${esc(p.note || "")}</p>`;
+    const isPick = row.presetPick || p.pickIndex === undefined
+      || (resp.results && resp.results[p.pickIndex] === row);
+    if (!isPick) return "";
+    const tr = p.tradeoff || {};
+    const signed = v => (v > 0 ? "+" : "") + v + "%";
+    return `<p class="note preset-line"><strong>${
+      esc(p.name[0].toUpperCase() + p.name.slice(1))} pick</strong>${
+      tr.dpsPct !== undefined
+        ? ` · ${signed(tr.dpsPct)} DPS, ${signed(tr.ehpPct)} EHP vs DPS top`
+        : ""} · ${esc(p.passing ?? "—")} passing T15-ready benchmark</p>`;
+  }
+  function defenceHTML(row) {
+    const pool = row.effectivePool || {};
+    const hit = (row.maximumHitTaken || {}).lowest;
+    const def = row.defence || {};
+    const bench = def.benchmark || {};
+    const tags = arr(def.mechanicTags);
+    const kv = (k, v) => `<div class="kv"><span class="k">${esc(k)}</span>
+      <span class="v">${v}</span></div>`;
+    if (!row.effectivePool && !tags.length && !bench.label)
+      return kv("Defence", "not in this row (re-run Generate)");
+    const poolParts = [`life ${num(pool.life)}`];
+    if (pool.energyShield) poolParts.push(`ES ${num(pool.energyShield)}`);
+    if (pool.manaBehindMoM)
+      poolParts.push(`mana behind MoM ${num(pool.manaBehindMoM)}`);
+    return [
+      kv("Effective pool", `<b>${num(pool.total)}</b> (${poolParts.join(" + ")})`),
+      kv("Energy Shield / Mana",
+         `${num(row.energyShield)} / ${num(row.mana)}`),
+      kv("Lowest max hit taken", hit
+         ? `${esc(hit.type)} <b>${num(hit.value)}</b>` : "—"),
+      kv("Recovery", esc((row.recovery || {}).summary
+         || "no recovery layer modelled")),
+      kv("Armour / Evasion / Block / Deflect / Evade",
+         `${num(def.armour)} / ${num(def.evasion)} / ${
+           num(def.blockChance)}% / ${num(def.deflectChance)}% / ${
+           num(def.evadeChance)}%`),
+      `<div class="benchmark ${bench.pass ? "pass" : "fail"}">
+         <strong>T15-ready benchmark: ${bench.pass ? "PASS" : "FAIL"}</strong>${
+         bench.exception ? " (mechanic exception below 30,000 EHP)" : ""}
+         ${arr(bench.reasons).length
+           ? `<span class="note"> — ${esc(bench.reasons.join("; "))}</span>` : ""}
+       </div>`,
+      tags.length ? `<div class="defence-tags">${tags.map(tag =>
+        `<span class="defence-tag" title="${esc(tag.reason || "")}">${
+          esc(tag.label)}</span>`).join("")}</div>
+        <p class="note">${tags.map(tag => esc(tag.reason || ""))
+          .join(" ")}</p>` : "",
+    ].join("");
+  }
+
+  const api = { presetLineHTML, defenceHTML };
+  if (typeof module !== "undefined" && module.exports)
+    module.exports = api;
+  if (typeof window !== "undefined") window.POE2_DEFENCE = api;
+})();

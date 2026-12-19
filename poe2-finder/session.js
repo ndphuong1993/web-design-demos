@@ -33,6 +33,7 @@
     return {
       version: VERSION, theme: "dark", league: LEAGUES[0],
       enemy: "mapping", level: 90, resistGate: false,
+      preset: "dps", gearTier: "floor",
       sel: { class: "Sorceress", ascendancy: "Stormweaver",
              main: "Fireball", second: "Spark", tier: "Floor",
              resist: "vary" },
@@ -63,6 +64,8 @@
     s.level = Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= 100
       ? raw.level : d.level;
     s.resistGate = raw.resistGate === true;
+    s.preset = oneOf(raw.preset, ["dps", "balanced", "tanky"], d.preset);
+    s.gearTier = oneOf(raw.gearTier, ["floor", "t15-ready"], d.gearTier);
     const sel = isObj(raw.sel) ? raw.sel : {};
     const classNames = classes.map(c => c.name);
     s.sel.class = sel.class === null ? null
@@ -149,6 +152,7 @@
   function minimalSession(s) {
     return { version: VERSION, theme: s.theme, league: s.league,
       enemy: s.enemy, level: s.level, resistGate: s.resistGate,
+      preset: s.preset, gearTier: s.gearTier,
       sel: s.sel, mode: s.mode, sockets: s.sockets,
       supports: s.supports, slot: s.slot, sort: s.sort,
       pinnedItems: s.pinnedItems, pinnedMeta: s.pinnedMeta,
@@ -212,7 +216,8 @@
       version: VERSION,
       theme: document.documentElement.dataset.theme,
       league: state.league, enemy: state.enemy, level: state.level,
-      resistGate: state.resistGate, sel: state.sel, mode: state.mode,
+      resistGate: state.resistGate, preset: state.preset,
+      gearTier: state.gearTier, sel: state.sel, mode: state.mode,
       sockets: state.sockets, supports: state.supports,
       slot: state.slot, sort: state.sort,
       pinnedItems: state.pinnedItems, pinnedMeta: state.pinnedMeta,
@@ -237,6 +242,7 @@
   function applySession(s) {
     state.league = s.league; state.enemy = s.enemy;
     state.level = s.level; state.resistGate = s.resistGate;
+    state.preset = s.preset; state.gearTier = s.gearTier;
     state.sel = s.sel; state.mode = s.mode; state.sockets = s.sockets;
     state.supports = s.supports; state.slot = s.slot; state.sort = s.sort;
     state.pinnedItems = s.pinnedItems; state.pinnedMeta = s.pinnedMeta;
@@ -252,6 +258,7 @@
       if (el) el.value = v;
     };
     set("#league", s.league); set("#enemy", s.enemy);
+    set("#preset", s.preset); set("#gearTier", s.gearTier);
     set("#level", s.level);
     const gate = document.querySelector("#resistGate");
     if (gate) gate.checked = s.resistGate;
@@ -353,7 +360,9 @@
     current.pending = null;
     if (d.results && d.results[0])
       current.lastResult = { calculatedAt: Date.now(), response: d };
-    state.selectedIndex = 0; /* fresh Generate selects the top row */
+    /* Fresh Generate selects the preset pick (DPS top for dps). */
+    state.selectedIndex = (d.preset && Number.isInteger(d.preset.pickIndex))
+      ? d.preset.pickIndex : 0;
     forcePersist();
     renderGenerateResponse(d, null);
   }

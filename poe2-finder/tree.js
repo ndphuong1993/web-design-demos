@@ -1,0 +1,469 @@
+"use strict";
+/* Passive tree viewer (Wave A, Phương approved C+B hybrid
+   2026-12-19): compact summary card in the result sheet; "Open full
+   tree" lazy-loads tree-data.js + tree-icons.js (pinned PoB tree
+   1_0, all ascendancy subtrees, real node icons bundled locally,
+   no hotlink) and expands canvas + notables/keystones/jewels list.
+   Clicking a list item jumps to and highlights the node; zoom via
+   UI buttons, wheel and pinch; drag pans; hover/tap tooltip shows
+   name + real stat lines; search jumps by name. Allocated nodes
+   lit, unallocated dimmed; only the selected build's ascendancy
+   subtree is drawn, as in game. Presentation only: the allocated
+   sets come from the Generate row (PoB echo), nothing recalculates. */
+window.POE2_TREE = (() => {
+  const KIND = { n: "Passive", o: "Notable", k: "Keystone",
+    s: "Jewel socket", c: "Class start", a: "Ascendancy start" };
+  const BASE_R = { n: 3.2, o: 6, k: 8, s: 7, c: 7, a: 7 };
+  let loadPromise = null, data = null, iconImg = null;
+  let openKey = null; /* row key whose tree is expanded (survives
+                         re-renders of the sheet) */
+
+  const rowKey = row => row
+    ? [row.ascendancy || "", (row.allocatedNodeIds || []).length,
+       (row.allocatedNodeIds || [])[0] || 0,
+       (row.allocatedAscendancyNodeIds || []).join(","),
+       row.label || ""].join("|") : "";
+  const hasTree = row => !!(row && Array.isArray(row.allocatedNodeIds)
+    && row.allocatedNodeIds.length);
+
+  function cardHTML(row, ctx) {
+    const esc = ctx.esc, pts = (row && row.points) || {};
+    const ks = ((row && row.keystones) || []).map(k => k.name)
+      .filter(Boolean);
+    const jewels = (row && row.jewels) || [];
+    const asc = (row && row.ascendancy) || ctx.ascendancy || null;
+    let action;
+    if (!row) action = `<p class="note">Run Generate and select a
+      build — its calculated passive tree appears here.</p>`;
+    else if (!hasTree(row)) action = `<p class="note">This result
+      predates the tree viewer (no allocated node ids stored) —
+      re-run Generate to see its passive tree. No tree is guessed.</p>`;
+    else {
+      const open = openKey === rowKey(row);
+      action = `<div class="tree-actions">
+        <button type="button" class="outline" data-tree-open
+          aria-expanded="${open}">${open ? "Close full tree"
+          : "Open full tree"}</button>
+        <span class="note">Canvas + notables list; tree data loads
+        on first open.</span></div>
+        <div class="tree-expand" ${open ? "" : "hidden"}></div>`;
+    }
+    return `
+    <div class="chips"><span class="chip">${row
+      ? esc(pts.regularUsed) + " / " + esc(pts.regularBudget)
+      : "— / 113"} points</span>
+    <span class="chip">Ascendancy ${row
+      ? esc(pts.ascendancyUsed) + " / " + esc(pts.ascendancyBudget)
+      : "— / 8"}</span>
+    <span class="chip">${row ? "Variant: " + esc(row.tree || "—")
+      : "Variant: open — calculated"}</span>
+    ${ks.length ? `<span class="chip">Keystone: ${esc(ks.join(", "))}</span>` : ""}
+    ${jewels.length ? `<span class="chip">Jewels: ${esc(jewels.map(
+      j => j.displayName || j.name || j.base).join(", "))}</span>` : ""}
+    </div>
+    <div class="inset"><b>${asc && ctx.icon
+      ? ctx.icon("ascendancies", asc, 24) + " " : ""}Ascendancy</b>
+      <p>${asc ? esc(asc) + " — allocated nodes are lit in the tree below."
+              : "No ascendancy pinned — only the pinned template's nodes apply."}</p></div>
+    ${action}
+    <p class="note">Generate ranks DPS / balanced / defence full-tree
+    variants (113/113 points at level 90); the tree stays an Open
+    axis unless pinned.</p>`;
+  }
+
+  function listHTML(row, TD, esc) {
+    const byId = new Map(TD.nodes.map(n => [n[0], n]));
+    const alloc = new Set(row.allocatedNodeIds || []);
+    const ascAlloc = new Set(row.allocatedAscendancyNodeIds || []);
+    const jewelByNode = new Map((row.jewels || [])
+      .map(j => [j.nodeId, j]));
+    const item = (n, kind, extra) => `
+      <button type="button" class="tree-list-item"
+        data-tree-jump="${n[0]}">
+        <span class="tree-list-kind">${esc(kind)}</span>
+        <b>${esc(n[5])}</b>
+        ${n[6] ? `<span class="tree-list-stats">${esc(
+          n[6].split("\n").join(" · "))}</span>` : ""}
+        ${extra || ""}</button>`;
+    const pick = (ids, types) => [...ids].map(id => byId.get(id))
+      .filter(n => n && types.includes(n[3]))
+      .sort((a, b) => a[5].localeCompare(b[5]));
+    const sockets = pick(alloc, "s").map(n => {
+      const j = jewelByNode.get(n[0]);
+      return item(n, "Jewel socket", j
+        ? `<span class="tree-list-stats">${esc(
+            j.displayName || j.name || j.base)}${
+            j.provenance ? " (" + esc(j.provenance) + ")" : ""}: ${esc(
+            (j.mods || []).join(" · "))}</span>` : "");
+    });
+    const keystones = pick(alloc, "k").map(n => item(n, "Keystone"));
+    const notables = pick(alloc, "o").map(n => item(n, "Notable"));
+    const ascNotables = pick(ascAlloc, "ok")
+      .map(n => item(n, "Ascendancy notable"));
+    const section = (title, items) => items.length
+      ? `<h3>${title} (${items.length})</h3>${items.join("")}` : "";
+    return section("Jewel sockets", sockets)
+      + section("Keystones", keystones)
+      + section("Notables", notables)
+      + section("Ascendancy notables", ascNotables)
+      || `<p class="note">No notables allocated.</p>`;
+  }
+
+  function loadData() {
+    if (data) return Promise.resolve(data);
+    if (!loadPromise) {
+      const load = src => new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src; s.onload = resolve;
+        s.onerror = () => reject(new Error(src));
+        document.head.appendChild(s);
+      });
+      loadPromise = Promise.all([load("tree-data.js"),
+        load("tree-icons.js")]).then(() => {
+        data = window.POE2_TREE_DATA;
+        iconImg = new Image();
+        iconImg.src = window.POE2_TREE_ICONS;
+        return iconImg.decode().catch(() => {}).then(() => data);
+      }).catch(e => { loadPromise = null; throw e; });
+    }
+    return loadPromise;
+  }
+
+  function wire(root, row, ctx) {
+    const btn = root.querySelector("[data-tree-open]");
+    if (!btn || !hasTree(row)) return;
+    const host = root.querySelector(".tree-expand");
+    const key = rowKey(row);
+    const setOpen = open => {
+      openKey = open ? key : null;
+      host.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+      btn.textContent = open ? "Close full tree" : "Open full tree";
+      if (open) expand(host, row, ctx);
+    };
+    btn.onclick = () => setOpen(host.hidden);
+    if (openKey === key) setOpen(true);
+  }
+
+  function expand(host, row, ctx) {
+    if (host.dataset.ready === rowKey(row)) {
+      if (host.__viewer) host.__viewer.draw();
+      return;
+    }
+    host.innerHTML = `<p class="note" role="status">Loading passive
+      tree data…</p>`;
+    loadData().then(TD => {
+      host.dataset.ready = rowKey(row);
+      host.innerHTML = `
+      <div class="tree-tools">
+        <button type="button" data-tree-act="zin" aria-label="Zoom in"
+          title="Zoom in">+</button>
+        <button type="button" data-tree-act="zout"
+          aria-label="Zoom out" title="Zoom out">−</button>
+        <button type="button" data-tree-act="fitAlloc">Fit allocated</button>
+        <button type="button" data-tree-act="fitAll">Whole tree</button>
+        <input type="search" class="tree-search"
+          placeholder="Search passive by name, Enter to jump"
+          aria-label="Search passive by name">
+        <span class="note tree-search-note" role="status"></span>
+      </div>
+      <div class="tree-split">
+        <div class="treebox">
+          <canvas class="tree-canvas" aria-label="Passive skill tree canvas"></canvas>
+          <div class="tree-tip" hidden></div>
+        </div>
+        <div class="tree-list">${listHTML(row, TD, ctx.esc)}</div>
+      </div>
+      <p class="note">Allocated lit, unallocated dimmed. Drag to pan,
+      scroll or pinch to zoom, hover/tap a node for its stats.
+      Tree ${ctx.esc(TD.v)} from pinned Path of Building data
+      (${ctx.esc(TD.pob)}): main tree + ${ctx.esc(row.ascendancy || "")}
+      ascendancy subtree shown, other ascendancies hidden as in game;
+      background-only nodes not drawn. Node icons bundled locally.</p>`;
+      host.__viewer = new Viewer(host, row, TD, ctx);
+    }).catch(() => {
+      host.innerHTML = `<p class="note" role="alert">Passive tree
+        data failed to load — check the connection and reopen.
+        No tree is guessed.</p>`;
+    });
+  }
+
+  class Viewer {
+    constructor(host, row, TD, ctx) {
+      this.host = host; this.row = row; this.TD = TD; this.ctx = ctx;
+      this.cv = host.querySelector(".tree-canvas");
+      this.tip = host.querySelector(".tree-tip");
+      this.alloc = new Set(row.allocatedNodeIds || []);
+      this.ascAlloc = new Set(row.allocatedAscendancyNodeIds || []);
+      const ascName = TD.ascAlias[row.ascendancy] || row.ascendancy;
+      this.nodes = new Map();
+      for (const n of TD.nodes) {
+        const asc = n[4] >= 0 ? TD.asc[n[4]] : null;
+        if (asc && asc !== ascName && !this.ascAlloc.has(n[0]))
+          continue;
+        this.nodes.set(n[0], { id: n[0], x: n[1], y: -n[2], t: n[3],
+          asc, name: n[5], sd: n[6] ? n[6].split("\n") : [],
+          icon: n[7], links: n[8] });
+      }
+      this.edges = [];
+      const seen = new Set();
+      for (const n of this.nodes.values()) for (const lid of n.links) {
+        const m = this.nodes.get(lid);
+        if (!m) continue;
+        const k = n.id < lid ? n.id + "_" + lid : lid + "_" + n.id;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        this.edges.push([n, m, this.isAlloc(n.id) && this.isAlloc(lid)]);
+      }
+      this.jewelByNode = new Map((row.jewels || [])
+        .map(j => [j.nodeId, j]));
+      this.scale = 0.02; this.cx = 0; this.cy = 0; this.hl = null;
+      this.pointers = new Map(); this.pinch = null; this.drag = null;
+      this.bind();
+      requestAnimationFrame(() => this.fitAlloc());
+    }
+    isAlloc(id) { return this.alloc.has(id) || this.ascAlloc.has(id); }
+    css(v) {
+      return getComputedStyle(document.documentElement)
+        .getPropertyValue(v).trim();
+    }
+    bind() {
+      const cv = this.cv;
+      cv.addEventListener("pointerdown", e => {
+        cv.setPointerCapture(e.pointerId);
+        this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this.pointers.size === 2) {
+          const [a, b] = [...this.pointers.values()];
+          this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y),
+            scale: this.scale };
+          this.drag = null;
+        } else this.drag = { x: e.clientX, y: e.clientY, moved: false };
+      });
+      cv.addEventListener("pointermove", e => this.move(e));
+      const up = e => {
+        if (this.drag && !this.drag.moved && this.pointers.size === 1)
+          this.pick(e);
+        this.pointers.delete(e.pointerId);
+        if (this.pointers.size < 2) this.pinch = null;
+        if (!this.pointers.size) this.drag = null;
+      };
+      cv.addEventListener("pointerup", up);
+      cv.addEventListener("pointercancel", up);
+      cv.addEventListener("wheel", e => {
+        e.preventDefault();
+        this.zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e);
+      }, { passive: false });
+      new ResizeObserver(() => this.draw()).observe(cv.parentElement);
+      new MutationObserver(() => this.draw()).observe(
+        document.documentElement,
+        { attributes: true, attributeFilter: ["data-theme"] });
+      this.host.querySelectorAll("[data-tree-act]").forEach(b =>
+        b.onclick = () => {
+          const act = b.dataset.treeAct;
+          if (act === "zin") this.zoom(1.3);
+          else if (act === "zout") this.zoom(1 / 1.3);
+          else if (act === "fitAlloc") this.fitAlloc();
+          else if (act === "fitAll") this.fitAll();
+        });
+      this.host.querySelectorAll("[data-tree-jump]").forEach(b =>
+        b.onclick = () => this.jump(+b.dataset.treeJump));
+      const inp = this.host.querySelector(".tree-search");
+      const note = this.host.querySelector(".tree-search-note");
+      inp.addEventListener("change", () => {
+        const q = inp.value.trim().toLowerCase();
+        if (!q) return;
+        const all = [...this.nodes.values()];
+        const hit = all.find(n => n.name.toLowerCase() === q)
+          || all.find(n => n.name.toLowerCase().includes(q));
+        if (hit) { note.textContent = ""; this.jump(hit.id); }
+        else note.textContent = "Not found: " + inp.value;
+      });
+    }
+    bounds(set) {
+      let a = [1e9, 1e9, -1e9, -1e9];
+      for (const n of this.nodes.values()) {
+        if (set && !set.has(n.id)) continue;
+        a = [Math.min(a[0], n.x), Math.min(a[1], n.y),
+             Math.max(a[2], n.x), Math.max(a[3], n.y)];
+      }
+      return a;
+    }
+    fit(set, pad) {
+      const r = this.cv.getBoundingClientRect();
+      if (r.width < 10 || r.height < 10) return;
+      const b = this.bounds(set);
+      this.scale = Math.min(r.width / (b[2] - b[0] + pad),
+        r.height / (b[3] - b[1] + pad));
+      this.cx = (b[0] + b[2]) / 2; this.cy = (b[1] + b[3]) / 2;
+      this.draw();
+    }
+    fitAlloc() {
+      this.fit(new Set([...this.alloc, ...this.ascAlloc]), 2600);
+    }
+    fitAll() { this.fit(null, 1200); }
+    zoom(f, e) {
+      const r = this.cv.getBoundingClientRect();
+      if (e) {
+        const mx = e.clientX - r.left - r.width / 2;
+        const my = e.clientY - r.top - r.height / 2;
+        this.cx += mx / this.scale; this.cy += my / this.scale;
+        this.scale *= f;
+        this.cx -= mx / this.scale; this.cy -= my / this.scale;
+      } else this.scale *= f;
+      this.scale = Math.max(0.004, Math.min(0.6, this.scale));
+      this.draw();
+    }
+    jump(id) {
+      const n = this.nodes.get(id);
+      if (!n) return;
+      this.hl = id; this.cx = n.x; this.cy = n.y;
+      this.scale = Math.max(this.scale, 0.055);
+      this.draw(); this.showTip(n);
+      this.cv.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    toScreen(n, r) {
+      return [(n.x - this.cx) * this.scale + r.width / 2,
+              (n.y - this.cy) * this.scale + r.height / 2];
+    }
+    radius(n) {
+      return BASE_R[n.t]
+        * Math.max(0.45, Math.min(2.2, this.scale * 46));
+    }
+    draw() {
+      const cv = this.cv, r = cv.getBoundingClientRect();
+      if (r.width < 10 || r.height < 10) return;
+      const dpr = window.devicePixelRatio || 1;
+      cv.width = r.width * dpr; cv.height = r.height * dpr;
+      const c = cv.getContext("2d");
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.fillStyle = this.css("--slot-bg");
+      c.fillRect(0, 0, r.width, r.height);
+      const inView = (x, y, m) => x >= -m && y >= -m
+        && x <= r.width + m && y <= r.height + m;
+      for (const pass of [0, 1]) for (const [n, m, on] of this.edges) {
+        if ((pass === 1) !== on) continue;
+        const [ax, ay] = this.toScreen(n, r);
+        const [bx, by] = this.toScreen(m, r);
+        if (!inView(ax, ay, 60) && !inView(bx, by, 60)) continue;
+        c.strokeStyle = on ? this.css("--accent") : this.css("--border");
+        c.lineWidth = on ? 2.4 : 1;
+        c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+      }
+      const cell = this.TD.iconCell, cols = this.TD.iconCols;
+      for (const n of this.nodes.values()) {
+        const [x, y] = this.toScreen(n, r);
+        if (!inView(x, y, 40)) continue;
+        const on = this.isAlloc(n.id), rad = this.radius(n);
+        c.beginPath();
+        c.arc(x, y, rad + 1.5, 0, 7);
+        c.fillStyle = this.css("--slot-bg"); c.fill();
+        if (n.icon >= 0 && iconImg && iconImg.complete
+            && iconImg.naturalWidth && rad >= 4.5) {
+          const size = rad * 1.9;
+          c.save();
+          c.beginPath(); c.arc(x, y, rad, 0, 7); c.clip();
+          c.globalAlpha = on ? 1 : 0.3;
+          c.drawImage(iconImg, (n.icon % cols) * cell,
+            Math.floor(n.icon / cols) * cell, cell, cell,
+            x - size / 2, y - size / 2, size, size);
+          c.restore();
+        } else {
+          c.beginPath();
+          if (n.t === "k") {
+            c.moveTo(x, y - rad * 1.25); c.lineTo(x + rad * 1.25, y);
+            c.lineTo(x, y + rad * 1.25); c.lineTo(x - rad * 1.25, y);
+            c.closePath();
+          } else c.arc(x, y, rad, 0, 7);
+          c.fillStyle = on ? this.css("--accent") : this.css("--dim");
+          c.globalAlpha = on ? 1 : 0.55; c.fill(); c.globalAlpha = 1;
+        }
+        c.beginPath();
+        if (n.t === "k") {
+          c.moveTo(x, y - rad * 1.25); c.lineTo(x + rad * 1.25, y);
+          c.lineTo(x, y + rad * 1.25); c.lineTo(x - rad * 1.25, y);
+          c.closePath();
+        } else c.arc(x, y, rad, 0, 7);
+        c.strokeStyle = on ? this.css("--accent") : this.css("--border");
+        c.lineWidth = on ? 2 : 1; c.stroke();
+        if (n.t === "s") {
+          c.beginPath(); c.arc(x, y, rad * 0.45, 0, 7);
+          c.strokeStyle = on ? this.css("--accent") : this.css("--dim");
+          c.lineWidth = 2; c.stroke();
+        }
+        if (this.hl === n.id) {
+          c.beginPath(); c.arc(x, y, rad + 7, 0, 7);
+          c.strokeStyle = this.css("--good"); c.lineWidth = 2.5;
+          c.stroke();
+          c.beginPath(); c.arc(x, y, rad + 11, 0, 7);
+          c.globalAlpha = 0.5; c.stroke(); c.globalAlpha = 1;
+        }
+      }
+    }
+    nearest(e) {
+      const r = this.cv.getBoundingClientRect();
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      let best = null, bd = 20;
+      for (const n of this.nodes.values()) {
+        const [x, y] = this.toScreen(n, r);
+        const d = Math.hypot(x - mx, y - my);
+        if (d < bd) { bd = d; best = n; }
+      }
+      return best;
+    }
+    showTip(n) {
+      const esc = this.ctx.esc;
+      const r = this.cv.getBoundingClientRect();
+      const [x, y] = this.toScreen(n, r);
+      const on = this.isAlloc(n.id);
+      const jewel = this.jewelByNode.get(n.id);
+      this.tip.innerHTML = `<span class="tree-tip-kind">${
+        n.asc ? "Ascendancy · " : ""}${esc(KIND[n.t])}${
+        on ? " · allocated" : ""} · node ${n.id}</span><br>
+        <b>${esc(n.name)}</b>`
+        + (n.sd.length ? "<br>" + n.sd.map(esc).join("<br>") : "")
+        + (jewel ? `<br><b>${esc(jewel.displayName || jewel.name
+            || jewel.base)}</b><br>${(jewel.mods || []).map(esc)
+            .join("<br>")}` : "");
+      this.tip.hidden = false;
+      this.tip.style.left = Math.max(6,
+        Math.min(r.width - 306, x + 14)) + "px";
+      this.tip.style.top = Math.max(6,
+        Math.min(r.height - 140, y + 14)) + "px";
+    }
+    move(e) {
+      if (this.pointers.has(e.pointerId))
+        this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pinch && this.pointers.size === 2) {
+        const [a, b] = [...this.pointers.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d > 0) {
+          const target = this.pinch.scale * d / this.pinch.d;
+          this.zoom(target / this.scale,
+            { clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
+        }
+        return;
+      }
+      if (this.drag) {
+        const dx = e.clientX - this.drag.x;
+        const dy = e.clientY - this.drag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 3) this.drag.moved = true;
+        if (this.drag.moved) {
+          this.cx -= dx / this.scale; this.cy -= dy / this.scale;
+          this.drag.x = e.clientX; this.drag.y = e.clientY;
+          this.tip.hidden = true; this.draw(); return;
+        }
+      }
+      if (e.pointerType === "mouse") {
+        const n = this.nearest(e);
+        if (n) this.showTip(n); else this.tip.hidden = true;
+      }
+    }
+    pick(e) {
+      const n = this.nearest(e);
+      if (n) { this.hl = n.id; this.draw(); this.showTip(n); }
+      else this.tip.hidden = true;
+    }
+  }
+
+  return { cardHTML, listHTML, wire };
+})();

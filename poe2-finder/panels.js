@@ -42,28 +42,19 @@ function renderStats() {
     ${kv("Cost","unknown — not measured yet")}`;
 }
 function renderTree() {
+  /* C+B passive tree viewer (tree.js): compact summary card here,
+     canvas + notables list on expand. Row jewels ride the row. */
   const asc = state.mode.ascendancy==="pin" ? state.sel.ascendancy : null;
-  const row = state.selectedRow, pts = (row && row.points) || {};
-  const ks = ((row && row.keystones) || []).map(k => k.name).filter(Boolean);
-  $("#treePanel").innerHTML = `
-    <div class="chips"><span class="chip">${row
-      ? esc(pts.regularUsed) + " / " + esc(pts.regularBudget) : "— / 113"} points</span>
-    <span class="chip">Ascendancy ${row
-      ? esc(pts.ascendancyUsed) + " / " + esc(pts.ascendancyBudget) : "— / 8"}</span>
-    <span class="chip">${row ? "Variant: " + esc(row.tree || "—")
-      : "Variant: open — calculated"}</span>
-    ${ks.length ? `<span class="chip">Keystone: ${esc(ks.join(", "))}</span>` : ""}</div>
-    <div class="inset"><b>Tree variations</b>
-      <p>Generate ranks DPS / balanced / defence full-tree variants (113/113 points at level 90);
-      the tree stays an Open axis unless pinned.</p></div>
-    <div class="inset"><b>${asc?icon("ascendancies",asc,24)+" ":""}Ascendancy</b>
-      <p>${asc ? esc(asc)+" — 8/8 points allocated by its measured template."
-              : "No ascendancy pinned — only the pinned template's nodes apply."}</p></div>
-    ${state.topJewels&&state.topJewels.length?`<div class="inset"><b>Jewels socketed</b>
-      ${state.topJewels.map(j=>`<p>${esc(j.displayName||j.name||j.base)} — socket node ${esc(j.nodeId)} (${esc(j.provenance||"")}): ${esc((j.mods||[]).join(" · "))}</p>`).join("")}</div>`
-      :`<div class="inset"><b>Jewels</b><p>No jewel socketed in the top candidate yet — archetype trees allocate sockets where one is within 4 points.</p></div>`}
-    <p class="note">Tree rendering (node map) is a later step; this panel shows points, variant,
-    jewels, and ascendancy summary.</p>`;
+  const row = state.selectedRow;
+  const host = $("#treePanel");
+  if (window.POE2_TREE) {
+    host.innerHTML = window.POE2_TREE.cardHTML(row,
+      { esc, icon, ascendancy: asc });
+    window.POE2_TREE.wire(host, row, { esc, icon, ascendancy: asc });
+    return;
+  }
+  host.innerHTML = `<p class="note">Passive tree viewer unavailable
+    (tree.js failed to load) — points summary only, no tree guessed.</p>`;
 }
 /* Skills pinning + measured reference (split from app.js, LOC). */
 function pinSkillsHTML() {
@@ -244,4 +235,6 @@ function renderHero() {
     <div><dt>Ascendancy</dt><dd>${asc?icon("ascendancies",asc,24)+esc(asc):"Open"}</dd></div>
     <div><dt>Level</dt><dd>${state.level}</dd></div>`;
   $("#portalTitle").textContent = "Build portal · " + state.league;
+  const vf = $("#versionFooter");
+  if (vf && window.POE2_VERSION) vf.innerHTML = window.POE2_VERSION.footerHTML();
 }

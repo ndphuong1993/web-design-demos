@@ -65,6 +65,20 @@ No numbers are shown without it.</div></noscript>
       <input id="level" type="number" min="1" max="100" value="90">
     </label>
     <label class="gate"><input id="resistGate" type="checkbox"> Resist gate (75/75/75 only)</label>
+    <label>Preset
+      <select id="preset">
+        <option value="dps">DPS — highest damage</option>
+        <option value="balanced">Balanced — T15-ready, DPS ≥90% of passing top</option>
+        <option value="tanky">Tanky — toward 50,000 EHP</option>
+      </select>
+    </label>
+    <label>Gear tier
+      <select id="gearTier">
+        <option value="floor">Floor — budget archetype</option>
+        <option value="t15-ready">T15-ready — realistic defence target</option>
+      </select>
+    </label>
+    <span class="note">Balanced benchmark: resists 75/75/75, chaos ≥40, pool ≥3,500, EHP ≥30,000 (30–50k quite okay plain + juiced T15) or a labelled mechanic exception. Selection ≠ execution.</span>
     <span class="health" role="status"><span class="dot down"></span>Calc not connected on this page</span>
   </div>
   <div class="alert" role="status">
@@ -141,7 +155,7 @@ No numbers are shown without it.</div></noscript>
 </div>
 
 <section class="panel tree-panel" aria-label="Passive tree">
-  <h2>Passive tree <span class="note">summary only</span></h2>
+  <h2>Passive tree <span class="note">summary — open for the full tree</span></h2>
   <div class="body" id="treePanel"></div>
 </section>
 
@@ -180,6 +194,7 @@ No numbers are shown without it.</div></noscript>
 </section>
 
 <footer>
+  <div id="versionFooter"></div>
   <p>Picker data: 10 classes, 27 ascendancies, 568 active skills, 658 support gems, 436 uniques
   (436 pinnable incl. 9 tree jewels socketed into Jewel 1; Greentusk + current Blood Price hand-entered from poe2db, labelled, until PoB data catches up), extracted from
   PathOfBuilding-PoE2 data. Candidate cap 24 per Generate. Layout language referenced from poe.ninja character
@@ -189,7 +204,7 @@ No numbers are shown without it.</div></noscript>
   624/658 support gems; monogram fallback for the rest; no hotlinking).</p>
   <p>Equipment item icons (73 base/unique icons) via poe2db.tw, bundled; empty-slot silhouettes are
   Path of Building Community assets. Support descriptions from pinned Path of Building data.
-  Prices: trade site instant buyout (securable), current league, fetched async after Generate —
+  Passive tree viewer: pinned Path of Building tree data and node icons, bundled locally and lazy-loaded on first open. Prices: trade site instant buyout (securable), current league, fetched async after Generate —
   no poe.ninja pricing.</p>
 </footer>
 </div>
@@ -205,7 +220,10 @@ No numbers are shown without it.</div></noscript>
 <script src="items.js"></script>
 <script src="panels.js"></script>
 <script src="search.js"></script>
+<script src="defence.js"></script>
+<script src="version.js"></script>
 <script src="result.js"></script>
+<script src="tree.js"></script>
 <script src="trade.js"></script>
 <script src="session.js"></script>
 <script src="app.js"></script>

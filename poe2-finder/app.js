@@ -44,6 +44,7 @@ function tierRoll() {
 }
 const state = {
   league: LEAGUES[0], enemy: "mapping", level: 90, resistGate: false,
+  preset: "dps", gearTier: "floor",
   sel: { class:"Sorceress", ascendancy:"Stormweaver", main:"Fireball", second:"Spark",
          tier:"Floor", resist:"vary" },
   mode: { class:"pin", ascendancy:"pin", main:"pin", second:"pin", tier:"pin", resist:"open" },
@@ -263,6 +264,7 @@ function renderGenBar() {
     + chip(state.pinnedItems["Weapon 1"] ? "Weapon pinned"
         : "Weapon tier "+(state.mode.tier==="pin"?state.sel.tier:"Floor"),
         !!state.pinnedItems["Weapon 1"] || state.mode.tier==="pin")
+    + chip("Preset: "+state.preset+" · gear "+state.gearTier, true)
     + chip(pinnedPayload().length
         ? "Items: "+pinnedPayload().map(p=>p.slot).join(", ") : "Items",
         pinnedPayload().length>0);
@@ -501,6 +503,7 @@ async function generate() {
     mainSkill:state.sel.main, secondSkill:state.mode.second==="pin"?state.sel.second:null,
     supports: sup.length?sup:undefined, league:state.league, tier:state.sel.tier,
     useCase:state.enemy, level:state.level, resistGate:state.resistGate,
+    preset:state.preset, gearTier:state.gearTier,
     resistGear: state.mode.resist==="pin" ? state.sel.resist==="on" : null,
     pinnedItems: pinnedPayload().length ? pinnedPayload() : undefined };
   beginGenerate(payload);
@@ -520,7 +523,7 @@ async function generate() {
   }
 }
 function loadExample() {
-  Object.assign(state, { league:LEAGUES[0], enemy:"mapping", level:90, resistGate:false, sockets:5 });
+  Object.assign(state, { league:LEAGUES[0], enemy:"mapping", level:90, resistGate:false, sockets:5, preset:"dps", gearTier:"floor" });
   state.sel = { class:"Sorceress", ascendancy:"Stormweaver", main:"Fireball", second:"Spark",
                 tier:"Floor", resist:"vary" };
   state.mode = { class:"pin", ascendancy:"pin", main:"pin", second:"pin", tier:"pin", resist:"open" };
@@ -530,7 +533,7 @@ function loadExample() {
   syncControls(); renderAll();
 }
 function clearAll() {
-  Object.assign(state, { enemy:"mapping", level:90, resistGate:false, sockets:5 });
+  Object.assign(state, { enemy:"mapping", level:90, resistGate:false, sockets:5, preset:"dps", gearTier:"floor" });
   state.sel = { class:null, ascendancy:null, main:null, second:null, tier:"Floor", resist:"vary" };
   state.mode = { class:"open", ascendancy:"open", main:"open", second:"open", tier:"pin", resist:"open" };
   state.supports = [null,null,null,null,null].map(() => ({value:null, mode:"open"}));
@@ -543,6 +546,8 @@ function syncControls() {
   $("#enemy").value = state.enemy;
   $("#level").value = state.level;
   $("#resistGate").checked = state.resistGate;
+  $("#preset").value = state.preset || "dps";
+  $("#gearTier").value = state.gearTier || "floor";
 }
 function renderAll() {
   if (!state.topItems && state.selectedRow) {
@@ -565,6 +570,8 @@ $("#league").onchange = e => { state.league = e.target.value; renderHero(); rend
 $("#enemy").onchange = e => { state.enemy = e.target.value; renderStats(); persistSession(); };
 $("#level").onchange = e => { state.level = Math.min(100, Math.max(1, +e.target.value||90)); renderHero(); renderStats(); persistSession(); };
 $("#resistGate").onchange = e => { state.resistGate = e.target.checked; persistSession(); };
+$("#preset").onchange = e => { state.preset = e.target.value; renderGenBar(); persistSession(); };
+$("#gearTier").onchange = e => { state.gearTier = e.target.value; renderGenBar(); persistSession(); };
 $("#generate").onclick = generate;
 $("#loadExample").onclick = loadExample;
 $("#clearAll").onclick = clearAll;

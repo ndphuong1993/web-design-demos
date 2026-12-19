@@ -60,6 +60,23 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
   recovery screen with Reload, and first paint is themed, never white.
   Corrupt/tampered saved state degrades to defaults.
 
+## Passive tree viewer
+
+Compact summary card under the doll/stats (points, ascendancy,
+keystone, jewels) with an "Open full tree" expand: canvas of the
+pinned PoB tree (1_0, head 868135ae; main tree + the build's
+ascendancy subtree, other ascendancies hidden as in game) beside a
+jewel-sockets/keystones/notables list — click a list item to jump to
+and highlight the node. Zoom in/out buttons, Fit allocated / Whole
+tree, wheel + pinch zoom, drag pan, hover/tap tooltip with real
+stat lines, search-by-name jump. Real icon per node (4,986/4,987
+drawn nodes; 1 jewel socket has no icon in PoB data and renders as a
+ring), allocated lit / unallocated dimmed. `tree-data.js` +
+`tree-icons.js` are bundled locally and lazy-loaded on first open
+(1,127,593 B raw / 571,427 B gzip combined); no hotlinking. Rows
+from before the viewer show an honest re-run note, never a guessed
+tree.
+
 ## Generate / calc wiring
 
 Pages has no backend. Live Generate needs the hosted calc service
@@ -76,3 +93,28 @@ appears in this repo). Until configured, Generate shows an honest
 
 Game art © Grinding Gear Games. Unofficial non-commercial fan tool, not
 affiliated with GGG. Icons via poe2db.tw.
+
+
+## Balanced preset + T15-ready gear tier (Wave B)
+
+Generate preset DPS / Balanced / Tanky plus gear tier Floor /
+T15-ready. Floor is unchanged (budget archetype, goldens
+bit-identical). T15-ready is a legal rare target set above Floor:
+T2-T1 life/ES rolls, Ring 3 filled, recovery layer (leech / ES
+recharge / life regen), shield for wand/sceptre casters,
+deflection for evasion kinds, active flask/charm labelled (their
+mods are not credited in EHP) — a target to gear toward, not a
+market listing. Balanced: T15-ready benchmark hard floors
+(resists 75/75/75, chaos >= 40, effective pool life+ES+mana
+behind Mind over Matter >= 3,500, EHP >= 30,000 — 30-50k quite
+okay plain + juiced T15 per Phương calibration — or an explicit
+mechanic-exception tag with reason: leech, MoM/Archmage mana,
+totem/minion screen, channel invulnerability), then DPS >= 90%
+of the top among passing, max EHP, trade-off line shown. Tanky
+aims toward 50,000 EHP at DPS >= 75% of passing top. None pass:
+honest note + closest, bar never silently lowered. Stats show
+effective pool, lowest MaximumHitTaken, recovery summary,
+mechanic tags, benchmark PASS/FAIL. Mechanics verified in pinned
+PoB head 868135ae (pre-1.0.0c); Eviscerate channel
+invulnerability is Phương-reported and labelled as such (pinned
+PoB does not model it).
