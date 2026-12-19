@@ -497,7 +497,7 @@ async function generate() {
     $("#reference").scrollIntoView({behavior:"smooth", block:"nearest"});
     return;
   }
-  out.innerHTML = `<p class="note">Calculating live in Path of Building… cold Generate can take ~17–25 s.</p>`;
+  out.innerHTML = `<p class="note">Calculating live in Path of Building… cold Generate on the Pi can take 1–2 minutes, one at a time.</p>`;
   const sup = state.supports.filter(s=>s.mode==="pin"&&s.value).map(s=>s.value);
   const payload = { class:state.sel.class, ascendancy:state.sel.ascendancy,
     mainSkill:state.sel.main, secondSkill:state.mode.second==="pin"?state.sel.second:null,
