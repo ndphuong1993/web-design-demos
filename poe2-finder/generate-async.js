@@ -1,0 +1,145 @@
+"use strict";
+/* Async Generate client (2026-12-20): Pi 1-worker cold Generate
+   64-125s dies as one synchronous browser/Funnel request, so the
+   page starts a job (202 + jobId), polls every ~3s with queue
+   position + elapsed, and persists the jobId (session.js) so
+   leave-and-return resumes polling the same job. Expired/unknown
+   job (404 on poll) is an honest interrupted state, never invented
+   numbers. Old calc without the async route (404 on start) falls
+   back once to the sync POST, labelled in progress copy. */
+(function () {
+  const POLL_MS = 3000;
+  const MAX_POLLS = 200; /* ~10 min ceiling, then honest timeout */
+
+  function progressText(snap, startedAt, now) {
+    const elapsed = Math.max(0, Math.round(
+      ((now || Date.now()) - (startedAt || Date.now())) / 1000));
+    const state = (snap && (snap.state || snap.status)) || "queued";
+    if (state === "queued")
+      return `Queued on the Pi calc — position ${
+        snap.queuePosition || 1} in line · ${elapsed}s elapsed. ` +
+        "One Generate at a time; you can leave and come back, " +
+        "this page resumes checking the same job.";
+    if (state === "running")
+      return `Calculating live in Path of Building on the Pi… ` +
+        `${elapsed}s elapsed (cold Generate can take 1–2 minutes). ` +
+        "You can leave and come back — polling resumes.";
+    return `Generate ${state} · ${elapsed}s elapsed.`;
+  }
+
+  async function jsonOrEmpty(r) {
+    try { return await r.json(); } catch (e) { return {}; }
+  }
+
+  /* hooks: {onJob(jobId), onProgress(text, snap), fetchFn, sleepFn} */
+  async function pollJob(base, jobId, startedAt, hooks) {
+    const fetchFn = hooks.fetchFn || fetch;
+    const sleepFn = hooks.sleepFn
+      || (ms => new Promise(res => setTimeout(res, ms)));
+    for (let i = 0; i < MAX_POLLS; i++) {
+      const r = await fetchFn(
+        `${base}/public/generate/jobs/${encodeURIComponent(jobId)}`);
+      const d = await jsonOrEmpty(r);
+      if (r.status === 404) {
+        const e = new Error(
+          "Generate job expired or calc restarted — nothing was " +
+          "calculated while you were away. Run Generate again.");
+        e.expiredJob = true;
+        throw e;
+      }
+      if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+      const state = d.state || d.status;
+      if (hooks.onProgress)
+        hooks.onProgress(progressText(d, startedAt), d);
+      if (state === "done") return d.result;
+      if (state === "error" || state === "failed"
+          || state === "cancelled")
+        throw new Error(d.error || `Generate ${state}`);
+      await sleepFn(POLL_MS);
+    }
+    throw new Error(
+      "Generate still not finished after ~10 minutes of polling; " +
+      "the job may still complete on the calc — reload to resume " +
+      "checking it, or run Generate again.");
+  }
+
+  async function runAsyncGenerate(endpoint, payload, hooks) {
+    hooks = hooks || {};
+    const fetchFn = hooks.fetchFn || fetch;
+    const base = String(endpoint).replace(/\/$/, "");
+    const startedAt = Date.now();
+    const r = await fetchFn(base + "/public/generate/async", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const d = await jsonOrEmpty(r);
+    if (r.status === 404) {
+      /* Old calc build: one labelled sync fallback attempt. */
+      if (hooks.onProgress) hooks.onProgress(
+        "Calc has no async Generate route yet — falling back to " +
+        "one direct request (can take 1–2 minutes)…", null);
+      const sr = await fetchFn(base + "/public/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const sd = await jsonOrEmpty(sr);
+      if (!sr.ok) throw new Error(sd.error || ("HTTP " + sr.status));
+      return sd;
+    }
+    if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+    if (!d.jobId) throw new Error("calc returned no jobId");
+    if (hooks.onJob) hooks.onJob(d.jobId);
+    if (hooks.onProgress)
+      hooks.onProgress(progressText(d, startedAt), d);
+    return pollJob(base, d.jobId, startedAt, hooks);
+  }
+
+  async function resumeAsyncGenerate(endpoint, jobId, startedAt,
+                                     hooks) {
+    hooks = hooks || {};
+    const base = String(endpoint).replace(/\/$/, "");
+    if (hooks.onProgress) hooks.onProgress(
+      "Resuming your Generate job on the Pi calc…", null);
+    return pollJob(base, jobId, startedAt || Date.now(), hooks);
+  }
+
+  const api = { POLL_MS, progressText, runAsyncGenerate,
+                resumeAsyncGenerate };
+  if (typeof module !== "undefined" && module.exports)
+    module.exports = api;
+  if (typeof window !== "undefined") {
+    window.POE2_ASYNC_GEN = api;
+    /* Leave-and-return: pending marker carries the async jobId, so
+       resume polling the same job. Expired job -> honest interrupted
+       banner with exact re-run (session.js). */
+    async function resumeGenerateJob() {
+      const pending = window.pendingGenerate && pendingGenerate();
+      const cfg = window.POE2_CALC || {};
+      if (!pending || !pending.jobId || !cfg.endpoint) return;
+      const out = document.querySelector("#generateResult");
+      window.markGenerating();
+      try {
+        const d = await window.POE2_ASYNC_GEN.resumeAsyncGenerate(
+          cfg.endpoint, pending.jobId, pending.startedAt, {
+            onProgress: text => {
+              out.innerHTML = `<p class="note" role="status">${window.esc ? esc(text) : text}</p>`;
+            },
+          });
+        window.endGenerate(d);
+      } catch (e) {
+        if (e && e.expiredJob) {
+          window.failGenerate(e);
+          out.innerHTML = "";
+          window.interruptedBanner();
+          return;
+        }
+        window.failGenerate(e);
+        out.innerHTML = `<div class="downbox" role="alert"><strong>Generate failed:</strong>
+          ${window.esc ? esc(e.message) : e.message}. No numbers shown rather than invented ones.</div>`;
+      }
+    }
+    window.resumeGenerateJob = resumeGenerateJob;
+  }
+})();

@@ -508,13 +508,13 @@ async function generate() {
     pinnedItems: pinnedPayload().length ? pinnedPayload() : undefined };
   beginGenerate(payload);
   try {
-    const r = await fetch(cfg.endpoint.replace(/\/$/,"") + "/public/generate", {
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body: JSON.stringify(payload),
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || ("HTTP "+r.status));
+    const d = await window.POE2_ASYNC_GEN.runAsyncGenerate(
+      cfg.endpoint, payload, {
+        onJob: jobId => setGenerateJob(jobId),
+        onProgress: text => {
+          out.innerHTML = `<p class="note" role="status">${esc(text)}</p>`;
+        },
+      });
     endGenerate(d);
   } catch (e) {
     failGenerate(e);

@@ -5,8 +5,10 @@
    exported for node tests. Pins/choices/theme/last result persist in
    versioned localStorage; a Generate left running when the page is
    discarded is remembered and honestly reported as interrupted on
-   return (public page has no server cache to recover from), with an
-   exact re-run. Selection != execution: restoring never calculates. */
+   return, with an exact re-run. Async Generate (2026-12-20): the
+   pending marker also carries the calc jobId, so return resumes
+   polling the same job; expired job = honest interrupted + re-run.
+   Selection != execution: restoring never starts a new calc. */
 (function () {
   const KEY = "poe2-finder-session-v1";
   const VERSION = 1;
@@ -147,7 +149,10 @@
     try {
       if (JSON.stringify(p.payload).length > 65536) return null;
     } catch (e) { return null; }
-    return { startedAt: p.startedAt, payload: p.payload };
+    const out = { startedAt: p.startedAt, payload: p.payload };
+    if (typeof p.jobId === "string"
+        && /^[A-Za-z0-9_-]{16,64}$/.test(p.jobId)) out.jobId = p.jobId;
+    return out;
   }
   function minimalSession(s) {
     return { version: VERSION, theme: s.theme, league: s.league,
@@ -354,6 +359,17 @@
     current.pending = { startedAt: Date.now(), payload };
     forcePersist();
   }
+  /* Async jobId lands after start; persist it so leave-and-return
+     resumes polling the same job instead of reporting interrupted. */
+  function setGenerateJob(jobId) {
+    if (!current || !current.pending) return;
+    current.pending = Object.assign({}, current.pending, { jobId });
+    forcePersist();
+  }
+  function pendingGenerate() {
+    return current && current.pending ? current.pending : null;
+  }
+  function markGenerating() { generating = true; }
   function endGenerate(d) {
     generating = false;
     if (!current) current = snapshot() || defaults();
@@ -433,8 +449,11 @@
   window.addEventListener("beforeunload", () => { unloading = true; });
   window.addEventListener("pageshow", e => {
     unloading = false;
-    if (e.persisted && current && current.pending && !generating)
-      interruptedBanner();
+    if (e.persisted && current && current.pending && !generating) {
+      if (current.pending.jobId && window.resumeGenerateJob)
+        window.resumeGenerateJob();
+      else interruptedBanner();
+    }
   });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") persistOnLeave();
@@ -448,7 +467,9 @@
     if (current && current.lastResult)
       renderGenerateResponse(current.lastResult.response,
         current.lastResult.calculatedAt);
-    if (current && current.pending) interruptedBanner();
+    if (current && current.pending && current.pending.jobId
+        && window.resumeGenerateJob) window.resumeGenerateJob();
+    else if (current && current.pending) interruptedBanner();
     else if (hadSession) restoredBanner();
   }
 
@@ -456,6 +477,10 @@
   window.initSessionUI = initSessionUI;
   window.persistSession = persistSession;
   window.beginGenerate = beginGenerate;
+  window.setGenerateJob = setGenerateJob;
+  window.pendingGenerate = pendingGenerate;
+  window.markGenerating = markGenerating;
+  window.interruptedBanner = interruptedBanner;
   window.endGenerate = endGenerate;
   window.failGenerate = failGenerate;
   window.clearSessionResult = clearSessionResult;
