@@ -9,16 +9,15 @@
   const FACTS = {
     patchBasis: "1.0 Conquerors",
     league: "Conquerors of Wraeclast",
-    dataBasis: "pre-1.0.0c",
-    pobHead: "868135ae474ee4014a32e3bd6a4a1d7a6e1ad4e9",
-    pickerSkills: 568,
-    pickerSupports: 658,
+    dataBasis: "PoB v0.27.0 (2026-12-20)",
+    pobHead: "fe64d19f40608af7595d4a737441c7651aa33e2f",
+    pickerSkills: 569,
+    pickerSupports: 657,
     livePatch: "1.0.0c + hotfixes",
-    upstreamPob: "v0.26.0",
-    upstreamDate: "2026-12-14",
-    staleLabel: "Stale data: 1.0.0c + hotfixes are live; "
-      + "upstream PoB v0.26.0 (2026-12-14) predates 1.0.0c; "
-      + "pin update pending Phương approval.",
+    upstreamPob: "v0.27.0",
+    upstreamDate: "2026-12-20",
+    staleLabel: "PoB kept up to date with latest release "
+      + "(v0.27.0, 2026-12-20) per Phương standing instruction.",
   };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
     c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));

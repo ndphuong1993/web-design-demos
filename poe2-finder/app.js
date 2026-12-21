@@ -101,11 +101,11 @@ const PLACEHOLDERS = [
     clearable:true },
   { key:"main", label:"Main skill", cat:"skills", size:28, badge:"Anchors measured",
     options:() => D.skills, placeholder:"Search all active skills",
-    hint:() => "All 568 active skills — scroll the full list or type to search (e.g. Spark, Fireball).",
+    hint:() => "All 569 active skills — scroll the full list or type to search (e.g. Spark, Fireball).",
     openText:"pin a main skill to Generate — skills are not searched yet." },
   { key:"second", label:"Second skill", cat:"skills", size:28, badge:null,
     options:() => D.skills, placeholder:"Search all active skills",
-    hint:() => "All 568 active skills — scroll the full list or type to search.",
+    hint:() => "All 569 active skills — scroll the full list or type to search.",
     openText:"no second skill. Second skills are not searched yet.", clearable:true },
 ];
 function pinOpen(key) {
@@ -206,8 +206,8 @@ function renderPlaceholders() {
       v => selectPlaceholder(p.key, v));
   });
   $("#coverageNote").textContent =
-    "Coverage final: 15336 combinations — 486 curated-flagship, "+
-    "8532 archetype-gear, 6318 utility-not-main (supporting groups, "+
+    "Coverage final: 15363 combinations — 486 curated-flagship, "+
+    "8613 archetype-gear, 6264 utility-not-main (supporting groups, "+
     "not build mains), unknown 0.";
 }
 function chip(label, pinned) {
