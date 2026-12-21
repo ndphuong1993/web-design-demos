@@ -9,7 +9,13 @@
    name + real stat lines; search jumps by name. Allocated nodes
    lit, unallocated dimmed; only the selected build's ascendancy
    subtree is drawn, as in game. Presentation only: the allocated
-   sets come from the Generate row (PoB echo), nothing recalculates. */
+   sets come from the Generate row (PoB echo), nothing recalculates.
+   Orientation (UAT defect 2, 2026-12-22): PoB treeToScreen is
+   y*scale+offset with screen y down (PassiveTreeView.lua), so
+   canvas y = PoB y unnegated — Witch start y<0 north, Duelist
+   y>0 south. Class/ascendancy start nodes are roots: they are
+   not in the allocated id sets, but render allocated (lit node,
+   lit edges to allocated neighbours, tooltip, fit-allocated). */
 window.POE2_TREE = (() => {
   const KIND = { n: "Passive", o: "Notable", k: "Keystone",
     s: "Jewel socket", c: "Class start", a: "Ascendancy start" };
@@ -25,6 +31,40 @@ window.POE2_TREE = (() => {
        row.label || ""].join("|") : "";
   const hasTree = row => !!(row && Array.isArray(row.allocatedNodeIds)
     && row.allocatedNodeIds.length);
+
+  /* Root (start) node ids for a row: [ascendancy start?, class
+     start?]. The row carries ascendancy, not class, and the six
+     class starts are shared between paired classes; each
+     ascendancy start links to exactly one class start, which
+     identifies it (Abyssal Lich via TD.ascAlias -> Lich). With
+     no usable ascendancy, fall back to allocated adjacency: the
+     class start linked to an allocated node, and the ascendancy
+     start linked to an allocated ascendancy node. */
+  function rootIds(row, TD) {
+    if (!row || !TD) return [];
+    const alloc = new Set(row.allocatedNodeIds || []);
+    const ascAlloc = new Set(row.allocatedAscendancyNodeIds || []);
+    const ascName = TD.ascAlias[row.ascendancy] || row.ascendancy;
+    const byId = new Map(TD.nodes.map(n => [n[0], n]));
+    let ascStart = ascName
+      ? TD.nodes.find(n => n[3] === "a" && n[5] === ascName) : null;
+    if (!ascStart && ascAlloc.size)
+      ascStart = TD.nodes.find(n => n[3] === "a"
+        && n[8].some(id => ascAlloc.has(id)));
+    const roots = [];
+    if (ascStart) {
+      roots.push(ascStart[0]);
+      for (const id of ascStart[8]) {
+        const m = byId.get(id);
+        if (m && m[3] === "c") roots.push(id);
+      }
+    }
+    if (!roots.some(id => byId.get(id)[3] === "c"))
+      for (const n of TD.nodes)
+        if (n[3] === "c" && n[8].some(id => alloc.has(id)))
+          roots.push(n[0]);
+    return roots;
+  }
 
   function cardHTML(row, ctx) {
     const esc = ctx.esc, pts = (row && row.points) || {};
@@ -195,13 +235,14 @@ window.POE2_TREE = (() => {
       this.tip = host.querySelector(".tree-tip");
       this.alloc = new Set(row.allocatedNodeIds || []);
       this.ascAlloc = new Set(row.allocatedAscendancyNodeIds || []);
+      this.roots = new Set(rootIds(row, TD));
       const ascName = TD.ascAlias[row.ascendancy] || row.ascendancy;
       this.nodes = new Map();
       for (const n of TD.nodes) {
         const asc = n[4] >= 0 ? TD.asc[n[4]] : null;
         if (asc && asc !== ascName && !this.ascAlloc.has(n[0]))
           continue;
-        this.nodes.set(n[0], { id: n[0], x: n[1], y: -n[2], t: n[3],
+        this.nodes.set(n[0], { id: n[0], x: n[1], y: n[2], t: n[3],
           asc, name: n[5], sd: n[6] ? n[6].split("\n") : [],
           icon: n[7], links: n[8] });
       }
@@ -209,7 +250,11 @@ window.POE2_TREE = (() => {
       const seen = new Set();
       for (const n of this.nodes.values()) for (const lid of n.links) {
         const m = this.nodes.get(lid);
-        if (!m) continue;
+        /* PoB draws no connector across an ascendancy boundary
+           (PassiveTree.lua: ascendancyName differs) — in
+           particular no long class-start <-> ascendancy-start
+           line, even though both roots render allocated. */
+        if (!m || n.asc !== m.asc) continue;
         const k = n.id < lid ? n.id + "_" + lid : lid + "_" + n.id;
         if (seen.has(k)) continue;
         seen.add(k);
@@ -222,7 +267,10 @@ window.POE2_TREE = (() => {
       this.bind();
       requestAnimationFrame(() => this.fitAlloc());
     }
-    isAlloc(id) { return this.alloc.has(id) || this.ascAlloc.has(id); }
+    isAlloc(id) {
+      return this.alloc.has(id) || this.ascAlloc.has(id)
+        || this.roots.has(id);
+    }
     css(v) {
       return getComputedStyle(document.documentElement)
         .getPropertyValue(v).trim();
@@ -298,7 +346,8 @@ window.POE2_TREE = (() => {
       this.draw();
     }
     fitAlloc() {
-      this.fit(new Set([...this.alloc, ...this.ascAlloc]), 2600);
+      this.fit(new Set([...this.alloc, ...this.ascAlloc,
+        ...this.roots]), 2600);
     }
     fitAll() { this.fit(null, 1200); }
     zoom(f, e) {
@@ -465,5 +514,5 @@ window.POE2_TREE = (() => {
     }
   }
 
-  return { cardHTML, listHTML, wire };
+  return { cardHTML, listHTML, wire, rootIds };
 })();

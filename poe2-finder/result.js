@@ -1,16 +1,10 @@
 "use strict";
-/* UAT2 result sheet rendering (Wave 1 + Wave 3 rendering half).
-   Pure HTML builders for the calculated-build sheet: hero chips,
-   compact stats, skill groups with socketed supports, item cards
-   (incl. the display-field row contract), How to play / damage bars,
-   Details & assumptions (all honesty text relocated here, not
-   deleted), and the alternatives strip + full ranked table.
-   Loaded before session.js/app.js; functions run after app.js state
-   exists. Defensive by contract: display fields (displayName,
-   targetLabel, quality, sockets, implicitMods, itemLevel,
-   requirements, effectsInactive, howToPlay, damageTypes) may be
-   absent on old rows and are then shown as not-in-data, never
-   invented. Exported for node tests. */
+/* UAT2 result sheet rendering. Pure HTML builders: hero chips,
+   compact stats, skill groups, item cards (display-field row
+   contract incl. modNote/tradeUrl), How to play / damage bars,
+   Details & assumptions, alternatives strip + full table.
+   Defensive by contract: display fields may be absent on old rows
+   and are then shown as not-in-data, never invented. */
 (function () {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
     c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -302,6 +296,8 @@
         facts.map(f => `<div>${f}</div>`).join("")}</div>` : ""}
       ${implicits ? `<hr>${implicits}` : ""}
       <hr>${mods}${sockets}
+      ${item.modNote ? `<div class="mod-note">${esc(item.modNote)}</div>` : ""}
+      ${item.tradeUrl ? `<div class="trade-link"><a href="${esc(item.tradeUrl)}" target="_blank" rel="noopener">${esc(item.tradeLabel || "Find similar on trade")}</a></div>` : ""}
       ${item.effectsInactive ? `<div class="effects-inactive">Effects inactive in this calculation — this item's effects are not counted in the numbers above.</div>` : ""}
       ${priceLineHTML(opts.price)}
       ${footer ? `<hr><div class="ic-footer">${esc(footer)}</div>` : ""}
