@@ -28,7 +28,7 @@ async function startTradePricing(row) {
       const r = await fetch(cfg.endpoint.replace(/\/$/, "")
         + "/public/trade-prices", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: window.POE2JsonHeaders(),
         body: JSON.stringify({ league: state.league, items: [{
           slot: item.slot, name: item.name, base: item.base,
           rarity: item.rarity, mods: item.mods || [] }] }) });

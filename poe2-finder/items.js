@@ -179,7 +179,7 @@ async function validatePins() {
   renderDoll();
   try {
     const r = await fetch(cfg.endpoint.replace(/\/$/,"") + "/public/validate-items", {
-      method:"POST", headers:{"Content-Type":"application/json"},
+      method:"POST", headers:window.POE2JsonHeaders(),
       body: JSON.stringify({ class:state.sel.class||"Sorceress",
         ascendancy:state.sel.ascendancy, mainSkill:state.sel.main||"Fireball",
         secondSkill:state.mode.second==="pin"?state.sel.second:null,

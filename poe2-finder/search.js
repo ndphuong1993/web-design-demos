@@ -142,7 +142,7 @@ async function runSearch() {
     const sup = state.supports.filter(s => s.mode === "pin" && s.value)
       .map(s => s.value);
     const r = await fetch(base + "/public/search-items/async", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: window.POE2JsonHeaders(),
         body: JSON.stringify({
           class: state.sel.class, ascendancy: state.sel.ascendancy,
           mainSkill: state.sel.main,
@@ -220,7 +220,7 @@ async function priceSearchRows() {
   try {
     const r = await fetch(cfg.endpoint.replace(/\/$/, "")
       + "/public/trade-prices", {
-      method: "POST", headers: { "Content-Type": "application/json" },
+      method: "POST", headers: window.POE2JsonHeaders(),
       body: JSON.stringify({ league: state.league, items }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return;
@@ -251,7 +251,7 @@ async function cancelSearch() {
   try {
     await fetch(cfg.endpoint.replace(/\/$/, "")
       + "/public/search-items/jobs/" + ss.jobId + "/cancel",
-      { method: "POST", headers: { "Content-Type": "application/json" },
+      { method: "POST", headers: window.POE2JsonHeaders(),
         body: "{}" });
   } catch (e) { /* poll loop surfaces the real state/error */ }
 }

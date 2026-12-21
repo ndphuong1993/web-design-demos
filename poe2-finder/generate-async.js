@@ -9,6 +9,9 @@
    back once to the sync POST, labelled in progress copy. */
 (function () {
   const POLL_MS = 3000;
+  const jsonHeaders = () => (typeof window !== "undefined" &&
+    window.POE2JsonHeaders) ? window.POE2JsonHeaders()
+    : { "Content-Type": "application/json" };
   const MAX_POLLS = 200; /* ~10 min ceiling, then honest timeout */
 
   function progressText(snap, startedAt, now) {
@@ -70,7 +73,7 @@
     const startedAt = Date.now();
     const r = await fetchFn(base + "/public/generate/async", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: jsonHeaders(),
       body: JSON.stringify(payload),
     });
     const d = await jsonOrEmpty(r);
@@ -81,7 +84,7 @@
         "one direct request (can take 1–2 minutes)…", null);
       const sr = await fetchFn(base + "/public/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: jsonHeaders(),
         body: JSON.stringify(payload),
       });
       const sd = await jsonOrEmpty(sr);
