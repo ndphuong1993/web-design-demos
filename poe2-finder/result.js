@@ -1,10 +1,7 @@
 "use strict";
-/* UAT2 result sheet rendering. Pure HTML builders: hero chips,
-   compact stats, skill groups, item cards (display-field row
-   contract incl. modNote/tradeUrl), How to play / damage bars,
-   Details & assumptions, alternatives strip + full table.
-   Defensive by contract: display fields may be absent on old rows
-   and are then shown as not-in-data, never invented. */
+/* UAT2 result sheet rendering: hero, stats, skill groups, item
+   cards, How to play, Details, alternatives. Display fields may
+   be absent on old rows: shown as not-in-data, never invented. */
 (function () {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
     c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -129,9 +126,8 @@
         <div><div class="sc-name">${esc(name)}</div>
         <div class="gmeta">${meta || "level/quality not reported"}</div>
         </div></div>
-      <p>${info && info.description ? esc(info.description)
-        : "Effect description not in pinned PoB data — unknown, "
-          + "not invented."}</p>
+      <p class="support-desc">${info && info.description ? esc(info.description) : "Effect description not in pinned PoB data — unknown, not invented."}</p>
+      ${arr(info && info.statLines).map(l => `<p class="support-stat">${esc(l)}</p>`).join("")}
       ${info && info.source
         ? `<p class="note">Source: ${esc(info.source)}</p>` : ""}
     </div>`;
@@ -188,8 +184,7 @@
         group. Granted skills from gear/ascendancy ride along in
         their groups.</p>`;
   }
-  /* Wire support buttons: hover (desktop) / tap toggles the info
-     card under its group. */
+  /* Support buttons: hover/tap toggles info card under group. */
   function wireSupports(root, iconFn, supportInfo) {
     if (!root) return;
     root.querySelectorAll("[data-support]").forEach(b => {
@@ -211,10 +206,8 @@
       b.onclick = show;
     });
   }
-  /* Item card in poe.ninja tooltip LAYOUT (layout only, our
-     colours/tokens): centred name header -> base/type -> Item
-     Level -> implicit -> mods grouped with prefix/suffix markers
-     -> corrupted/source footer -> item icon at the bottom.
+  /* Item card, poe.ninja tooltip LAYOUT only (our colours):
+     name -> base -> facts -> implicits -> mods -> footer/icon.
      opts: {baseLine, hideAbsentTag, iconSrc, price} */
   function priceLineHTML(price) {
     if (!price) return "";
@@ -247,14 +240,23 @@
     if (item.requirements) facts.push(esc(item.requirements));
     const implicits = arr(item.implicitMods).map(m =>
       `<div class="mod implicit">${esc(m)}</div>`).join("");
-    const groups = arr(item.modGroups).length
-      ? item.modGroups
+    const groups = arr(item.modDetails).length ? item.modDetails
+      : arr(item.modGroups).length ? item.modGroups
       : arr(item.mods).map(line => ({ line, kind: null }));
-    const modRow = g => `<div class="mod">${g.kind
+    /* Variant A: mod left P/S marker, tier badge+range right. */
+    const tierBadge = g => g.tier
+      ? `<span class="tier-badge t${g.tier <= 2 ? "hi" : g.tier <= 4 ? "mid" : "lo"}" title="Tier ${esc(g.tier)} of ${esc(g.tiersTotal)} · mod level ${esc(g.level)}${g.rollPct != null ? ` · roll ${esc(g.rollPct)}% of range` : ""}">T${esc(g.tier)}</span>${g.range ? `<span class="tier-range">${esc(g.range)}</span>` : ""}`
+      : g.fixed ? `<span class="tier-badge fixed" title="Fixed mod — does not roll in tiers">fixed</span>`
+      : arr(item.modDetails).length ? `<span class="tier-badge unknown" title="Tier unknown — not in pinned PoB mod pool for this base, not invented">unknown</span>` : "";
+    const modRow = g => `<div class="mod tier-row"><span class="tier-mod">${g.kind
       ? `<span class="affix-marker ${g.kind.toLowerCase()}"
           title="${esc(g.kind)}${g.affix
             ? " — " + esc(g.affix) : ""}">${g.kind[0]}</span> `
-      : ""}${esc(g.line)}</div>`;
+      : ""}${esc(g.line)}</span><span class="tier-side">${
+      tierBadge(g)}</span></div>`;
+    const tierNote = groups.some(g => g.tier)
+      ? `<div class="tier-note">Tier = rank by mod level within its group on this base (pinned PoB data, item level 82 assumed; T1 highest). Range = that tier's roll range.</div>`
+      : "";
     const prefixes = groups.filter(g => g.kind === "Prefix");
     const suffixes = groups.filter(g => g.kind === "Suffix");
     const unmarked = groups.filter(g => !g.kind);
@@ -295,7 +297,7 @@
       ${facts.length ? `<hr><div class="ic-facts">${
         facts.map(f => `<div>${f}</div>`).join("")}</div>` : ""}
       ${implicits ? `<hr>${implicits}` : ""}
-      <hr>${mods}${sockets}
+      <hr>${mods}${tierNote}${sockets}
       ${item.modNote ? `<div class="mod-note">${esc(item.modNote)}</div>` : ""}
       ${item.tradeUrl ? `<div class="trade-link"><a href="${esc(item.tradeUrl)}" target="_blank" rel="noopener">${esc(item.tradeLabel || "Find similar on trade")}</a></div>` : ""}
       ${item.effectsInactive ? `<div class="effects-inactive">Effects inactive in this calculation — this item's effects are not counted in the numbers above.</div>` : ""}
