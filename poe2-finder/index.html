@@ -54,33 +54,15 @@ No numbers are shown without it.</div></noscript>
         <option>Hardcore</option>
       </select>
     </label>
-    <label>Enemy model
-      <select id="enemy">
-        <option value="mapping">Mapping · level 82</option>
-        <option value="boss">Map boss · 82</option>
-        <option value="pinnacle">Pinnacle boss · 82</option>
-      </select>
-    </label>
     <label>Level
       <input id="level" type="number" min="1" max="100" value="90">
     </label>
-    <label class="gate"><input id="resistGate" type="checkbox"> Resist gate (75/75/75 only)</label>
-    <label>Preset
-      <select id="preset">
-        <option value="dps">DPS — highest damage</option>
-        <option value="balanced">Balanced — T15-ready, DPS ≥90% of passing top</option>
-        <option value="tanky">Tanky — toward 50,000 EHP</option>
-      </select>
-    </label>
-    <label>Gear tier
-      <select id="gearTier">
-        <option value="floor">Floor — budget archetype</option>
-        <option value="t15-ready">T15-ready — realistic defence target</option>
-      </select>
-    </label>
-    <span class="note">Balanced benchmark: resists 75/75/75, chaos ≥40, pool ≥3,500, EHP ≥30,000 (30–50k quite okay plain + juiced T15) or a labelled mechanic exception. Selection ≠ execution.</span>
     <span class="health" role="status"><span class="dot ok"></span>Live calc connected — Raspberry Pi (1 worker, serialised)</span>
   </div>
+  <fieldset class="preset-field"><legend>Preset</legend>
+    <div class="preset-cards" id="presetCards" role="group" aria-label="Build preset"></div>
+    <p class="note preset-summary" id="presetSummary"></p>
+  </fieldset>
   <div class="alert" role="status">
     <strong>Live Generate runs on a Raspberry Pi 4 (1 worker).</strong>
     <span>Cold Generate can take 1–2 minutes and requests queue one at a time; warm repeats are faster.
@@ -226,6 +208,7 @@ No numbers are shown without it.</div></noscript>
 <script src="tree.js"></script>
 <script src="trade.js"></script>
 <script src="generate-async.js"></script>
+<script src="preset.js"></script>
 <script src="session.js"></script>
 <script src="app.js"></script>
 </body>

@@ -34,8 +34,7 @@
   function defaults() {
     return {
       version: VERSION, theme: "dark", league: LEAGUES[0],
-      enemy: "mapping", level: 90, resistGate: false,
-      preset: "dps", gearTier: "floor",
+      level: 90, presetId: "balanced", presetNotice: null,
       sel: { class: "Sorceress", ascendancy: "Stormweaver",
              main: "Fireball", second: "Spark", tier: "Floor",
              resist: "vary" },
@@ -62,12 +61,14 @@
     const supports = (data && data.supports) || [];
     s.theme = oneOf(raw.theme, ["dark", "light"], d.theme);
     s.league = oneOf(raw.league, LEAGUES, d.league);
-    s.enemy = oneOf(raw.enemy, ENEMIES, d.enemy);
     s.level = Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= 100
       ? raw.level : d.level;
-    s.resistGate = raw.resistGate === true;
-    s.preset = oneOf(raw.preset, ["dps", "balanced", "tanky"], d.preset);
-    s.gearTier = oneOf(raw.gearTier, ["floor", "t15-ready"], d.gearTier);
+    const mig = (typeof window !== "undefined" && window.POE2_PRESET)
+      ? window.POE2_PRESET.migrate(raw)
+      : (typeof module !== "undefined"
+          ? require("./preset.js").migrate(raw)
+          : { id: d.presetId, notice: null });
+    s.presetId = mig.id; s.presetNotice = mig.notice;
     const sel = isObj(raw.sel) ? raw.sel : {};
     const classNames = classes.map(c => c.name);
     s.sel.class = sel.class === null ? null
@@ -156,8 +157,7 @@
   }
   function minimalSession(s) {
     return { version: VERSION, theme: s.theme, league: s.league,
-      enemy: s.enemy, level: s.level, resistGate: s.resistGate,
-      preset: s.preset, gearTier: s.gearTier,
+      level: s.level, presetId: s.presetId, presetNotice: s.presetNotice,
       sel: s.sel, mode: s.mode, sockets: s.sockets,
       supports: s.supports, slot: s.slot, sort: s.sort,
       pinnedItems: s.pinnedItems, pinnedMeta: s.pinnedMeta,
@@ -220,9 +220,8 @@
     return validateSession({
       version: VERSION,
       theme: document.documentElement.dataset.theme,
-      league: state.league, enemy: state.enemy, level: state.level,
-      resistGate: state.resistGate, preset: state.preset,
-      gearTier: state.gearTier, sel: state.sel, mode: state.mode,
+      league: state.league, level: state.level,
+      presetId: state.presetId, presetNotice: state.presetNotice || null, sel: state.sel, mode: state.mode,
       sockets: state.sockets, supports: state.supports,
       slot: state.slot, sort: state.sort,
       pinnedItems: state.pinnedItems, pinnedMeta: state.pinnedMeta,
@@ -245,9 +244,9 @@
   function persistSession() { if (persistEnabled) forcePersist(); }
 
   function applySession(s) {
-    state.league = s.league; state.enemy = s.enemy;
-    state.level = s.level; state.resistGate = s.resistGate;
-    state.preset = s.preset; state.gearTier = s.gearTier;
+    state.league = s.league; state.level = s.level;
+    if (window.POE2_PRESET) window.POE2_PRESET.apply(state, s.presetId);
+    state.presetNotice = s.presetNotice;
     state.sel = s.sel; state.mode = s.mode; state.sockets = s.sockets;
     state.supports = s.supports; state.slot = s.slot; state.sort = s.sort;
     state.pinnedItems = s.pinnedItems; state.pinnedMeta = s.pinnedMeta;
@@ -262,11 +261,7 @@
       const el = document.querySelector(id);
       if (el) el.value = v;
     };
-    set("#league", s.league); set("#enemy", s.enemy);
-    set("#preset", s.preset); set("#gearTier", s.gearTier);
-    set("#level", s.level);
-    const gate = document.querySelector("#resistGate");
-    if (gate) gate.checked = s.resistGate;
+    set("#league", s.league); set("#level", s.level);
   }
 
   function restoreSession() {
@@ -316,7 +311,9 @@
       : "";
     const host = showBanner(
       `<strong>Restored your last session.</strong>
-       <span>Pins, choices, and theme are as you left them.${esc(when)}</span>
+       <span>Pins, choices, and theme are as you left them.${esc(when)}${
+         current && current.presetNotice
+           ? " " + esc(current.presetNotice) : ""}</span>
        <span class="bannerbtns">
          <button type="button" id="dismissBanner">Dismiss</button>
        </span>`);

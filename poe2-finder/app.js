@@ -43,8 +43,8 @@ function tierRoll() {
   return (tiers.find(x=>x[0]===t)||tiers[0])[1];
 }
 const state = {
-  league: LEAGUES[0], enemy: "mapping", level: 90, resistGate: false,
-  preset: "dps", gearTier: "floor",
+  league: LEAGUES[0], level: 90, presetId: "balanced",
+  enemy: "mapping", preset: "balanced", gearTier: "floor", resistGate: false,
   sel: { class:"Sorceress", ascendancy:"Stormweaver", main:"Fireball", second:"Spark",
          tier:"Floor", resist:"vary" },
   mode: { class:"pin", ascendancy:"pin", main:"pin", second:"pin", tier:"pin", resist:"open" },
@@ -264,7 +264,7 @@ function renderGenBar() {
     + chip(state.pinnedItems["Weapon 1"] ? "Weapon pinned"
         : "Weapon tier "+(state.mode.tier==="pin"?state.sel.tier:"Floor"),
         !!state.pinnedItems["Weapon 1"] || state.mode.tier==="pin")
-    + chip("Preset: "+state.preset+" · gear "+state.gearTier, true)
+    + chip("Preset: "+window.POE2_PRESET.byId(state.presetId).name, true)
     + chip(pinnedPayload().length
         ? "Items: "+pinnedPayload().map(p=>p.slot).join(", ") : "Items",
         pinnedPayload().length>0);
@@ -502,8 +502,7 @@ async function generate() {
   const payload = { class:state.sel.class, ascendancy:state.sel.ascendancy,
     mainSkill:state.sel.main, secondSkill:state.mode.second==="pin"?state.sel.second:null,
     supports: sup.length?sup:undefined, league:state.league, tier:state.sel.tier,
-    useCase:state.enemy, level:state.level, resistGate:state.resistGate,
-    preset:state.preset, gearTier:state.gearTier,
+    level:state.level, ...window.POE2_PRESET.payload(state.presetId),
     resistGear: state.mode.resist==="pin" ? state.sel.resist==="on" : null,
     pinnedItems: pinnedPayload().length ? pinnedPayload() : undefined };
   beginGenerate(payload);
@@ -523,7 +522,7 @@ async function generate() {
   }
 }
 function loadExample() {
-  Object.assign(state, { league:LEAGUES[0], enemy:"mapping", level:90, resistGate:false, sockets:5, preset:"dps", gearTier:"floor" });
+  Object.assign(state, { league:LEAGUES[0], level:90, sockets:5 }); window.POE2_PRESET.apply(state,"balanced");
   state.sel = { class:"Sorceress", ascendancy:"Stormweaver", main:"Fireball", second:"Spark",
                 tier:"Floor", resist:"vary" };
   state.mode = { class:"pin", ascendancy:"pin", main:"pin", second:"pin", tier:"pin", resist:"open" };
@@ -533,7 +532,7 @@ function loadExample() {
   syncControls(); renderAll();
 }
 function clearAll() {
-  Object.assign(state, { enemy:"mapping", level:90, resistGate:false, sockets:5, preset:"dps", gearTier:"floor" });
+  Object.assign(state, { level:90, sockets:5 }); window.POE2_PRESET.apply(state,"balanced");
   state.sel = { class:null, ascendancy:null, main:null, second:null, tier:"Floor", resist:"vary" };
   state.mode = { class:"open", ascendancy:"open", main:"open", second:"open", tier:"pin", resist:"open" };
   state.supports = [null,null,null,null,null].map(() => ({value:null, mode:"open"}));
@@ -543,11 +542,19 @@ function clearAll() {
 }
 function syncControls() {
   $("#league").value = state.league;
-  $("#enemy").value = state.enemy;
   $("#level").value = state.level;
-  $("#resistGate").checked = state.resistGate;
-  $("#preset").value = state.preset || "dps";
-  $("#gearTier").value = state.gearTier || "floor";
+  renderPresetCards();
+}
+function renderPresetCards() {
+  const host = $("#presetCards"); if (!host) return;
+  host.innerHTML = window.POE2_PRESET.cardsHTML(state.presetId);
+  host.querySelectorAll("[data-preset-id]").forEach(b => {
+    b.onclick = () => { window.POE2_PRESET.apply(state, b.dataset.presetId);
+      renderPresetCards(); renderGenBar(); renderStats(); persistSession(); };
+  });
+  $("#presetSummary").textContent = window.POE2_PRESET.summary(
+    state.presetId, { level: state.level, league: state.league })
+    + " · Selection ≠ execution.";
 }
 function renderAll() {
   if (!state.topItems && state.selectedRow) {
@@ -560,18 +567,14 @@ function renderAll() {
     if (out && /Results ready|Restored from your last/.test(out.innerHTML))
       out.innerHTML = "";
   }
-  renderHero(); renderPlaceholders(); renderGenBar();
+  renderHero(); renderPresetCards(); renderPlaceholders(); renderGenBar();
   renderDoll(); renderStats(); renderSkills(); renderTree();
   renderResultSheet();
   if (window.POE2_RESULT) window.POE2_RESULT.wireTips(document);
   persistSession();
 }
-$("#league").onchange = e => { state.league = e.target.value; renderHero(); renderGenBar(); persistSession(); };
-$("#enemy").onchange = e => { state.enemy = e.target.value; renderStats(); persistSession(); };
-$("#level").onchange = e => { state.level = Math.min(100, Math.max(1, +e.target.value||90)); renderHero(); renderStats(); persistSession(); };
-$("#resistGate").onchange = e => { state.resistGate = e.target.checked; persistSession(); };
-$("#preset").onchange = e => { state.preset = e.target.value; renderGenBar(); persistSession(); };
-$("#gearTier").onchange = e => { state.gearTier = e.target.value; renderGenBar(); persistSession(); };
+$("#league").onchange = e => { state.league = e.target.value; renderHero(); renderPresetCards(); renderGenBar(); persistSession(); };
+$("#level").onchange = e => { state.level = Math.min(100, Math.max(1, +e.target.value||90)); renderHero(); renderPresetCards(); renderStats(); persistSession(); };
 $("#generate").onclick = generate;
 $("#loadExample").onclick = loadExample;
 $("#clearAll").onclick = clearAll;
