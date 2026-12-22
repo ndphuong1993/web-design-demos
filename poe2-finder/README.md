@@ -48,7 +48,18 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
   socketed (icon+name+level/quality) with hover/tap info cards
   (pinned PoB descriptions, 629/658). Trade prices fill in async
   after Generate (`trade.js`), per item, totals per currency,
-  unpriced named. Item cards render display fields when the calc sends them
+  unpriced named. Closest real items (`closest.js`): "Find closest
+  real items" in the result starts `POST /public/closest-listings/async`
+  `{league, items, budget?}` and polls the job, filling a per-slot
+  target-vs-listing card progressively (score/label, deltas with
+  missing mods, original-currency price + calc divine-equiv, listed
+  age, sample size, fetched-at, may-have-sold, trade link). Budget
+  caps are divine-denominated total + per-slot inputs, default
+  uncapped (blank = uncapped), persisted in the session, sent with
+  the search, and annotated within / over / unverified / uncapped;
+  unpriced slots are unverified, never counted as 0, and no FX rate
+  is invented client-side. Editing caps re-annotates only.
+  Item cards render display fields when the calc sends them
   (display name, target label, quality, sockets/runes, implicits,
   item level, requirements, effects-inactive); absent fields are
   tagged "not in calc data yet", never invented.

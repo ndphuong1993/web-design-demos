@@ -56,6 +56,7 @@ const state = {
   sheetOpen: { how: false, details: false, alt: false },
   pinnedItems: {}, pinnedMeta: {}, pinSlot: "Weapon 1", pinMsg: "", pinMsgKind: "",
   tradePrices: null, tradeRowKey: null,
+  budgetCaps: { totalDivine: null, perSlot: {} }, closest: null, closestCapsOpen: false,
   catalogOpen: false, catalogQuery: "", catalogSlot: "all",
 };
 const ALL_SLOTS = ["Weapon 1","Weapon 2","Helmet","Body Armour","Gloves",

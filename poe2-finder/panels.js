@@ -197,9 +197,12 @@ function renderResultSheet() {
     { main: state.sel.main, className: state.sel.class,
       ascendancy: state.sel.ascendancy, level: state.level,
       enemy: state.enemy });
-  exp.innerHTML = R.tradePricesHTML(state.tradePrices)
+  exp.innerHTML = (window.POE2_CLOSEST && window.renderClosestPanel
+      ? window.renderClosestPanel() : "")
+    + R.tradePricesHTML(state.tradePrices)
     + R.howToPlayHTML(row) + R.detailsHTML(resp, row)
     + R.alternativesHTML(resp, state.selectedIndex);
+  if (window.wireClosestPanel) window.wireClosestPanel(exp);
   const open = { howToPlay: "how", detailsAssumptions: "details" };
   for (const [id, key] of Object.entries(open)) {
     const det = document.getElementById(id);

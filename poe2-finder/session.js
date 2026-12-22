@@ -46,6 +46,7 @@
       pinSlot: "Weapon 1", catalogOpen: false, catalogQuery: "",
       catalogSlot: "all", lastResult: null, pending: null,
       selectedIndex: 0,
+      budgetCaps: { totalDivine: null, perSlot: {} },
     };
   }
 
@@ -130,6 +131,7 @@
       ? raw.selectedIndex : 0;
     s.lastResult = validateLastResult(raw.lastResult);
     s.pending = validatePending(raw.pending);
+    s.budgetCaps = validateBudgetCaps(raw.budgetCaps);
     return s;
   }
   function validateLastResult(r) {
@@ -155,6 +157,23 @@
         && /^[A-Za-z0-9_-]{16,64}$/.test(p.jobId)) out.jobId = p.jobId;
     return out;
   }
+  /* Budget caps (divine, default uncapped): positive finite numbers
+     only, known slots only; anything else degrades to uncapped. */
+  const BUDGET_SLOTS = SLOTS.concat(["Jewel 2", "Jewel 3", "Jewel 4",
+    "Jewel 5", "Jewel 6", "Weapon 1 Swap", "Weapon 2 Swap"]);
+  function validateBudgetCaps(c) {
+    const out = { totalDivine: null, perSlot: {} };
+    if (!isObj(c)) return out;
+    if (Number.isFinite(c.totalDivine) && c.totalDivine > 0
+        && c.totalDivine <= 1000000) out.totalDivine = c.totalDivine;
+    if (isObj(c.perSlot))
+      for (const slot of BUDGET_SLOTS) {
+        const v = c.perSlot[slot];
+        if (Number.isFinite(v) && v > 0 && v <= 1000000)
+          out.perSlot[slot] = v;
+      }
+    return out;
+  }
   function minimalSession(s) {
     return { version: VERSION, theme: s.theme, league: s.league,
       level: s.level, presetId: s.presetId, presetNotice: s.presetNotice,
@@ -162,7 +181,8 @@
       supports: s.supports, slot: s.slot, sort: s.sort,
       pinnedItems: s.pinnedItems, pinnedMeta: s.pinnedMeta,
       pinSlot: s.pinSlot, pending: s.pending, lastResult: null,
-      selectedIndex: s.selectedIndex || 0 };
+      selectedIndex: s.selectedIndex || 0,
+      budgetCaps: s.budgetCaps || { totalDivine: null, perSlot: {} } };
   }
   function loadSession(storage, data) {
     try {
@@ -230,6 +250,7 @@
       lastResult: current ? current.lastResult : null,
       pending: current ? current.pending : null,
       selectedIndex: state.selectedIndex || 0,
+      budgetCaps: state.budgetCaps || null,
     }, dataLists());
   }
   function forcePersist() {
@@ -253,6 +274,7 @@
     state.pinSlot = s.pinSlot; state.catalogOpen = s.catalogOpen;
     state.selectedIndex = s.selectedIndex || 0;
     state.catalogQuery = s.catalogQuery; state.catalogSlot = s.catalogSlot;
+    state.budgetCaps = s.budgetCaps;
     document.documentElement.dataset.theme = s.theme;
     const toggle = document.querySelector("#themeToggle");
     if (toggle)
