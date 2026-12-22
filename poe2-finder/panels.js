@@ -1,5 +1,17 @@
 "use strict";
 /* Stats + passive-tree panels (split from app.js for LOC ceiling). */
+function renderWeaponSets() {
+  const host = $("#weaponSets"); if (!host) return;
+  host.innerHTML = window.POE2_WEAPONSETS
+    ? window.POE2_WEAPONSETS.pairCardsHTML(state.selectedRow,
+        state.weaponSetView) : "";
+  host.querySelectorAll("[data-ws-view]").forEach(b => b.onclick = () => {
+    state.weaponSetView = b.dataset.wsView;
+    state.treeSetView = b.dataset.wsView === "both" ? "combined"
+      : b.dataset.wsView;
+    renderWeaponSets(); renderSkills(); renderTree(); persistSession();
+  });
+}
 function renderStats() {
   if (state.selectedRow && window.POE2_RESULT) {
     $("#stats").innerHTML = window.POE2_RESULT.statsHTML(
@@ -48,9 +60,14 @@ function renderTree() {
   const row = state.selectedRow;
   const host = $("#treePanel");
   if (window.POE2_TREE) {
-    host.innerHTML = window.POE2_TREE.cardHTML(row,
-      { esc, icon, ascendancy: asc });
-    window.POE2_TREE.wire(host, row, { esc, icon, ascendancy: asc });
+    const ctx = { esc, icon, ascendancy: asc,
+      treeSetView: state.treeSetView,
+      onTreeSetView: v => { state.treeSetView = v;
+        state.weaponSetView = v === "combined" ? "both" : v;
+        renderWeaponSets(); renderSkills(); renderTree();
+        persistSession(); } };
+    host.innerHTML = window.POE2_TREE.cardHTML(row, ctx);
+    window.POE2_TREE.wire(host, row, ctx);
     return;
   }
   host.innerHTML = `<p class="note">Passive tree viewer unavailable
@@ -123,7 +140,7 @@ function renderSkills() {
   const row = state.selectedRow;
   const groups = row && window.POE2_RESULT
     ? window.POE2_RESULT.skillGroupsHTML(row, icon,
-        window.POE2_SUPPORT_INFO) : "";
+        window.POE2_SUPPORT_INFO, state.weaponSetView) : "";
   const pin = pinSkillsHTML();
   $("#skillGroups").innerHTML = groups
     ? groups + `<details class="sheet-details pin-skills"

@@ -7,7 +7,8 @@
    feeds the existing pinnedItems flow; selection != execution. */
 (function () {
   const U = window.POE2_UNIQUES;
-  const SLOTS = ["Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves",
+  const SLOTS = ["Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap",
+    "Helmet", "Body Armour", "Gloves",
     "Boots", "Amulet", "Ring 1", "Ring 2", "Ring 3", "Belt", "Flask 1",
     "Flask 2", "Charm 1", "Charm 2", "Charm 3", "Jewel 1"];
   const RENDER_CAP = 60;
@@ -22,7 +23,8 @@
     let out = U.items.filter(i => {
       if (slotFilter === "jewel") { if (i.category !== "jewel") return false; }
       else if (slotFilter && slotFilter !== "all"
-               && !i.slots.includes(slotFilter)) return false;
+               && !i.slots.includes(slotFilter.replace(/ Swap$/, "")))
+        return false;
       if (!q) return true;
       return i.name.toLowerCase().includes(q)
         || i.base.toLowerCase().includes(q)
@@ -77,8 +79,10 @@
         : "") + `</p>`;
     out += shown.map(item => {
       const idx = U.items.indexOf(item);
-      const pinBtns = item.slots.length
-        ? item.slots.map(s => `<button type="button" class="catalogpin"
+      const pinSlots = item.slots.flatMap(s =>
+        s === "Weapon 1" || s === "Weapon 2" ? [s, s + " Swap"] : [s]);
+      const pinBtns = pinSlots.length
+        ? pinSlots.map(s => `<button type="button" class="catalogpin"
              data-catalog-pin="${idx}" data-catalog-slot="${esc(s)}">
              Pin to ${esc(s)}</button>`).join(" ")
         : `<span class="note">tree jewel — not pinnable yet</span>`;

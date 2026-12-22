@@ -12,9 +12,10 @@
 (function () {
   const KEY = "poe2-finder-session-v1";
   const VERSION = 1;
-  const SLOTS = ["Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves",
-    "Boots", "Amulet", "Ring 1", "Ring 2", "Ring 3", "Belt", "Flask 1",
-    "Flask 2", "Charm 1", "Charm 2", "Charm 3", "Jewel 1"];
+  const SLOTS = ["Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap",
+    "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1",
+    "Ring 2", "Ring 3", "Belt", "Flask 1", "Flask 2", "Charm 1",
+    "Charm 2", "Charm 3", "Jewel 1"];
   const LEAGUES = ["Conquerors of Wraeclast", "HC Conquerors of Wraeclast",
     "Standard", "Hardcore"];
   const ENEMIES = ["mapping", "boss", "pinnacle"];
@@ -44,7 +45,8 @@
       supports: [0, 1, 2, 3, 4].map(() => ({ value: null, mode: "open" })),
       slot: "weapon", sort: "top", pinnedItems: {}, pinnedMeta: {},
       pinSlot: "Weapon 1", catalogOpen: false, catalogQuery: "",
-      catalogSlot: "all", lastResult: null, pending: null,
+      catalogSlot: "all", weaponSetView: "both",
+      treeSetView: "combined", lastResult: null, pending: null,
       selectedIndex: 0,
       budgetCaps: { totalDivine: null, perSlot: {} },
     };
@@ -126,6 +128,10 @@
     s.catalogQuery = strOr(raw.catalogQuery, 200, "");
     s.catalogSlot = oneOf(raw.catalogSlot, ["all", "jewel"].concat(SLOTS),
       "all");
+    s.weaponSetView = oneOf(raw.weaponSetView,
+      ["set1", "set2", "both"], d.weaponSetView);
+    s.treeSetView = oneOf(raw.treeSetView,
+      ["combined", "set1", "set2"], d.treeSetView);
     s.selectedIndex = Number.isInteger(raw.selectedIndex)
       && raw.selectedIndex >= 0 && raw.selectedIndex <= 47
       ? raw.selectedIndex : 0;
@@ -160,7 +166,7 @@
   /* Budget caps (divine, default uncapped): positive finite numbers
      only, known slots only; anything else degrades to uncapped. */
   const BUDGET_SLOTS = SLOTS.concat(["Jewel 2", "Jewel 3", "Jewel 4",
-    "Jewel 5", "Jewel 6", "Weapon 1 Swap", "Weapon 2 Swap"]);
+    "Jewel 5", "Jewel 6"]);
   function validateBudgetCaps(c) {
     const out = { totalDivine: null, perSlot: {} };
     if (!isObj(c)) return out;
@@ -180,7 +186,8 @@
       sel: s.sel, mode: s.mode, sockets: s.sockets,
       supports: s.supports, slot: s.slot, sort: s.sort,
       pinnedItems: s.pinnedItems, pinnedMeta: s.pinnedMeta,
-      pinSlot: s.pinSlot, pending: s.pending, lastResult: null,
+      pinSlot: s.pinSlot, weaponSetView: s.weaponSetView,
+      treeSetView: s.treeSetView, pending: s.pending, lastResult: null,
       selectedIndex: s.selectedIndex || 0,
       budgetCaps: s.budgetCaps || { totalDivine: null, perSlot: {} } };
   }
@@ -247,7 +254,8 @@
       pinnedItems: state.pinnedItems, pinnedMeta: state.pinnedMeta,
       pinSlot: state.pinSlot, catalogOpen: state.catalogOpen,
       catalogQuery: state.catalogQuery, catalogSlot: state.catalogSlot,
-      lastResult: current ? current.lastResult : null,
+      weaponSetView: state.weaponSetView,
+      treeSetView: state.treeSetView, lastResult: current ? current.lastResult : null,
       pending: current ? current.pending : null,
       selectedIndex: state.selectedIndex || 0,
       budgetCaps: state.budgetCaps || null,
@@ -274,6 +282,8 @@
     state.pinSlot = s.pinSlot; state.catalogOpen = s.catalogOpen;
     state.selectedIndex = s.selectedIndex || 0;
     state.catalogQuery = s.catalogQuery; state.catalogSlot = s.catalogSlot;
+    state.weaponSetView = s.weaponSetView;
+    state.treeSetView = s.treeSetView;
     state.budgetCaps = s.budgetCaps;
     document.documentElement.dataset.theme = s.theme;
     const toggle = document.querySelector("#themeToggle");

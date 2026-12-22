@@ -104,6 +104,7 @@ No numbers are shown without it.</div></noscript>
       listings copied from the market. Tap any slot for full
       modifiers. Prices come from the trade site (instant buyout), priced async after Generate. Ring 3, passive-tree
       jewels and the weapon-swap set sit in the strip under the doll.</div>
+      <div id="weaponSets" aria-live="polite"></div>
       <div class="doll" id="doll"></div>
       <div class="itemcard" id="itemcard" aria-live="polite"></div>
       <details class="sheet-details honesty-details">
@@ -119,7 +120,11 @@ No numbers are shown without it.</div></noscript>
       Blood Price, Giant's Blood dual-wield keystone variant) beside the rare archetype
       gear, under a labelled config preset (Frenzy max, Rage 10, Parried/Bleeding);
       Search slot "Synergy set" evaluates each set as a whole.
-      Augment sockets are display-only. After Generate, the doll
+      Augment sockets are calculated: filled runes ride the calc
+      (bonded augments inactive unless unlocked; see item card).
+      Weapon Set 1 is the doll pair; Weapon Set 2 is the swap pair
+      below — pair cards above state both explicitly, empty included.
+      After Generate, the doll
       shows the top candidate's actual items.</p>
       </div></details>
     </div>
@@ -204,6 +209,8 @@ No numbers are shown without it.</div></noscript>
 <script src="search.js"></script>
 <script src="defence.js"></script>
 <script src="version.js"></script>
+<script src="augments.js"></script>
+<script src="weaponsets.js"></script>
 <script src="result.js"></script>
 <script src="tree.js"></script>
 <script src="trade.js"></script>

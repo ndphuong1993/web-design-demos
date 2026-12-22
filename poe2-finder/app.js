@@ -58,10 +58,11 @@ const state = {
   tradePrices: null, tradeRowKey: null,
   budgetCaps: { totalDivine: null, perSlot: {} }, closest: null, closestCapsOpen: false,
   catalogOpen: false, catalogQuery: "", catalogSlot: "all",
+  weaponSetView: "both", treeSetView: "combined",
 };
-const ALL_SLOTS = ["Weapon 1","Weapon 2","Helmet","Body Armour","Gloves",
-  "Boots","Amulet","Ring 1","Ring 2","Ring 3","Belt","Flask 1","Flask 2",
-  "Charm 1","Charm 2","Charm 3","Jewel 1"];
+const ALL_SLOTS = ["Weapon 1","Weapon 2","Weapon 1 Swap","Weapon 2 Swap",
+  "Helmet","Body Armour","Gloves","Boots","Amulet","Ring 1","Ring 2","Ring 3",
+  "Belt","Flask 1","Flask 2","Charm 1","Charm 2","Charm 3","Jewel 1"];
 const RESIST_SLOTS = ["Helmet","Body Armour","Gloves","Boots","Amulet",
   "Ring 1","Ring 2","Belt"];
 const $ = (s,r=document) => r.querySelector(s);
@@ -356,34 +357,42 @@ function slotButton(key, slotName, cls, img, items, secondary) {
     : key === "weapon" && !state.topItems
     ? `<span class="pinstate">${state.mode.tier === "pin"
         ? "Pinned tier" : "Tier assumed"}</span>` : "";
+  /* Augment dots: filled=rune calculated, hollow=empty; none=no
+     sockets on base (jewellery/flask/charm/jewel) or preview. */
+  const sockList=d.item&&Array.isArray(d.item.sockets)?d.item.sockets:null;
+  const sockLimit=d.item&&d.item.socketLimit!=null?d.item.socketLimit:(sockList?sockList.length:0);
+  const sockFilled=sockList?sockList.filter(s=>(typeof s==="string"?s:s&&s.rune)).length:0;
+  const dots=sockLimit?`<span class="sock-dots" aria-hidden="true">${Array.from({length:sockLimit},(_,i)=>`<span class="sock-dot${i<sockFilled?" filled":""}"></span>`).join("")}</span>`:"";
+  const sockLabel=sockLimit?`, augment sockets ${sockFilled} of ${sockLimit} filled`:"";
   return `<button type="button" data-slot="${key}"
     class="slot ${cls} rarity-${rarity}${d.item ? "" : " slot-empty"}"
     aria-pressed="${state.slot===key}"
-    title="${esc(slotName)}${d.item ? " — " + esc(d.name) : " — empty"}"
-    aria-label="${esc(slotName)}${d.item ? ": " + esc(d.name) : ", empty"}">
+    title="${esc(slotName)}${d.item ? " — " + esc(d.name) : " — empty"}${sockLabel}"
+    aria-label="${esc(slotName)}${d.item ? ": " + esc(d.name) : ", empty"}${sockLabel}">
     ${slotIconHTML(key, slotName, d.item, img)}
     ${secondary ? `<span class="nm">${esc(d.item ? d.name : "Empty")}</span>` : ""}
+    ${dots}
     <span class="lb">${esc(slotName)}</span>${pin}
   </button>`;
 }
 function renderDoll() {
+  renderWeaponSets();
   const items = dollItems();
   const jewelKeys = Object.keys(items)
     .filter(s => /^Jewel \d+$/.test(s))
     .sort((a, b) => (+a.slice(6)) - (+b.slice(6)));
   if (!jewelKeys.includes("Jewel 1")) jewelKeys.unshift("Jewel 1");
   const secondary = [["ring3","Ring 3","icon_ring_left"]]
-    .concat(jewelKeys.map(s => ["jewel" + s.slice(6), s, null]))
-    .concat(SECONDARY_FIXED.slice(1));
+    .concat(jewelKeys.map(s => ["jewel" + s.slice(6), s, null]));
+  const swapPair = SECONDARY_FIXED.slice(1); // Weapon Set 2 pair
   $("#doll").innerHTML =
     SLOTS.map(([key,slotName,cls,img]) =>
       slotButton(key, slotName, cls, img, items, false)).join("")
     + `<div class="secondary-strip">
-        <div class="strip-label">Outside the doll — Ring 3 ·
-          passive-tree jewels · weapon-swap</div>
-        <div class="secondary-slots">${secondary.map(([key,slotName,img]) =>
-          slotButton(key, slotName, "secondary", img, items, true)).join("")}
-        </div></div>`;
+        <div class="strip-label">Weapon Set 1 — doll pair (Weapon 1 · Weapon 2) · Outside the doll: Ring 3 · passive-tree jewels</div>
+        <div class="secondary-slots">${secondary.map(([key,slotName,img]) => slotButton(key, slotName, "secondary", img, items, true)).join("")}</div>
+        <div class="strip-label">Weapon Set 2 — swap pair</div>
+        <div class="secondary-slots">${swapPair.map(([key,slotName,img]) => slotButton(key, slotName, "secondary", img, items, true)).join("")}</div></div>`;
   $("#doll").querySelectorAll("[data-slot]").forEach(b => b.onclick = () => {
     state.slot = b.dataset.slot;
     const name = slotNameForKey(state.slot);
@@ -443,8 +452,7 @@ function renderDoll() {
         price: item && state.tradePrices && state.tradePrices.data
           ? (state.tradePrices.data.prices || [])
               .find(pr => pr.slot === item.slot) : null })
-    + (item && !Array.isArray(item.sockets)
-        ? `<div class="mod note">Augment sockets: display-only in v1</div>` : "")
+
     + (state.topItems
         ? `<details class="sheet-details pin-tools"
             ${state.pinToolsOpen ? "open" : ""}>

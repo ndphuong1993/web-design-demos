@@ -66,6 +66,32 @@ window.POE2_TREE = (() => {
     return roots;
   }
 
+  function wsCountsHTML(row, ctx) {
+    const esc = ctx.esc, pts = (row && row.points) || {};
+    const ta = row && row.treeAlloc;
+    if (!row) return "";
+    if (!ta || !Array.isArray(ta.global))
+      return `<p class="note">Weapon-set tree points not stored in
+        this result — re-run Generate. No counts are guessed.</p>`;
+    const used = Array.isArray(pts.weaponSetUsed)
+      ? pts.weaponSetUsed : [ta.set1.length, ta.set2.length, 0];
+    const max = pts.weaponSetMax || 24;
+    const view = ctx.treeSetView || "combined";
+    const btn = (id, label) => `<button type="button"
+      data-tree-set="${id}" aria-pressed="${view === id}">${label}</button>`;
+    return `<div class="tree-ws">
+      <span class="ws-tabs tree-tabs" role="group"
+        aria-label="Passive tree weapon-set view">
+        ${btn("combined", "Combined")}${btn("set1", "Set 1")}${btn("set2", "Set 2")}
+      </span>
+      <span class="note">${esc(pts.regularUsed)} paid · global ${
+        esc(pts.globalUsed ?? ta.global.length)} · Set 1 ${
+        esc(used[0])}/${esc(max)} · Set 2 ${esc(used[1])}/${esc(max)}
+        · shared ${esc(pts.weaponSetShared ?? 0)}${
+        !used[0] && !used[1] ? " · global-only" : ""}${
+        (pts.weaponSetCount || 2) > 2
+          ? " · Set 3 unlocked — not modelled" : ""}</span></div>`;
+  }
   function cardHTML(row, ctx) {
     const esc = ctx.esc, pts = (row && row.points) || {};
     const ks = ((row && row.keystones) || []).map(k => k.name)
@@ -105,13 +131,14 @@ window.POE2_TREE = (() => {
       ? ctx.icon("ascendancies", asc, 24) + " " : ""}Ascendancy</b>
       <p>${asc ? esc(asc) + " — allocated nodes are lit in the tree below."
               : "No ascendancy pinned — only the pinned template's nodes apply."}</p></div>
+    ${wsCountsHTML(row, ctx)}
     ${action}
     <p class="note">Generate ranks DPS / balanced / defence full-tree
     variants (113/113 points at level 90); the tree stays an Open
     axis unless pinned.</p>`;
   }
 
-  function listHTML(row, TD, esc) {
+  function listHTML(row, TD, esc, view) {
     const byId = new Map(TD.nodes.map(n => [n[0], n]));
     const alloc = new Set(row.allocatedNodeIds || []);
     const ascAlloc = new Set(row.allocatedAscendancyNodeIds || []);
@@ -142,7 +169,12 @@ window.POE2_TREE = (() => {
       .map(n => item(n, "Ascendancy notable"));
     const section = (title, items) => items.length
       ? `<h3>${title} (${items.length})</h3>${items.join("")}` : "";
-    return section("Jewel sockets", sockets)
+    const ta = row.treeAlloc || {};
+    const only = (ids, other) => pick(new Set((ids || [])
+      .filter(id => !(other || []).includes(id))), "okns");
+    const diff = section("Only in Set 1", only(ta.set1, ta.set2))
+      + section("Only in Set 2", only(ta.set2, ta.set1));
+    return diff + section("Jewel sockets", sockets)
       + section("Keystones", keystones)
       + section("Notables", notables)
       + section("Ascendancy notables", ascNotables)
@@ -170,6 +202,9 @@ window.POE2_TREE = (() => {
   }
 
   function wire(root, row, ctx) {
+    root.querySelectorAll("[data-tree-set]").forEach(b =>
+      b.onclick = () => ctx.onTreeSetView
+        && ctx.onTreeSetView(b.dataset.treeSet));
     const btn = root.querySelector("[data-tree-open]");
     if (!btn || !hasTree(row)) return;
     const host = root.querySelector(".tree-expand");
@@ -186,14 +221,14 @@ window.POE2_TREE = (() => {
   }
 
   function expand(host, row, ctx) {
-    if (host.dataset.ready === rowKey(row)) {
+    if (host.dataset.ready === rowKey(row) + "|" + (ctx.treeSetView || "combined")) {
       if (host.__viewer) host.__viewer.draw();
       return;
     }
     host.innerHTML = `<p class="note" role="status">Loading passive
       tree data…</p>`;
     loadData().then(TD => {
-      host.dataset.ready = rowKey(row);
+      host.dataset.ready = rowKey(row) + "|" + (ctx.treeSetView || "combined");
       host.innerHTML = `
       <div class="tree-tools">
         <button type="button" data-tree-act="zin" aria-label="Zoom in"
@@ -212,7 +247,7 @@ window.POE2_TREE = (() => {
           <canvas class="tree-canvas" aria-label="Passive skill tree canvas"></canvas>
           <div class="tree-tip" hidden></div>
         </div>
-        <div class="tree-list">${listHTML(row, TD, ctx.esc)}</div>
+        <div class="tree-list">${listHTML(row, TD, ctx.esc, ctx.treeSetView)}</div>
       </div>
       <p class="note">Allocated lit, unallocated dimmed. Drag to pan,
       scroll or pinch to zoom, hover/tap a node for its stats.
@@ -234,6 +269,10 @@ window.POE2_TREE = (() => {
       this.cv = host.querySelector(".tree-canvas");
       this.tip = host.querySelector(".tree-tip");
       this.alloc = new Set(row.allocatedNodeIds || []);
+      const ta = row.treeAlloc || {};
+      this.wsSets = { global: new Set(ta.global || []),
+        set1: new Set(ta.set1 || []), set2: new Set(ta.set2 || []) };
+      this.view = ctx.treeSetView || "combined";
       this.ascAlloc = new Set(row.allocatedAscendancyNodeIds || []);
       this.roots = new Set(rootIds(row, TD));
       const ascName = TD.ascAlias[row.ascendancy] || row.ascendancy;
@@ -270,6 +309,17 @@ window.POE2_TREE = (() => {
     isAlloc(id) {
       return this.alloc.has(id) || this.ascAlloc.has(id)
         || this.roots.has(id);
+    }
+    inView(id) {
+      if (this.view === "combined" || this.ascAlloc.has(id)
+          || this.roots.has(id)) return this.isAlloc(id);
+      return this.wsSets.global.has(id)
+        || this.wsSets[this.view].has(id);
+    }
+    modeColor(id) {
+      if (this.wsSets.set1.has(id)) return this.css("--ws1");
+      if (this.wsSets.set2.has(id)) return this.css("--ws2");
+      return this.css("--accent");
     }
     css(v) {
       return getComputedStyle(document.documentElement)
@@ -394,15 +444,18 @@ window.POE2_TREE = (() => {
         const [ax, ay] = this.toScreen(n, r);
         const [bx, by] = this.toScreen(m, r);
         if (!inView(ax, ay, 60) && !inView(bx, by, 60)) continue;
-        c.strokeStyle = on ? this.css("--accent") : this.css("--border");
-        c.lineWidth = on ? 2.4 : 1;
+        const lit = on && this.inView(n.id) && this.inView(m.id);
+        c.strokeStyle = lit ? this.modeColor(n.id) : this.css("--border");
+        c.globalAlpha = on && !lit ? 0.25 : 1;
+        c.lineWidth = lit ? 2.4 : 1;
         c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+        c.globalAlpha = 1;
       }
       const cell = this.TD.iconCell, cols = this.TD.iconCols;
       for (const n of this.nodes.values()) {
         const [x, y] = this.toScreen(n, r);
         if (!inView(x, y, 40)) continue;
-        const on = this.isAlloc(n.id), rad = this.radius(n);
+        const on = this.inView(n.id), rad = this.radius(n);
         c.beginPath();
         c.arc(x, y, rad + 1.5, 0, 7);
         c.fillStyle = this.css("--slot-bg"); c.fill();
@@ -423,7 +476,7 @@ window.POE2_TREE = (() => {
             c.lineTo(x, y + rad * 1.25); c.lineTo(x - rad * 1.25, y);
             c.closePath();
           } else c.arc(x, y, rad, 0, 7);
-          c.fillStyle = on ? this.css("--accent") : this.css("--dim");
+          c.fillStyle = on ? this.modeColor(n.id) : this.css("--dim");
           c.globalAlpha = on ? 1 : 0.55; c.fill(); c.globalAlpha = 1;
         }
         c.beginPath();
@@ -432,11 +485,11 @@ window.POE2_TREE = (() => {
           c.lineTo(x, y + rad * 1.25); c.lineTo(x - rad * 1.25, y);
           c.closePath();
         } else c.arc(x, y, rad, 0, 7);
-        c.strokeStyle = on ? this.css("--accent") : this.css("--border");
+        c.strokeStyle = on ? this.modeColor(n.id) : this.css("--border");
         c.lineWidth = on ? 2 : 1; c.stroke();
         if (n.t === "s") {
           c.beginPath(); c.arc(x, y, rad * 0.45, 0, 7);
-          c.strokeStyle = on ? this.css("--accent") : this.css("--dim");
+          c.strokeStyle = on ? this.modeColor(n.id) : this.css("--dim");
           c.lineWidth = 2; c.stroke();
         }
         if (this.hl === n.id) {

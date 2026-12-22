@@ -11,6 +11,7 @@
   const DEF = (typeof window !== "undefined" && window.POE2_DEFENCE)
     || (typeof require !== "undefined" ? require("./defence.js") : null);
   const VER = (typeof window !== "undefined" && window.POE2_VERSION) || (typeof require !== "undefined" ? require("./version.js") : null);
+  const WS = (typeof window !== "undefined" && window.POE2_WEAPONSETS) || (typeof require !== "undefined" ? require("./weaponsets.js") : null);
   const presetLineHTML = DEF ? DEF.presetLineHTML : () => "";
   const defenceHTML = DEF ? DEF.defenceHTML : () => "";
   const mainSkillOf = (row, resp, ctx) =>
@@ -132,7 +133,7 @@
         ? `<p class="note">Source: ${esc(info.source)}</p>` : ""}
     </div>`;
   }
-  function skillGroupsHTML(row, iconFn, supportInfo) {
+  function skillGroupsHTML(row, iconFn, supportInfo, view) {
     const groups = arr(row && row.skillGroups);
     if (!groups.length) return "";
     const icon = iconFn || (() => "");
@@ -145,8 +146,6 @@
             ? `Level ${esc(gem.level)}` : "",
           gem.quality !== undefined ? `Quality ${esc(gem.quality)}%` : "",
           g.role ? esc(g.role) : "",
-          g.weaponSetLabel && !["All","Both"].includes(g.weaponSetLabel)
-            ? esc(g.weaponSetLabel) : "",
           g.enabled === false ? "disabled in this candidate" : ""]
           .filter(Boolean).join(" · ");
         const supGems = gems.slice(1);
@@ -165,9 +164,11 @@
             <span class="socket-ring">${icon("supports", s, 30)}</span>
             <span>${esc(s)}${lvl}</span></button>`;
         }).join("");
-        return `<div class="group result-group">
+        const dim = view && view !== "both" && WS
+          && !WS.badgeOf(g).sets.includes(view === "set1" ? 1 : 2);
+        return `<div class="group result-group${dim ? " ws-dim" : ""}">
           <div class="gmain">${icon("skills", g.name, 44)}
-            <div><div class="gname">${esc(g.name)}</div>
+            <div><div class="gname">${esc(g.name)} ${WS ? WS.badgeHTML(g) : ""}</div>
             <div class="gmeta">${meta}</div></div>
             ${g.spiritReserved ? `<span class="stat-chip"
               title="reserves ${esc(g.spiritReserved)} Spirit">${
@@ -238,6 +239,11 @@
     if (item.quality !== null && item.quality !== undefined)
       facts.push(`Quality: +${esc(item.quality)}%`);
     if (item.requirements) facts.push(esc(item.requirements));
+    const AUG = (typeof window !== "undefined"
+      && window.POE2_AUGMENTS) || (typeof require !== "undefined"
+      ? require("./augments.js") : null);
+    const enchants = AUG ? AUG.enchantHTML(item, esc, arr) : "";
+    const runeMods = AUG ? AUG.runeModsHTML(item, esc, arr) : "";
     const implicits = arr(item.implicitMods).map(m =>
       `<div class="mod implicit">${esc(m)}</div>`).join("");
     const groups = arr(item.modDetails).length ? item.modDetails
@@ -265,20 +271,11 @@
           .map(x => `<div class="mod-group">${
             x.map(modRow).join("")}</div>`).join("")
       : `<div class="mod note">No modifiers — base item as calculated.</div>`;
-    let sockets = "";
-    if (Array.isArray(item.sockets)) {
-      sockets = `<div class="sockets-line" aria-label="Augment sockets">`
-        + (item.sockets.length ? item.sockets.map(s => {
-            const rune = typeof s === "string" ? s : s && s.rune;
-            return `<span class="socket-chip${rune ? "" : " empty"}">${
-              rune ? esc(rune) : "Empty socket"}</span>`;
-          }).join("") : `<span class="note">No augment sockets</span>`)
-        + `</div>`;
-    }
+    const sockets = AUG ? AUG.socketChipsHTML(item, esc, arr) : "";
     const absent = [];
     if (item.quality === null || item.quality === undefined)
       absent.push("quality");
-    if (!Array.isArray(item.sockets)) absent.push("sockets / runes");
+    if (!Array.isArray(item.sockets) && item.socketLimit == null) absent.push("sockets / runes");
     if (item.itemLevel === null || item.itemLevel === undefined)
       absent.push("item level");
     const absentTag = absent.length && !opts.hideAbsentTag
@@ -296,8 +293,11 @@
         ? `<div class="ic-base">${esc(item.name)}</div>` : ""}
       ${facts.length ? `<hr><div class="ic-facts">${
         facts.map(f => `<div>${f}</div>`).join("")}</div>` : ""}
+      ${enchants ? `<hr>${enchants}` : ""}
       ${implicits ? `<hr>${implicits}` : ""}
-      <hr>${mods}${tierNote}${sockets}
+      <hr>${mods}${tierNote}${runeMods ? `<hr>${runeMods}` : ""}${sockets}
+      ${item.augmentNote ? `<div class="mod-note augment-note">${esc(item.augmentNote)}</div>` : ""}
+      ${arr(item.augmentWarnings).length ? `<div class="mod-note augment-warning" role="alert">Augment legality warning: ${esc(item.augmentWarnings.join("; "))} — calculated as supplied, not altered.</div>` : ""}
       ${item.modNote ? `<div class="mod-note">${esc(item.modNote)}</div>` : ""}
       ${item.tradeUrl ? `<div class="trade-link"><a href="${esc(item.tradeUrl)}" target="_blank" rel="noopener">${esc(item.tradeLabel || "Find similar on trade")}</a></div>` : ""}
       ${item.effectsInactive ? `<div class="effects-inactive">Effects inactive in this calculation — this item's effects are not counted in the numbers above.</div>` : ""}
@@ -431,10 +431,7 @@
           .map(([k, v]) => k + "=" + v).join(", ") : "";
     const ks = r => arr(r.keystones).length
       ? " · keystones " + r.keystones.map(k => k.name).join(", ") : "";
-    const ws = r => arr(r.weaponSets).length
-      ? " · " + r.weaponSets.map(w => "weapon set " + w.set + ": "
-          + arr(w.weapons).map(x => x.name).join(" + ")
-          + " (" + arr(w.groups).join(", ") + ")").join("; ") : "";
+    const ws = r => WS ? " · " + WS.summaryText(r) : "";
     const seenMechanic = new Set();
     return `<h3>Unique synergy sets (curated candidates)</h3>`
       + syn.map(r => {
@@ -468,9 +465,7 @@
       ? Object.entries(row.config).map(([k, v]) => `${k}=${v}`).join(", ")
       : "none reported";
     const ks = arr(row.keystones).map(k => k && k.name).filter(Boolean);
-    const ws = arr(row.weaponSets).map(w =>
-      `weapon set ${w.set}: ${arr(w.weapons).map(x => x.name).join(" + ")}`
-      + ` (${arr(w.groups).join(", ")})`).join("; ");
+    const ws = WS ? WS.summaryText(row) : "";
     const line = (k, v) => `<div class="kv"><span class="k">${esc(k)}</span>
       <span class="v">${v}</span></div>`;
     let body = VER ? VER.detailsHTML() : "";
@@ -493,6 +488,7 @@
     body += line("config preset", esc(cfgEntries));
     body += line("Keystones", ks.length ? esc(ks.join(", ")) : "— none reported");
     if (ws) body += line("Weapon sets", esc(ws));
+    if (WS) body += WS.modelTableHTML(row);
     body += line("TotalDPS (main skill)", num(row.totalDPS));
     body += line("Energy Shield / recovery", "— not reported");
     body += line("Cost", "trade site instant-buyout, priced async "
