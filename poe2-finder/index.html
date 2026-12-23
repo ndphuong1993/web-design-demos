@@ -22,6 +22,7 @@ if(e.target&&e.target!==window)return;
 window.__poe2EarlyError=e.message||"Unknown error";});})();
 </script>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="portal.css">
 </head>
 <body>
 <div id="bootLoading" role="status">Loading POE2 Best Build Finder…</div>
@@ -170,14 +171,8 @@ No numbers are shown without it.</div></noscript>
 </section>
 
 <section class="panel portal" aria-label="Build portal">
-  <h2 id="portalTitle">Build portal</h2>
-  <div class="body">
-    <div class="portalbox">
-      <p><strong>Not live yet</strong></p>
-      <p class="note">The build portal is designed, not built — nothing is faked here. It will follow the
-      selected league when it lands.</p>
-    </div>
-  </div>
+  <h2 id="portalTitle">Build portal <span class="note">curated guides from all sources — YouTube coming later</span></h2>
+  <div class="body"><div id="portalRoot"></div></div>
 </section>
 
 <footer>
@@ -219,6 +214,8 @@ No numbers are shown without it.</div></noscript>
 <script src="preset.js"></script>
 <script src="pob.js"></script>
 <script src="share.js"></script>
+<script src="portal-data.js"></script>
+<script src="portal.js"></script>
 <script src="session.js"></script>
 <script src="app.js"></script>
 </body>
