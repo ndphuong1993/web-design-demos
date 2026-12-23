@@ -213,7 +213,18 @@ function renderResultSheet() {
   hero.innerHTML = R.heroHTML(row, resp, icon,
     { main: state.sel.main, className: state.sel.class,
       ascendancy: state.sel.ascendancy, level: state.level,
-      enemy: state.enemy });
+      enemy: state.enemy })
+    + (window.POE2_POB ? window.POE2_POB.panelHTML(row) : "");
+  if (window.POE2_POB) window.POE2_POB.wire(hero, {
+    getRow: () => state.selectedRow, getResp: () => state.resultResp,
+    getCtx: () => ({ main: state.sel.main }),
+    endpoint: (window.POE2_CALC || {}).endpoint,
+    fetchFn: window.__poe2StubFetch || undefined,
+    navigate: window.__poe2StubNavigate || undefined });
+  if (window.POE2_SHARE) window.POE2_SHARE.wire(hero, {
+    getState: () => state, getRow: () => state.selectedRow,
+    getResp: () => state.resultResp,
+    generatedAt: () => state.resultRestoredAt || Date.now() });
   exp.innerHTML = (window.POE2_CLOSEST && window.renderClosestPanel
       ? window.renderClosestPanel() : "")
     + R.tradePricesHTML(state.tradePrices)

@@ -590,3 +590,9 @@ html[data-theme="light"] .support-stat{color:#2456a6}
 @media(max-width:760px){.ws-tabs{display:flex}.tree-tabs{display:inline-flex}
 .ws-pair-cards{grid-template-columns:1fr}
 .ws-pair[data-view="set1"] [data-ws-card="2"],.ws-pair[data-view="set2"] [data-ws-card="1"]{display:none}}
+.build-actions{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-top:14px}
+.ba-btns{display:flex;gap:8px;flex-wrap:wrap}.ba-btns button{min-height:48px;font-weight:600}.ba-btns .ba-open{margin-left:0}
+.ba-btns button:disabled{opacity:.45;cursor:not-allowed}.ba-status{margin-top:8px;font-size:13.5px;overflow-wrap:anywhere}
+.ba-status.ba-bad{color:var(--bad)}.ba-status a{color:var(--accent)}
+.ba-fallback{width:100%;margin-top:8px;box-sizing:border-box}
+@media(max-width:560px){.ba-btns button{flex:1 1 44%}.ba-btns .ba-open{flex-basis:100%}}

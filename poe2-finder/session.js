@@ -270,7 +270,11 @@
       lastWrittenRaw = window.localStorage.getItem(KEY);
     } catch (e) { /* private mode */ }
   }
-  function persistSession() { if (persistEnabled) forcePersist(); }
+  function persistSession() {
+    /* Shared-link view must not overwrite the recipient's saved
+       session until adopted (share.js) or they Generate. */
+    if (persistEnabled && !window.__poe2SharedActive) forcePersist();
+  }
 
   function applySession(s) {
     state.league = s.league; state.level = s.level;
@@ -383,6 +387,7 @@
   }
 
   function beginGenerate(payload) {
+    window.__poe2SharedActive = false; /* Generating adopts it */
     generating = true;
     if (!current) current = snapshot() || defaults();
     current.pending = { startedAt: Date.now(), payload };
@@ -423,6 +428,7 @@
     return true;
   }
   function clearSessionResult() {
+    window.__poe2SharedActive = false;
     if (!current) current = snapshot() || defaults();
     current.lastResult = null;
     current.pending = null;
@@ -465,7 +471,7 @@
     showCrash(r && r.message ? r.message : r);
   });
   function persistOnLeave() {
-    if (!persistEnabled) return;
+    if (!persistEnabled || window.__poe2SharedActive) return;
     try {
       if (window.localStorage.getItem(KEY) !== lastWrittenRaw) return;
     } catch (e) { return; }
@@ -493,6 +499,7 @@
     const boot = document.querySelector("#bootLoading");
     if (boot) boot.remove();
     if (window.__poe2EarlyError) showCrash(window.__poe2EarlyError);
+    if (window.__poe2SharedActive) return; /* share.js applies it */
     if (current && current.lastResult)
       renderGenerateResponse(current.lastResult.response,
         current.lastResult.calculatedAt);
