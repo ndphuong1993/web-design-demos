@@ -23,16 +23,31 @@ window.__poe2EarlyError=e.message||"Unknown error";});})();
 </script>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="redesign.css">
 </head>
 <body>
 <div id="bootLoading" role="status">Loading POE2 Best Build Finder…</div>
 <noscript><div id="bootLoading">This finder needs JavaScript to run.
 No numbers are shown without it.</div></noscript>
+<button id="langToggleMobile" type="button">VI · Tiếng Việt</button>
+<div class="shell">
+<aside class="sidebar" aria-label="Main">
+  <div class="brand" data-no-i18n>POE2 Best<br>Build Finder<small>Unofficial fan tool</small></div>
+  <nav class="side-nav">
+    <button type="button" data-view-btn="finder" aria-current="page">◆ Finder</button>
+    <button type="button" data-view-btn="result">◆ Result</button>
+    <button type="button" data-view-btn="portal">◆ Build portal</button>
+  </nav>
+  <div class="side-foot">
+    <button id="langToggle" type="button">VI · Tiếng Việt</button>
+  </div>
+</aside>
+<main class="main">
 <div class="wrap">
 <header class="hero">
   <div class="portrait" id="portrait" aria-hidden="true"></div>
   <div class="titleblock">
-    <h1>POE2 Best Build Finder</h1>
+    <h1 data-no-i18n>POE2 Best Build Finder</h1>
     <div class="sub" id="heroSub"></div>
   </div>
   <dl class="meta" id="heroMeta"></dl>
@@ -45,6 +60,7 @@ No numbers are shown without it.</div></noscript>
   paragraphs. Nothing calculates until Generate is clicked.</div>
 </header>
 
+<div class="view" id="view-finder">
 <section class="controls" aria-label="Build controls">
   <div class="controlrow">
     <label>League
@@ -87,12 +103,14 @@ No numbers are shown without it.</div></noscript>
   </div>
   <p class="summary" id="summary"></p>
   <p class="blockers" id="blockers" role="alert"></p>
-  <div id="generateResult" aria-live="polite"></div>
-  <p class="note">Selection ≠ execution: changing pickers or pins only updates this summary. Nothing calculates
+    <p class="note">Selection ≠ execution: changing pickers or pins only updates this summary. Nothing calculates
   until Generate is clicked. Numbers are Path of Building model numbers; DPS and EHP do not depend on league,
   only the cost labels do.</p>
 </section>
 
+</div>
+<div class="view" id="view-result" hidden>
+<div id="generateResult" aria-live="polite"></div>
 <div id="resultHero"></div>
 <div class="sheet-grid">
   <section class="panel" aria-label="Equipment">
@@ -170,10 +188,13 @@ No numbers are shown without it.</div></noscript>
   </div>
 </section>
 
+</div>
+<div class="view" id="view-portal" hidden>
 <section class="panel portal" aria-label="Build portal">
   <h2 id="portalTitle">Build portal <span class="note">curated guides from all sources — YouTube coming later</span></h2>
   <div class="body"><div id="portalRoot"></div></div>
 </section>
+</div>
 
 <footer>
   <div id="versionFooter"></div>
@@ -190,6 +211,13 @@ No numbers are shown without it.</div></noscript>
   no poe.ninja pricing.</p>
 </footer>
 </div>
+</main>
+</div>
+<nav class="bottom-nav" aria-label="Main">
+<button type="button" data-view-btn="finder" aria-current="page">Finder</button>
+<button type="button" data-view-btn="result">Result</button>
+<button type="button" data-view-btn="portal">Portal</button>
+</nav>
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="icons-classes.js"></script>
@@ -218,5 +246,7 @@ No numbers are shown without it.</div></noscript>
 <script src="portal.js"></script>
 <script src="session.js"></script>
 <script src="app.js"></script>
+<script src="i18n.js"></script>
+<script src="shell.js"></script>
 </body>
 </html>
