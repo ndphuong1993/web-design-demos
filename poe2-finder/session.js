@@ -357,13 +357,44 @@
     forcePersist();
     return true;
   }
+  /* Fresh open = New blank Finder (Owner 2026-12-24): the old
+     build is never auto-restored like a cache — it lives in
+     Finder history and returns only when clicked there.
+     Exceptions: a pending Generate resumes with its selections,
+     and a share link applies its own snapshot (stored session
+     left untouched until adopted). Theme carries over; language
+     has its own key. */
   function restoreSession() {
+    let stored = null;
     try {
       lastWrittenRaw = window.localStorage.getItem(KEY);
-      current = loadSession(window.localStorage, dataLists());
-    } catch (e) { current = null; }
-    hadSession = !!current;
-    if (current) applySession(current);
+      stored = loadSession(window.localStorage, dataLists());
+    } catch (e) { stored = null; }
+    hadSession = !!stored;
+    const theme = stored && stored.theme === "light"
+      ? "light" : "dark";
+    if (window.__poe2SharedActive) {
+      current = window.POE2_HISTORY
+        ? window.POE2_HISTORY.blankSession(theme) : defaults();
+      current.theme = theme;
+      applySession(current);
+      return;
+    }
+    if (stored && stored.pending) {
+      current = stored;
+      applySession(current);
+      return;
+    }
+    if (stored && window.POE2_HISTORY)
+      window.POE2_HISTORY.migrateStoredSession(stored);
+    current = window.POE2_HISTORY
+      ? window.POE2_HISTORY.blankSession(theme) : defaults();
+    current.theme = theme;
+    applySession(current);
+    try {
+      saveSessionTo(window.localStorage, current);
+      lastWrittenRaw = window.localStorage.getItem(KEY);
+    } catch (e) { /* private mode */ }
   }
 
   function showBanner(html) {
@@ -395,23 +426,6 @@
       if (current) current.pending = null;
       forcePersist(); hideBanner();
     };
-  }
-  function restoredBanner() {
-    const when = current && current.lastResult
-      ? ` Last result calculated ${
-          new Date(current.lastResult.calculatedAt).toLocaleString()} (${
-          formatAge(current.lastResult.calculatedAt, Date.now())}).`
-      : "";
-    const host = showBanner(
-      `<strong>Restored your last session.</strong>
-       <span>Pins, choices, and theme are as you left them.${esc(when)}${
-         current && current.presetNotice
-           ? " " + esc(current.presetNotice) : ""}</span>
-       <span class="bannerbtns">
-         <button type="button" id="dismissBanner">Dismiss</button>
-       </span>`);
-    if (host)
-      host.querySelector("#dismissBanner").onclick = hideBanner;
   }
 
   /* Render a Generate response (live or restored). Restored results
@@ -464,6 +478,7 @@
   function endGenerate(d) {
     generating = false;
     if (!current) current = snapshot() || defaults();
+    const jobId = current.pending && current.pending.jobId;
     current.pending = null;
     if (d.results && d.results[0])
       current.lastResult = { calculatedAt: Date.now(), response: d };
@@ -472,7 +487,7 @@
       ? d.preset.pickIndex : 0;
     forcePersist();
     if (window.POE2_HISTORY && window.POE2_HISTORY.recordRun)
-      window.POE2_HISTORY.recordRun(snapshot(), d);
+      window.POE2_HISTORY.recordRun(snapshot(), d, jobId);
     renderGenerateResponse(d, null);
   }
   /* Handled Generate failure clears the pending marker — unless the
@@ -559,13 +574,10 @@
     if (boot) boot.remove();
     if (window.__poe2EarlyError) showCrash(window.__poe2EarlyError);
     if (window.__poe2SharedActive) return; /* share.js applies it */
-    if (current && current.lastResult)
-      renderGenerateResponse(current.lastResult.response,
-        current.lastResult.calculatedAt);
+    /* Fresh open is blank; only a pending Generate resumes. */
     if (current && current.pending && current.pending.jobId
         && window.resumeGenerateJob) window.resumeGenerateJob();
     else if (current && current.pending) interruptedBanner();
-    else if (hadSession) restoredBanner();
   }
 
   window.restoreSession = restoreSession;

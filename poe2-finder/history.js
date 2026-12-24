@@ -182,9 +182,25 @@
         aria-label="Delete this finder from history">×</button>
     </div>`;
   }
+  function runEntryId(jobId) {
+    return jobId ? "run-job-" + String(jobId).slice(0, 80)
+      : "run-" + Date.now() + "-" + (++seq);
+  }
+  /* Stored pre-blank-boot session -> history entry (run when it
+     has a result, draft otherwise); blank migrates to nothing. */
+  function migrationEntry(session) {
+    if (!isObj(session) || isBlank(session)) return null;
+    const at = session.lastResult
+      && Number.isFinite(session.lastResult.calculatedAt)
+      ? session.lastResult.calculatedAt : Date.now();
+    return makeEntry(session.lastResult ? "run" : "draft",
+      session, session.lastResult && session.lastResult.response,
+      at, "migrated-" + at);
+  }
   const api = { KEY, CAP, blankSession, isBlank, summarize,
     makeEntry, addEntry, removeEntry, validateHistory,
-    loadHistory, saveHistoryTo, entryHTML };
+    loadHistory, saveHistoryTo, entryHTML, runEntryId,
+    migrationEntry };
   if (typeof module !== "undefined" && module.exports)
     module.exports = api;
   if (typeof window === "undefined" || typeof document === "undefined")
@@ -194,6 +210,13 @@
   /* ---- Browser layer ---- */
   let entries = [];
   let activeId = null;
+  let loaded = false;
+  function ensureLoaded() {
+    if (loaded) return;
+    loaded = true;
+    try { entries = loadHistory(window.localStorage, dataLists()); }
+    catch (e) { entries = []; }
+  }
   const dataLists = () => {
     const d = window.POE2_DATA || {};
     return { classes: d.classes || [], skills: d.skills || [],
@@ -219,6 +242,7 @@
   /* Switching away (New / restore) keeps the current finder as a
      draft, unless it is blank or already the newest entry. */
   function saveDraftIfNeeded() {
+    ensureLoaded();
     const snap = currentSnapshot();
     if (!snap || isBlank(snap)) return;
     const sig = JSON.stringify([snap.sel, snap.supports,
@@ -235,12 +259,34 @@
       makeEntry("draft", snap, null, Date.now()));
     persist();
   }
-  function recordRun(session, response) {
+  /* Every completed Generate records exactly one entry; dedupe
+     only the exact same job (resume/replay), never identical
+     selections from a new Generate. */
+  function recordRun(session, response, jobId) {
     if (!session) return;
-    const entry = makeEntry("run", session, response, Date.now());
+    ensureLoaded();
+    const entry = makeEntry("run", session, response, Date.now(),
+      runEntryId(jobId));
     entries = addEntry(entries, entry);
     activeId = entry.id;
     persist(); renderHistory();
+  }
+  /* Fresh-open migration: the old stored build lives on only as
+     a history entry. Dedupe an identical newest entry so
+     restoring then reloading never duplicates it. */
+  function migrateStoredSession(session) {
+    ensureLoaded();
+    const entry = migrationEntry(session);
+    if (!entry) return null;
+    const sig = e => JSON.stringify([e.kind, e.session.sel,
+      e.session.supports, e.session.pinnedItems,
+      e.session.presetId, e.session.buildMode,
+      e.session.budgetCaps,
+      e.session.lastResult && e.session.lastResult.calculatedAt]);
+    if (entries.some(e => sig(e) === sig(entry))) return null;
+    entries = addEntry(entries, entry);
+    persist(); renderHistory();
+    return entry;
   }
   function closeSheet() {
     const sheet = document.getElementById("historySheet");
@@ -279,8 +325,7 @@
     persist(); renderHistory();
   }
   function initHistoryUI() {
-    try { entries = loadHistory(window.localStorage, dataLists()); }
-    catch (e) { entries = []; }
+    ensureLoaded();
     renderHistory();
     document.addEventListener("click", e => {
       const t = e.target.closest ? e.target : null;
@@ -309,6 +354,7 @@
     });
   }
   api.recordRun = recordRun;
+  api.migrateStoredSession = migrateStoredSession;
   api.newFinder = newFinder;
   api.restoreEntry = restoreEntry;
   api.deleteEntry = deleteEntry;
