@@ -187,7 +187,7 @@ async function validatePins() {
       body: JSON.stringify({ class:state.sel.class||"Sorceress",
         ascendancy:state.sel.ascendancy, mainSkill:state.sel.main||"Fireball",
         secondSkill:state.mode.second==="pin"?state.sel.second:null,
-        league:state.league, tier:state.sel.tier, useCase:state.enemy,
+        league:state.league, tier:(state.mode.tier==="pin"&&state.sel.tier)?state.sel.tier:"Floor", useCase:state.enemy,
         level:state.level, pinnedItems:pinnedPayload() }),
     });
     const d = await r.json().catch(() => ({}));

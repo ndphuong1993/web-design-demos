@@ -512,7 +512,7 @@ async function generate() { if (window.isGenerating && window.isGenerating()) re
   const sup = state.supports.filter(s=>s.mode==="pin"&&s.value).map(s=>s.value);
   const payload = { class:state.sel.class, ascendancy:state.sel.ascendancy,
     mainSkill:state.sel.main, secondSkill:state.mode.second==="pin"?state.sel.second:null,
-    supports: sup.length?sup:undefined, league:state.league, tier:state.sel.tier,
+    supports: sup.length?sup:undefined, league:state.league, tier:(state.mode.tier==="pin"&&state.sel.tier)?state.sel.tier:"Floor",
     level:state.level, ...window.POE2_PRESET.payload(state.presetId),
     mode:state.buildMode, budgetDivine:window.POE2_MARKET.budgetPayload(state.budgetCaps),
     resistGear: state.mode.resist==="pin" ? state.sel.resist==="on" : null,

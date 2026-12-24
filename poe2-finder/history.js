@@ -205,7 +205,7 @@
   }
   function renderHistory() {
     const hosts = document.querySelectorAll(
-      "#finderHistory, #historyMobileList");
+      "#finderHistory, #historyMobileList, #historySheetList");
     const html = entries.length
       ? entries.map(e => entryHTML(e, activeId)).join("")
       : `<p class="note history-empty">No finder history yet — `
@@ -242,7 +242,14 @@
     activeId = entry.id;
     persist(); renderHistory();
   }
+  function closeSheet() {
+    const sheet = document.getElementById("historySheet");
+    if (sheet) sheet.hidden = true;
+    const btn = document.getElementById("historyBarBtn");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
   function newFinder() {
+    closeSheet();
     saveDraftIfNeeded();
     activeId = null;
     const theme = document.documentElement.dataset.theme;
@@ -253,6 +260,7 @@
     if (window.POE2_SHELL) window.POE2_SHELL.showView("finder", true);
   }
   function restoreEntry(id) {
+    closeSheet();
     const entry = entries.find(e => e.id === id);
     if (!entry) return;
     if (id !== activeId) saveDraftIfNeeded();
@@ -277,8 +285,22 @@
     document.addEventListener("click", e => {
       const t = e.target.closest ? e.target : null;
       if (!t) return;
-      if (t.closest("#newFinder, #newFinderMobile")) {
+      if (t.closest("#newFinder, #newFinderMobile, "
+          + "#newFinderBar, #newFinderSheet")) {
         newFinder(); return;
+      }
+      if (t.closest("#historyBarBtn")) {
+        const sheet = document.getElementById("historySheet");
+        if (sheet) {
+          sheet.hidden = !sheet.hidden;
+          t.closest("#historyBarBtn").setAttribute(
+            "aria-expanded", String(!sheet.hidden));
+          if (!sheet.hidden) renderHistory();
+        }
+        return;
+      }
+      if (t.closest("#historySheetClose")) {
+        closeSheet(); return;
       }
       const del = t.closest("[data-history-delete]");
       if (del) { deleteEntry(del.dataset.historyDelete); return; }

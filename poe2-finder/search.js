@@ -148,7 +148,7 @@ async function runSearch() {
           mainSkill: state.sel.main,
           secondSkill: state.mode.second === "pin" ? state.sel.second : null,
           supports: sup.length ? sup : undefined,
-          league: state.league, tier: state.sel.tier,
+          league: state.league, tier:(state.mode.tier==="pin"&&state.sel.tier)?state.sel.tier:"Floor",
           useCase: state.enemy, level: state.level,
           resistGate: state.resistGate,
           resistGear: state.mode.resist === "pin"

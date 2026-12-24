@@ -97,3 +97,17 @@ html[data-theme="light"] .market-warnings{background:#fff3d6;color:#4a3200}
  .history-mobile .new-finder{margin:8px 0 12px}
  .history-mobile .finder-history{max-height:46vh}
 }
+
+/* Mobile New/History bar + sheet: reachable from every view */
+.mobile-finder-bar,.history-sheet{display:none}
+@media(max-width:860px){
+ .main{padding-bottom:150px}
+ .mobile-finder-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:51;padding:8px max(8px,env(safe-area-inset-left));background:var(--rail);border-top:1px solid var(--line2)}
+ .mobile-finder-bar button{min-height:48px;border:1px solid var(--gold-dim);border-radius:10px;background:linear-gradient(90deg,rgba(201,164,92,.22),rgba(201,164,92,.06));color:var(--gold-2);font:700 15px system-ui,sans-serif;cursor:pointer}
+ .history-sheet{display:block;position:fixed;left:8px;right:8px;bottom:calc(128px + env(safe-area-inset-bottom));z-index:52;max-height:62vh;overflow-y:auto;border:1px solid var(--gold-dim);border-radius:14px;background:var(--panel2);padding:14px;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+ .history-sheet[hidden]{display:none}
+ .history-sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:var(--gold-2);font-family:var(--serif);font-size:18px}
+ .history-sheet-head button{width:48px;height:48px;border:1px solid var(--line2);border-radius:10px;background:transparent;color:var(--ink);font-size:22px;cursor:pointer}
+ .history-sheet .new-finder{margin-bottom:12px;text-align:center}
+ .history-sheet .finder-history{max-height:44vh}
+}
