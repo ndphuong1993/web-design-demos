@@ -89,6 +89,8 @@ function pinSkillsHTML() {
         <button type="button" class="pin" data-sock="${i}" data-smode="pin" aria-pressed="${s.mode==="pin"}">Pin mine</button>
         <button type="button" class="open" data-sock="${i}" data-smode="open" aria-pressed="${s.mode==="open"}">Leave open</button>
       </span></div>`
+      + (s.mode==="pin" && s.value && window.POE2_SUPPORT_WARNINGS
+          ? window.POE2_SUPPORT_WARNINGS.cardHTML(s.value) : "")
       + (s.mode==="pin" ? `<div class="sockpicker" data-sockpicker="${i}"></div>` : "");
   }
   const locked = state.sockets < 5

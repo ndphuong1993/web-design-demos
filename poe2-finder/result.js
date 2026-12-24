@@ -129,6 +129,7 @@
         </div></div>
       <p class="support-desc">${info && info.description ? esc(info.description) : "Effect description not in pinned PoB data — unknown, not invented."}</p>
       ${arr(info && info.statLines).map(l => `<p class="support-stat">${esc(l)}</p>`).join("")}
+      ${window.POE2_SUPPORT_WARNINGS ? window.POE2_SUPPORT_WARNINGS.cardHTML(name) : ""}
       ${info && info.source
         ? `<p class="note">Source: ${esc(info.source)}</p>` : ""}
     </div>`;
@@ -160,9 +161,9 @@
             data-level="${esc(sg.level ?? "")}"
             data-quality="${esc(sg.quality ?? "")}"
             aria-expanded="false"
-            title="${esc(s)} — tap for support info">
+            title="${esc(s)} — tap for support info${window.POE2_SUPPORT_WARNINGS && window.POE2_SUPPORT_WARNINGS.text(s) ? " — " + esc(window.POE2_SUPPORT_WARNINGS.text(s)) : ""}">
             <span class="socket-ring">${icon("supports", s, 30)}</span>
-            <span>${esc(s)}${lvl}</span></button>`;
+            <span>${esc(s)}${lvl}</span>${window.POE2_SUPPORT_WARNINGS ? window.POE2_SUPPORT_WARNINGS.badgeHTML(s) : ""}</button>`;
         }).join("");
         const dim = view && view !== "both" && WS
           && !WS.badgeOf(g).sets.includes(view === "set1" ? 1 : 2);
