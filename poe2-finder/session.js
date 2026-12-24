@@ -575,6 +575,7 @@
   window.setGenerateJob = setGenerateJob;
   window.pendingGenerate = pendingGenerate;
   window.markGenerating = markGenerating;
+  window.isGenerating = () => generating;
   window.interruptedBanner = interruptedBanner;
   window.endGenerate = endGenerate;
   window.failGenerate = failGenerate;

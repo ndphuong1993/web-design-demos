@@ -66,17 +66,57 @@
       "checking it, or run Generate again.");
   }
 
+  /* 429 on start (Owner UAT 2026-12-24): no job was created, so
+     one auto-retry after the server retryAfter is safe and cannot
+     duplicate a job. Selections/history are untouched — this only
+     re-sends the same payload once. Second 429 fails honestly
+     with retryAfterSeconds attached. */
+  async function startGenerate(base, payload, hooks) {
+    const fetchFn = hooks.fetchFn || fetch;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const r = await fetchFn(base + "/public/generate/async", {
+        method: "POST",
+        headers: jsonHeaders(),
+        body: JSON.stringify(payload),
+      });
+      const d = await jsonOrEmpty(r);
+      if (r.status !== 429) return { r, d };
+      const wait = Math.min(75, Math.max(1,
+        Number(d.retryAfterSeconds) || 15));
+      if (attempt === 1) {
+        const e = new Error((d.error || "rate limit exceeded") +
+          ` — wait ${wait}s and press Generate again; your ` +
+          "selections and history are kept.");
+        e.code = d.code || "rate_limited";
+        e.limit = d.limit || null;
+        e.retryAfterSeconds = wait;
+        throw e;
+      }
+      const label = d.limit === "public-generate"
+        ? "Public Generate rate limit" : "Calc rate limit";
+      if (hooks.sleepFn) {
+        if (hooks.onProgress) hooks.onProgress(
+          `${label} hit — no job started. Retrying automatically ` +
+          `in ${wait}s; your selections are kept.`, null);
+        await hooks.sleepFn(wait * 1000);
+      } else {
+        for (let s = wait; s > 0; s--) {
+          if (hooks.onProgress) hooks.onProgress(
+            `${label} hit — no job started. Retrying ` +
+            `automatically in ${s}s; your selections are kept.`,
+            null);
+          await new Promise(res => setTimeout(res, 1000));
+        }
+      }
+    }
+  }
+
   async function runAsyncGenerate(endpoint, payload, hooks) {
     hooks = hooks || {};
     const fetchFn = hooks.fetchFn || fetch;
     const base = String(endpoint).replace(/\/$/, "");
     const startedAt = Date.now();
-    const r = await fetchFn(base + "/public/generate/async", {
-      method: "POST",
-      headers: jsonHeaders(),
-      body: JSON.stringify(payload),
-    });
-    const d = await jsonOrEmpty(r);
+    const { r, d } = await startGenerate(base, payload, hooks);
     if (r.status === 404) {
       /* Old calc build: one labelled sync fallback attempt. */
       if (hooks.onProgress) hooks.onProgress(

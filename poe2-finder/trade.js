@@ -34,6 +34,16 @@ async function startTradePricing(row) {
           slot: item.slot, name: item.name, base: item.base,
           rarity: item.rarity, mods: item.mods || [] }] }) });
       const d = await r.json().catch(() => ({}));
+      if (r.status === 429) {
+        /* Stop the whole loop (Owner UAT 2026-12-24: continuing
+           fired 14 more 429s and starved Generate). Remaining
+           items stay honestly unpriced. */
+        items.slice(items.indexOf(item)).forEach(rest =>
+          data.unpriced.push(rest.slot));
+        data.warning = (d.error || "trade-pricing rate limit") +
+          " — remaining prices not measured.";
+        break;
+      }
       if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
       const price = (d.prices || [])[0];
       if (price) {

@@ -492,7 +492,7 @@ function renderDoll() {
   wireSearch($("#itemcard"));
 }
 function kv(k,v) { return `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`; }
-async function generate() {
+async function generate() { if (window.isGenerating && window.isGenerating()) return;
   const out = $("#generateResult");
   const b = blockers();
   if (b.length) {
