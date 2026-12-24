@@ -159,8 +159,15 @@
   }
   const fmtNum = v => Number.isFinite(v)
     ? Math.round(v).toLocaleString("en-US") : null;
+  /* Vietnam date/time SSOT: datetime.js; desktop, mobile panel
+     and sheet all render this same entryHTML. */
+  function formatVietnamDateTime(epochMs) {
+    const D = typeof window !== "undefined" && window.POE2_DATETIME
+      ? window.POE2_DATETIME : require("./datetime.js");
+    return D.formatVietnamDateTime(epochMs);
+  }
   function entryHTML(entry, activeId) {
-    const when = new Date(entry.createdAt).toLocaleString();
+    const when = formatVietnamDateTime(entry.createdAt);
     const top = entry.top && fmtNum(entry.top.fullDPS)
       ? `Top ${fmtNum(entry.top.fullDPS)} DPS`
         + (fmtNum(entry.top.totalEHP)
@@ -199,7 +206,8 @@
   }
   const api = { KEY, CAP, blankSession, isBlank, summarize,
     makeEntry, addEntry, removeEntry, validateHistory,
-    loadHistory, saveHistoryTo, entryHTML, runEntryId,
+    loadHistory, saveHistoryTo, entryHTML, formatVietnamDateTime,
+    runEntryId,
     migrationEntry };
   if (typeof module !== "undefined" && module.exports)
     module.exports = api;

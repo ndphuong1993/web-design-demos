@@ -231,6 +231,10 @@
     }
     return null;
   }
+  const formatVietnamDateTime = epochMs =>
+    (typeof window !== "undefined" && window.POE2_DATETIME
+      ? window.POE2_DATETIME : require("./datetime.js"))
+      .formatVietnamDateTime(epochMs);
   function formatAge(calculatedAt, now) {
     const mins = Math.floor((now - calculatedAt) / 60000);
     if (!(mins >= 1)) return "just now";
@@ -241,7 +245,7 @@
   }
 
   const api = { KEY, VERSION, SLOTS, LEAGUES, validateSession,
-    loadSession, saveSessionTo, minimalSession, formatAge, defaults };
+    loadSession, saveSessionTo, minimalSession, formatAge, formatVietnamDateTime, defaults };
   if (typeof module !== "undefined" && module.exports)
     module.exports = api;
   if (typeof window === "undefined" || typeof document === "undefined")
@@ -343,8 +347,7 @@
         const host = showBanner(
           `<strong>${esc(opts.banner)}</strong>
            <span>Calculated ${
-             esc(new Date(s.lastResult.calculatedAt)
-               .toLocaleString())} (${
+             esc(formatVietnamDateTime(s.lastResult.calculatedAt))} (${
              esc(formatAge(s.lastResult.calculatedAt,
                Date.now()))}). Re-run Generate for fresh numbers; `
           + `nothing was calculated by restoring.</span>
@@ -448,7 +451,7 @@
     const restoredHTML = restoredAt
       ? `<p class="note restored-label"><strong>Restored from your last
          session</strong> · calculated ${
-         esc(new Date(restoredAt).toLocaleString())} (${
+         esc(formatVietnamDateTime(restoredAt))} (${
          esc(formatAge(restoredAt, Date.now()))}).
          Re-run Generate for fresh numbers.</p>` : "";
     out.innerHTML = restoredHTML + (top

@@ -16,6 +16,12 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
     c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const clone = x => JSON.parse(JSON.stringify(x == null ? null : x));
+  /* Shared Vietnam date/time formatter (datetime.js SSOT). */
+  function formatVietnamDateTime(epochMs) {
+    const D = typeof window !== "undefined" && window.POE2_DATETIME
+      ? window.POE2_DATETIME : require("./datetime.js");
+    return D.formatVietnamDateTime(epochMs);
+  }
 
   function selectionsOf(state) {
     return clone({
@@ -220,8 +226,7 @@
     if (leagueEl) leagueEl.value = state.league;
     if (levelEl) levelEl.value = state.level;
     renderAll(); renderRef();
-    const when = payload.generatedAt
-      ? new Date(payload.generatedAt).toLocaleString() : "unknown time";
+    const when = formatVietnamDateTime(payload.generatedAt);
     const out = document.querySelector("#generateResult");
     if (out) out.innerHTML = `<p class="note restored-label"><strong>`
       + `Shared build snapshot — regenerate for current numbers</strong>`
@@ -253,7 +258,8 @@
   }
 
   const api = { buildPayload, selectionsOf, encodePayload, decodeHash,
-    makeShareLink, wire, applyShared, MAX_HASH };
+    makeShareLink, wire, applyShared, formatVietnamDateTime,
+    MAX_HASH };
   if (typeof module !== "undefined" && module.exports)
     module.exports = api;
   if (typeof window === "undefined" || typeof document === "undefined")
