@@ -34,6 +34,13 @@
   /* Sync legacy derived fields other modules read (search/items/
      panels): state.presetId is the only user choice. */
   function apply(state, id) {
+    if (!PRESETS.some(x => x.id === id)) {
+      /* Blank New finder: no preset chosen; derived fields stay
+         neutral and Generate is blocked until one is picked. */
+      state.presetId = null; state.enemy = "mapping";
+      state.preset = "balanced"; state.gearTier = "floor";
+      state.resistGate = false; return null;
+    }
     const p = byId(id), t = p.tuple;
     state.presetId = p.id;
     state.enemy = t.useCase; state.preset = t.preset;
@@ -41,6 +48,9 @@
     return p;
   }
   function summary(id, opts) {
+    if (!PRESETS.some(x => x.id === id))
+      return "No preset chosen — choose Full DPS, Bossing, "
+        + "Balanced or Tanky before Generate.";
     const p = byId(id), o = opts || {};
     const bits = [p.name, p.detail];
     if (o.level) bits.push("Level " + o.level);
@@ -54,6 +64,7 @@
      Exact tuples map cleanly; unrepresentable combos get a notice. */
   function migrate(raw) {
     const r = raw || {};
+    if (r.presetId === null) return { id: null, notice: null };
     if (PRESETS.some(p => p.id === r.presetId))
       return { id: r.presetId, notice: typeof r.presetNotice === "string" ? r.presetNotice.slice(0,300) : null };
     let id = DEFAULT_ID;
@@ -75,7 +86,8 @@
         + byId(id).name + " preset. Nothing was generated." };
   }
   function cardsHTML(selectedId) {
-    const sel = byId(selectedId).id;
+    const sel = PRESETS.some(p => p.id === selectedId)
+      ? selectedId : null;
     return PRESETS.map(p =>
       `<button type="button" class="preset-card" data-preset-id="${p.id}"
         aria-pressed="${p.id === sel}">

@@ -41,11 +41,11 @@ function tierRoll() { const tiers = templateWeapon()[2];
   const t = state.mode.tier==="pin" ? state.sel.tier : "Floor";
   return (tiers.find(x=>x[0]===t)||tiers[0])[1]; }
 const state = {
-  league: LEAGUES[0], level: 90, presetId: "balanced",
+  league: LEAGUES[0], level: 90, presetId: null,
   enemy: "mapping", preset: "balanced", gearTier: "floor", resistGate: false,
-  sel: { class:"Sorceress", ascendancy:"Stormweaver", main:"Fireball", second:"Spark",
-         tier:"Floor", resist:"vary" },
-  mode: { class:"pin", ascendancy:"pin", main:"pin", second:"pin", tier:"pin", resist:"open" },
+  sel: { class:null, ascendancy:null, main:null, second:null,
+         tier:null, resist:"vary" },
+  mode: { class:"open", ascendancy:"open", main:"open", second:"open", tier:"open", resist:"open" },
   sockets: 5,
   supports: [null,null,null,null,null].map(() => ({ value:null, mode:"open" })),
   slot: "weapon", sort: "top", topItems: null, emptySlots: null, selectedRow: null, selectedIndex: 0, resultResp: null,
@@ -53,7 +53,7 @@ const state = {
   sheetOpen: { how: false, details: false, alt: false },
   pinnedItems: {}, pinnedMeta: {}, pinSlot: "Weapon 1", pinMsg: "", pinMsgKind: "",
   tradePrices: null, tradeRowKey: null,
-  buildMode: "market", budgetCaps: { totalDivine: null, perSlotEnabled: false, perSlot: {}, perSlotSelected: [] }, closest: null, closestCapsOpen: false,
+  buildMode: null, budgetCaps: { totalDivine: null, perSlotEnabled: false, perSlot: {}, perSlotSelected: [] }, closest: null, closestCapsOpen: false,
   catalogOpen: false, catalogQuery: "", catalogSlot: "all", weaponSetView: "both", treeSetView: "combined",
 };
 const ALL_SLOTS = ["Weapon 1","Weapon 2","Weapon 1 Swap","Weapon 2 Swap",
@@ -219,9 +219,10 @@ function pinnedList() {
   const sup = state.supports.filter(s=>s.mode==="pin"&&s.value).map(s=>s.value);
   if (sup.length) out.push("Supports: "+sup.join(" + "));
   if (state.mode.tier==="pin" && !state.pinnedItems["Weapon 1"])
-    out.push("Weapon tier: "+state.sel.tier);
+    if (state.sel.tier) out.push("Weapon tier: "+state.sel.tier);
   if (state.mode.resist==="pin") out.push("Resist gear: "+state.sel.resist);
-  out.push(state.buildMode==="market"?"Market-first (real listings)":"Generated target (reference)", window.POE2_MARKET.budgetSummary(state.budgetCaps));
+  if (state.buildMode) out.push(state.buildMode==="market"?"Market-first (real listings)":"Generated target (reference)", window.POE2_MARKET.budgetSummary(state.budgetCaps));
+  if (state.presetId) out.push("Preset: "+window.POE2_PRESET.byId(state.presetId).name);
   const pins = pinnedPayload().map(p=>p.slot);
   if (pins.length) out.push("Items: "+pins.join(", "));
   return out;
@@ -243,6 +244,8 @@ function openList() {
 }
 function blockers() {
   const b = [];
+  if (!state.buildMode) b.push("a build source");
+  if (!state.presetId) b.push("a preset");
   if (!(state.mode.class==="pin" && state.sel.class)) b.push("a class");
   if (!(state.mode.main==="pin" && state.sel.main)) b.push("a main skill");
   return b;
@@ -262,8 +265,8 @@ function renderGenBar() {
     + chip(state.pinnedItems["Weapon 1"] ? "Weapon pinned"
         : "Weapon tier "+(state.mode.tier==="pin"?state.sel.tier:"Floor"),
         !!state.pinnedItems["Weapon 1"] || state.mode.tier==="pin")
-    + chip(state.buildMode==="market"?"Market-first":"Generated target (reference)", true) + chip(window.POE2_MARKET.budgetSummary(state.budgetCaps), state.budgetCaps.totalDivine!==null||state.budgetCaps.perSlotEnabled)
-    + chip("Preset: "+window.POE2_PRESET.byId(state.presetId).name, true)
+    + chip(state.buildMode==="market"?"Market-first":state.buildMode==="generated"?"Generated target (reference)":"Build source not chosen", !!state.buildMode) + chip(window.POE2_MARKET.budgetSummary(state.budgetCaps), state.budgetCaps.totalDivine!==null||state.budgetCaps.perSlotEnabled)
+    + chip(state.presetId?"Preset: "+window.POE2_PRESET.byId(state.presetId).name:"Preset not chosen", !!state.presetId)
     + chip(pinnedPayload().length
         ? "Items: "+pinnedPayload().map(p=>p.slot).join(", ") : "Items",
         pinnedPayload().length>0);
@@ -541,13 +544,9 @@ function loadExample() {
   syncControls(); renderAll();
 }
 function clearAll() {
-  Object.assign(state, { level:90, sockets:5, buildMode:"market", budgetCaps:window.POE2_MARKET.defaultCaps() }); window.POE2_PRESET.apply(state,"balanced");
-  state.sel = { class:null, ascendancy:null, main:null, second:null, tier:"Floor", resist:"vary" };
-  state.mode = { class:"open", ascendancy:"open", main:"open", second:"open", tier:"pin", resist:"open" };
-  state.supports = [null,null,null,null,null].map(() => ({value:null, mode:"open"}));
-  $("#generateResult").innerHTML = ""; state.topItems=null; state.emptySlots=null; state.pinnedItems={}; state.pinnedMeta={}; state.pinMsg="";
-  clearSessionResult();
-  syncControls(); renderAll();
+  if (window.POE2_HISTORY && window.POE2_HISTORY.newFinder) {
+    window.POE2_HISTORY.newFinder(); return;
+  }
 }
 function syncControls() {
   $("#league").value = state.league;
@@ -597,4 +596,5 @@ $("#themeToggle").onclick = e => {
 restoreSession();
 renderAll(); renderRef();
 initSessionUI();
+if (window.POE2_HISTORY) window.POE2_HISTORY.initHistoryUI();
 if (typeof module !== "undefined") module.exports = { state, filterOptions, blockers, pinnedList, openList, pinnedPayload, pinLocalError, parsePinnedLocal };

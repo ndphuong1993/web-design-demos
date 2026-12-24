@@ -35,12 +35,11 @@
   function defaults() {
     return {
       version: VERSION, theme: "dark", league: LEAGUES[0],
-      level: 90, presetId: "balanced", presetNotice: null,
-      sel: { class: "Sorceress", ascendancy: "Stormweaver",
-             main: "Fireball", second: "Spark", tier: "Floor",
-             resist: "vary" },
-      mode: { class: "pin", ascendancy: "pin", main: "pin",
-              second: "pin", tier: "pin", resist: "open" },
+      level: 90, presetId: null, presetNotice: null,
+      sel: { class: null, ascendancy: null, main: null,
+             second: null, tier: null, resist: "vary" },
+      mode: { class: "open", ascendancy: "open", main: "open",
+              second: "open", tier: "open", resist: "open" },
       sockets: 5,
       supports: [0, 1, 2, 3, 4].map(() => ({ value: null, mode: "open" })),
       slot: "weapon", sort: "top", pinnedItems: {}, pinnedMeta: {},
@@ -48,7 +47,7 @@
       catalogSlot: "all", weaponSetView: "both",
       treeSetView: "combined", lastResult: null, pending: null,
       selectedIndex: 0,
-      buildMode: "market",
+      buildMode: null,
       budgetCaps: { totalDivine: null, perSlotEnabled: false,
         perSlot: {}, perSlotSelected: [] },
     };
@@ -86,7 +85,8 @@
       : oneOf(sel.main, skills, d.sel.main);
     s.sel.second = sel.second === null ? null
       : oneOf(sel.second, skills, null);
-    s.sel.tier = oneOf(sel.tier, TIERS, d.sel.tier);
+    s.sel.tier = sel.tier === null ? null
+      : oneOf(sel.tier, TIERS, null);
     s.sel.resist = oneOf(sel.resist, ["vary", "on", "off"], d.sel.resist);
     const mode = isObj(raw.mode) ? raw.mode : {};
     for (const k of Object.keys(d.mode))
@@ -140,7 +140,7 @@
     s.lastResult = validateLastResult(raw.lastResult);
     s.pending = validatePending(raw.pending);
     s.buildMode = oneOf(raw.buildMode, ["market", "generated"],
-      d.buildMode);
+      null);
     s.budgetCaps = validateBudgetCaps(raw.budgetCaps);
     return s;
   }
@@ -206,7 +206,7 @@
       pinSlot: s.pinSlot, weaponSetView: s.weaponSetView,
       treeSetView: s.treeSetView, pending: s.pending, lastResult: null,
       selectedIndex: s.selectedIndex || 0,
-      buildMode: s.buildMode || "market",
+      buildMode: s.buildMode || null,
       budgetCaps: s.budgetCaps || { totalDivine: null,
         perSlotEnabled: false, perSlot: {}, perSlotSelected: [] } };
   }
@@ -319,6 +319,44 @@
     set("#league", s.league); set("#level", s.level);
   }
 
+  /* History (history.js): snapshot current finder exactly, and
+     apply a stored finder (blank New / history restore) without
+     ever starting a calc. Pending jobs are not carried across. */
+  function snapshotSession() { return snapshot(); }
+  function applyFinderSession(raw, opts) {
+    const s = validateSession(raw, dataLists());
+    if (!s) return false;
+    s.pending = null;
+    /* Theme is the viewer's, not the stored finder's. */
+    s.theme = document.documentElement.dataset.theme === "light"
+      ? "light" : "dark";
+    current = s; hadSession = true;
+    window.__poe2SharedActive = false;
+    applySession(s);
+    if (typeof renderAll === "function") renderAll();
+    if (typeof syncControls === "function") syncControls();
+    const out = document.querySelector("#generateResult");
+    if (s.lastResult) {
+      renderGenerateResponse(s.lastResult.response,
+        s.lastResult.calculatedAt);
+      if (opts && opts.banner) {
+        const host = showBanner(
+          `<strong>${esc(opts.banner)}</strong>
+           <span>Calculated ${
+             esc(new Date(s.lastResult.calculatedAt)
+               .toLocaleString())} (${
+             esc(formatAge(s.lastResult.calculatedAt,
+               Date.now()))}). Re-run Generate for fresh numbers; `
+          + `nothing was calculated by restoring.</span>
+           <span class="bannerbtns"><button type="button"
+             id="dismissBanner">Dismiss</button></span>`);
+        if (host) host.querySelector("#dismissBanner").onclick
+          = hideBanner;
+      }
+    } else if (out) out.innerHTML = "";
+    forcePersist();
+    return true;
+  }
   function restoreSession() {
     try {
       lastWrittenRaw = window.localStorage.getItem(KEY);
@@ -433,6 +471,8 @@
     state.selectedIndex = (d.preset && Number.isInteger(d.preset.pickIndex))
       ? d.preset.pickIndex : 0;
     forcePersist();
+    if (window.POE2_HISTORY && window.POE2_HISTORY.recordRun)
+      window.POE2_HISTORY.recordRun(snapshot(), d);
     renderGenerateResponse(d, null);
   }
   /* Handled Generate failure clears the pending marker — unless the
@@ -539,4 +579,6 @@
   window.endGenerate = endGenerate;
   window.failGenerate = failGenerate;
   window.clearSessionResult = clearSessionResult;
+  window.snapshotSession = snapshotSession;
+  window.applyFinderSession = applyFinderSession;
 })();

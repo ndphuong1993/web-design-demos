@@ -90,7 +90,7 @@
   }
 
   function controlsHTML(mode, caps) {
-    const m = MODES.includes(mode) ? mode : DEFAULT_MODE;
+    const m = MODES.includes(mode) ? mode : null;
     const clean = cleanCaps(caps);
     const modeBtn = (id, title, sub) => `<button type="button"
       class="market-mode-btn" data-build-mode="${id}"
@@ -133,7 +133,10 @@
       ${clean.perSlotEnabled ? `<div class="market-slot-grid">
         ${MAIN_SLOTS.map(slotCap).join("")}</div>
         <p class="note">Tick a slot to cap it; unchosen slots stay uncapped.</p>` : ""}
-      <p class="note">${m === "market"
+      <p class="note">${m === null
+        ? "No build source chosen — choose Market-first or "
+          + "Generated target before Generate. "
+        : m === "market"
         ? "Market-first Generate pulls real listing pools slot by slot — cold runs can take ~3 minutes on the Pi (1 worker, queued); warm repeats are faster. Flask, charm and jewel pieces are generated and labelled."
         : "Generated target is the reference build — ideal legal items that may not exist on the market. Use Closest real items on the result to sample listings."}
       Selection ≠ execution: changing source or budget only updates

@@ -46,6 +46,10 @@ var dict={
 "Flask, charm and jewel pieces are generated and labelled.":"Bình, charm và jewel là tạo sẵn và được ghi nhãn.",
 "nothing searches until Generate is clicked.":"không tìm gì cho tới khi bấm Generate.",
 "real listings, sample — may sell":"vật phẩm thật, mẫu — có thể đã bán",
+"Finder history":"Lịch sử Finder","New finder":"Finder mới",
+"No preset chosen":"Chưa chọn preset","No build source chosen":"Chưa chọn nguồn build",
+"Draft":"Bản nháp","No finder history yet":"Chưa có lịch sử Finder",
+"Restored from Finder history.":"Đã khôi phục từ lịch sử Finder.",
 "Loading POE2 Best Build Finder…":"Đang tải POE2 Best Build Finder…"};
 var lang=defaultLang;
 try{lang=localStorage.getItem('poe2-finder-lang')||defaultLang}catch(e){}
