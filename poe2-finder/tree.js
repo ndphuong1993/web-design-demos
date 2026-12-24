@@ -10,6 +10,12 @@
    lit, unallocated dimmed; only the selected build's ascendancy
    subtree is drawn, as in game. Presentation only: the allocated
    sets come from the Generate row (PoB echo), nothing recalculates.
+   Visual (Owner 2026-12-24, tree ugly): radial vignette backdrop,
+   unallocated dim + desaturated (pre-rendered grey icon atlas),
+   allocated gold (main) / cyan (ascendancy + weapon-set-only)
+   glow edges + node rings, ascendancy cluster halo. Colours are
+   --tree-* tokens in styles.css (dark + light); interaction and
+   data unchanged.
    Orientation (UAT defect 2, 2026-12-22): PoB treeToScreen is
    y*scale+offset with screen y down (PassiveTreeView.lua), so
    canvas y = PoB y unnegated — Witch start y<0 north, Duelist
@@ -232,16 +238,23 @@ window.POE2_TREE = (() => {
       host.dataset.ready = rowKey(row) + "|" + (ctx.treeSetView || "combined");
       host.innerHTML = `
       <div class="tree-tools">
-        <button type="button" data-tree-act="zin" aria-label="Zoom in"
-          title="Zoom in">+</button>
-        <button type="button" data-tree-act="zout"
-          aria-label="Zoom out" title="Zoom out">−</button>
-        <button type="button" data-tree-act="fitAlloc">Fit allocated</button>
-        <button type="button" data-tree-act="fitAll">Whole tree</button>
+        <span class="tree-zoom-group" role="group" aria-label="Tree zoom">
+        <button type="button" class="tree-zoom-btn" data-tree-act="zin"
+          aria-label="Zoom in" title="Zoom in">+</button>
+        <button type="button" class="tree-zoom-btn" data-tree-act="zout"
+          aria-label="Zoom out" title="Zoom out">−</button></span>
+        <button type="button" class="tree-fit-btn"
+          data-tree-act="fitAlloc">Fit allocated</button>
+        <button type="button" class="tree-fit-btn"
+          data-tree-act="fitAll">Whole tree</button>
         <input type="search" class="tree-search"
           placeholder="Search passive by name, Enter to jump"
           aria-label="Search passive by name">
         <span class="note tree-search-note" role="status"></span>
+        <span class="tree-legend" aria-hidden="true">
+          <span><i class="lg-gold"></i>Allocated</span>
+          <span><i class="lg-cyan"></i>Ascendancy / weapon-set</span>
+          <span><i class="lg-dim"></i>Unallocated</span></span>
       </div>
       <div class="tree-split">
         <div class="treebox">
@@ -300,6 +313,12 @@ window.POE2_TREE = (() => {
         seen.add(k);
         this.edges.push([n, m, this.isAlloc(n.id) && this.isAlloc(lid)]);
       }
+      const ascNodes = [...this.nodes.values()].filter(n => n.asc);
+      this.ascCenter = ascNodes.length ? {
+        x: ascNodes.reduce((a, n) => a + n.x, 0) / ascNodes.length,
+        y: ascNodes.reduce((a, n) => a + n.y, 0) / ascNodes.length,
+        r: Math.max(...ascNodes.map(n => Math.hypot(
+          n.x - ascNodes[0].x, n.y - ascNodes[0].y))) } : null;
       this.jewelByNode = new Map((row.jewels || [])
         .map(j => [j.nodeId, j]));
       this.scale = 0.02; this.cx = 0; this.cy = 0; this.hl = null;
@@ -317,10 +336,40 @@ window.POE2_TREE = (() => {
       return this.wsSets.global.has(id)
         || this.wsSets[this.view].has(id);
     }
-    modeColor(id) {
-      if (this.wsSets.set1.has(id)) return this.css("--ws1");
-      if (this.wsSets.set2.has(id)) return this.css("--ws2");
-      return this.css("--accent");
+    modeColor(id, asc) {
+      if (asc || ((this.wsSets.set1.has(id)
+          || this.wsSets.set2.has(id))
+          && !this.wsSets.global.has(id)))
+        return this.pal.cyan;
+      return this.pal.gold;
+    }
+    palette() {
+      const g = v => this.css(v);
+      return this.pal = { core: g("--tree-bg-core"),
+        mid: g("--tree-bg-mid"), edge: g("--tree-bg-edge"),
+        vignette: g("--tree-vignette"), connector: g("--tree-edge"),
+        gold: g("--tree-gold"), goldBright: g("--tree-gold-bright"),
+        cyan: g("--tree-cyan"), ring: g("--tree-ring"),
+        nodeBg: g("--tree-node-bg"), good: g("--good"),
+        light: document.documentElement.dataset.theme === "light" };
+    }
+    /* Desaturated copy of the icon atlas, rendered once per theme
+       (per-node canvas filter would lag pan/zoom). */
+    dimAtlas() {
+      const theme = document.documentElement.dataset.theme || "dark";
+      if (this._dim && this._dimTheme === theme) return this._dim;
+      if (!iconImg || !iconImg.complete || !iconImg.naturalWidth)
+        return null;
+      const cv = document.createElement("canvas");
+      cv.width = iconImg.naturalWidth;
+      cv.height = iconImg.naturalHeight;
+      const c = cv.getContext("2d");
+      c.filter = theme === "light"
+        ? "grayscale(85%) brightness(1.12) contrast(.88)"
+        : "grayscale(90%) brightness(.62) contrast(.95)";
+      c.drawImage(iconImg, 0, 0);
+      this._dimTheme = theme;
+      return this._dim = cv;
     }
     css(v) {
       return getComputedStyle(document.documentElement)
@@ -434,73 +483,138 @@ window.POE2_TREE = (() => {
       if (r.width < 10 || r.height < 10) return;
       const dpr = window.devicePixelRatio || 1;
       cv.width = r.width * dpr; cv.height = r.height * dpr;
-      const c = cv.getContext("2d");
+      const c = cv.getContext("2d"), pal = this.palette();
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c.fillStyle = this.css("--slot-bg");
-      c.fillRect(0, 0, r.width, r.height);
+      c.lineCap = "round"; c.lineJoin = "round";
+      /* Backdrop: radial core -> edge, world guide rings,
+         ascendancy halo, corner vignette (last). */
+      const bg = c.createRadialGradient(r.width / 2, r.height * .42,
+        40, r.width / 2, r.height / 2,
+        Math.hypot(r.width, r.height) * .62);
+      bg.addColorStop(0, pal.core); bg.addColorStop(.55, pal.mid);
+      bg.addColorStop(1, pal.edge);
+      c.fillStyle = bg; c.fillRect(0, 0, r.width, r.height);
       const inView = (x, y, m) => x >= -m && y >= -m
         && x <= r.width + m && y <= r.height + m;
-      for (const pass of [0, 1]) for (const [n, m, on] of this.edges) {
-        if ((pass === 1) !== on) continue;
-        const [ax, ay] = this.toScreen(n, r);
-        const [bx, by] = this.toScreen(m, r);
-        if (!inView(ax, ay, 60) && !inView(bx, by, 60)) continue;
-        const lit = on && this.inView(n.id) && this.inView(m.id);
-        c.strokeStyle = lit ? this.modeColor(n.id) : this.css("--border");
-        c.globalAlpha = on && !lit ? 0.25 : 1;
-        c.lineWidth = lit ? 2.4 : 1;
-        c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
-        c.globalAlpha = 1;
+      const [ox, oy] = this.toScreen({ x: 0, y: 0 }, r);
+      c.strokeStyle = pal.connector; c.globalAlpha = .13;
+      c.lineWidth = 1;
+      for (const wr of [3500, 7000, 10500]) {
+        c.beginPath(); c.arc(ox, oy, wr * this.scale, 0, 7); c.stroke();
       }
+      c.globalAlpha = 1;
+      if (this.ascCenter) {
+        const [ax, ay] = this.toScreen(this.ascCenter, r);
+        const ar = Math.max(70, this.ascCenter.r * this.scale * 1.15);
+        if (inView(ax, ay, ar)) {
+          const halo = c.createRadialGradient(ax, ay, 8, ax, ay, ar);
+          const rgb = pal.cyan.match(/[0-9a-f]{2}/gi)
+            .map(h => parseInt(h, 16)).join(",");
+          halo.addColorStop(0, `rgba(${rgb},${pal.light ? .16 : .20})`);
+          halo.addColorStop(1, `rgba(${rgb},0)`);
+          c.save(); c.fillStyle = halo;
+          c.beginPath(); c.arc(ax, ay, ar, 0, 7); c.fill(); c.restore();
+        }
+      }
+      /* Edges: unallocated hairlines, allocated glow underlay +
+         bright core; allocated-but-other-set stays faint. */
+      for (const pass of [0, 1, 2])
+        for (const [n, m, on] of this.edges) {
+          const lit = on && this.inView(n.id) && this.inView(m.id);
+          if ((pass === 0) === lit) continue;
+          const [ax, ay] = this.toScreen(n, r);
+          const [bx, by] = this.toScreen(m, r);
+          if (!inView(ax, ay, 60) && !inView(bx, by, 60)) continue;
+          if (!lit) {
+            c.strokeStyle = on ? this.modeColor(n.id, n.asc)
+              : pal.connector;
+            c.globalAlpha = on ? .16 : (pal.light ? .30 : .34);
+            c.lineWidth = on ? 1.6 : 1;
+          } else if (pass === 1) {
+            c.strokeStyle = this.modeColor(n.id, n.asc);
+            c.globalAlpha = pal.light ? .34 : .30; c.lineWidth = 7;
+          } else {
+            c.strokeStyle = this.modeColor(n.id, n.asc);
+            c.globalAlpha = 1; c.lineWidth = lit ? 3.2 : 1;
+          }
+          c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+        }
+      c.globalAlpha = 1;
+      /* Nodes: unallocated first (dim, desaturated, thin ring),
+         allocated on top (full icon, gold/cyan ring + glow);
+         big nodes inner ring, ascendancy dashed outer ring. */
       const cell = this.TD.iconCell, cols = this.TD.iconCols;
-      for (const n of this.nodes.values()) {
-        const [x, y] = this.toScreen(n, r);
-        if (!inView(x, y, 40)) continue;
-        const on = this.inView(n.id), rad = this.radius(n);
+      const dim = this.dimAtlas();
+      const shape = (n, x, y, rad) => {
         c.beginPath();
-        c.arc(x, y, rad + 1.5, 0, 7);
-        c.fillStyle = this.css("--slot-bg"); c.fill();
-        if (n.icon >= 0 && iconImg && iconImg.complete
-            && iconImg.naturalWidth && rad >= 4.5) {
-          const size = rad * 1.9;
-          c.save();
-          c.beginPath(); c.arc(x, y, rad, 0, 7); c.clip();
-          c.globalAlpha = on ? 1 : 0.3;
-          c.drawImage(iconImg, (n.icon % cols) * cell,
+        if (n.t === "k") {
+          c.moveTo(x, y - rad * 1.3); c.lineTo(x + rad * 1.3, y);
+          c.lineTo(x, y + rad * 1.3); c.lineTo(x - rad * 1.3, y);
+          c.closePath();
+        } else c.arc(x, y, rad, 0, 7);
+      };
+      for (const pass of [0, 1]) for (const n of this.nodes.values()) {
+        const on = this.inView(n.id);
+        if ((pass === 1) !== on) continue;
+        const [x, y] = this.toScreen(n, r);
+        if (!inView(x, y, 44)) continue;
+        const big = n.t !== "n", col = this.modeColor(n.id, n.asc);
+        const rad = this.radius(n) * (on ? 1.14 : .92);
+        shape(n, x, y, rad + 1.6); c.fillStyle = pal.nodeBg;
+        c.globalAlpha = on ? .96 : .62; c.fill(); c.globalAlpha = 1;
+        const img = on ? iconImg : (dim || iconImg);
+        if (n.icon >= 0 && img && img.complete !== false
+            && (img.naturalWidth || img.width)
+            && rad >= (on || big ? 3.4 : 5.5)) {
+          const size = rad * 1.92;
+          c.save(); shape(n, x, y, rad); c.clip();
+          c.globalAlpha = on ? 1 : (pal.light ? .38 : .46);
+          c.drawImage(img, (n.icon % cols) * cell,
             Math.floor(n.icon / cols) * cell, cell, cell,
             x - size / 2, y - size / 2, size, size);
           c.restore();
         } else {
-          c.beginPath();
-          if (n.t === "k") {
-            c.moveTo(x, y - rad * 1.25); c.lineTo(x + rad * 1.25, y);
-            c.lineTo(x, y + rad * 1.25); c.lineTo(x - rad * 1.25, y);
-            c.closePath();
-          } else c.arc(x, y, rad, 0, 7);
-          c.fillStyle = on ? this.modeColor(n.id) : this.css("--dim");
-          c.globalAlpha = on ? 1 : 0.55; c.fill(); c.globalAlpha = 1;
+          shape(n, x, y, rad * (on ? .62 : .5));
+          c.fillStyle = on ? col : pal.ring;
+          c.globalAlpha = on ? .95 : .5; c.fill(); c.globalAlpha = 1;
         }
-        c.beginPath();
-        if (n.t === "k") {
-          c.moveTo(x, y - rad * 1.25); c.lineTo(x + rad * 1.25, y);
-          c.lineTo(x, y + rad * 1.25); c.lineTo(x - rad * 1.25, y);
-          c.closePath();
-        } else c.arc(x, y, rad, 0, 7);
-        c.strokeStyle = on ? this.modeColor(n.id) : this.css("--border");
-        c.lineWidth = on ? 2 : 1; c.stroke();
+        c.save();
+        if (on) { c.shadowColor = col; c.shadowBlur = 9; }
+        shape(n, x, y, rad); c.strokeStyle = on ? col : pal.ring;
+        c.globalAlpha = on ? 1 : (big ? (pal.light ? .6 : .85) : .5);
+        c.lineWidth = on ? 2.3 : (big ? 1.5 : 1);
+        c.stroke(); c.restore();
+        if (big) {
+          shape(n, x, y, rad * .8);
+          c.strokeStyle = on ? pal.goldBright : pal.ring;
+          c.globalAlpha = on ? .55 : .35; c.lineWidth = 1;
+          c.stroke(); c.globalAlpha = 1;
+        }
         if (n.t === "s") {
-          c.beginPath(); c.arc(x, y, rad * 0.45, 0, 7);
-          c.strokeStyle = on ? this.modeColor(n.id) : this.css("--dim");
-          c.lineWidth = 2; c.stroke();
+          c.beginPath(); c.arc(x, y, rad * .45, 0, 7);
+          c.strokeStyle = on ? col : pal.ring;
+          c.globalAlpha = on ? 1 : .6; c.lineWidth = 2;
+          c.stroke(); c.globalAlpha = 1;
+        }
+        if (on && (n.t === "c" || n.t === "a" || n.asc)) {
+          c.beginPath(); c.arc(x, y, rad + 4.5, 0, 7);
+          c.strokeStyle = col; c.globalAlpha = .75; c.lineWidth = 1.4;
+          if (n.asc) c.setLineDash([4, 3]);
+          c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
         }
         if (this.hl === n.id) {
-          c.beginPath(); c.arc(x, y, rad + 7, 0, 7);
-          c.strokeStyle = this.css("--good"); c.lineWidth = 2.5;
-          c.stroke();
-          c.beginPath(); c.arc(x, y, rad + 11, 0, 7);
-          c.globalAlpha = 0.5; c.stroke(); c.globalAlpha = 1;
+          c.beginPath(); c.arc(x, y, rad + 8, 0, 7);
+          c.strokeStyle = pal.good; c.lineWidth = 2.5; c.stroke();
+          c.beginPath(); c.arc(x, y, rad + 12, 0, 7);
+          c.globalAlpha = .5; c.stroke(); c.globalAlpha = 1;
         }
       }
+      const vg = c.createRadialGradient(r.width / 2, r.height / 2,
+        Math.min(r.width, r.height) * .42, r.width / 2, r.height / 2,
+        Math.hypot(r.width, r.height) * .58);
+      vg.addColorStop(0, "rgba(0,0,0,0)");
+      vg.addColorStop(1, pal.vignette);
+      c.fillStyle = vg; c.fillRect(0, 0, r.width, r.height);
     }
     nearest(e) {
       const r = this.cv.getBoundingClientRect();

@@ -14,7 +14,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(201,164,92,.14),tra
 .side-foot{margin-top:auto;display:grid;gap:10px}
 #langToggle,#themeToggle{padding:10px 12px;border-radius:10px;border:1px solid var(--gold-dim);background:var(--panel2);color:var(--gold-2);font-weight:700;cursor:pointer}
 .main{min-width:0;padding:26px clamp(16px,3vw,40px) 64px}
-.wrap{max-width:1180px;margin:0 auto}
+.wrap{max-width:none;margin:0 auto}
 .hero{border:1px solid var(--line2);border-top:3px double var(--gold);border-radius:var(--radius);background:linear-gradient(135deg,var(--panel2),transparent);padding:22px 24px;margin-bottom:20px}
 .hero h1{font-family:var(--serif);font-weight:600;letter-spacing:.01em;color:var(--gold-2)}
 .panel,.controls,.genbar{border:1px solid var(--line2);border-radius:var(--radius);background:var(--panel2);padding:20px;margin:0 0 20px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
@@ -40,7 +40,14 @@ footer{color:var(--mut);font-size:13px;line-height:1.6;padding:8px 4px}
  .bottom-nav button{justify-content:center;padding:12px 6px;font-size:14px}
  #langToggleMobile{position:fixed;top:10px;right:10px;z-index:60;padding:8px 12px;border-radius:999px;border:1px solid var(--gold-dim);background:var(--panel2);color:var(--gold-2);font-weight:800}
 }
-@media(min-width:861px){#langToggleMobile{display:none}}
+@media(min-width:861px){
+ #langToggleMobile{display:none}
+ /* Fluid desktop width (2026-12-24): no fixed content cap; the
+    viewport padding is the only margin, sidebar grows gently. */
+ .shell{grid-template-columns:clamp(232px,14vw,288px) minmax(0,1fr)}
+ .main{padding:26px clamp(20px,2.5vw,48px) 64px}
+ .wrap{width:100%;max-width:none;margin:0;padding:0 0 40px}
+}
 
 .support-warning{margin:8px 0;padding:9px 11px;border:1px solid #b7791f;border-left:4px solid #e0a32e;border-radius:8px;background:rgba(224,163,46,.14);color:var(--ink);font-size:13px;line-height:1.45}
 .support-warning a{color:var(--gold-2);font-weight:700}
@@ -144,4 +151,18 @@ body.generating summary[aria-disabled="true"]{pointer-events:none;opacity:.55}
 @media(prefers-reduced-motion:reduce){
  .genbar-track.genbar-indeterminate .genbar-fill{animation:none;left:0;width:38%;opacity:.75}
  .genbar-fill{transition:none}
+}
+
+/* Wide desktop: spend the extra width on equipment/stats and grids
+   instead of side margins. Mobile (<=860px) rules above untouched. */
+@media(min-width:1500px){
+ .panel,.controls,.genbar{padding:24px}
+ .sheet-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+ .doll{grid-template-rows:repeat(7,62px) auto;gap:6px;padding:16px}
+ .placeholders{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .portal-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .tree-split{grid-template-columns:minmax(0,1fr) 380px}
+}
+@media(min-width:2100px){
+ .portal-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 }

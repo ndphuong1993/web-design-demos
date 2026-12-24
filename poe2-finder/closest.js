@@ -239,10 +239,24 @@
       <span class="closest-delta-val">${esc(d.target ?? "—")} → ${
       actual}${diff}</span></div>`;
   }
+  /* Bundled item art via items.js resolver (exact -> unique/base
+     mapping -> category/slot representative). The listing icon URL
+     is never hotlinked; absent resolver (node tests) = no img. */
+  function iconHTML(name, base, slot, extra) {
+    const resolve = typeof globalThis !== "undefined"
+      && globalThis.itemIconSrc;
+    if (typeof resolve !== "function") return "";
+    const src = resolve(Object.assign(
+      { name, base, slot }, extra || {}), slot);
+    return src ? `<div class="ic-icon"><img src="${esc(src)}"
+      alt="" aria-hidden="true" loading="lazy" decoding="async"></div>`
+      : "";
+  }
   function cardHTML(item, result, verdict, cap, status) {
     const slot = item.slot || "";
     const target = `<div class="closest-side closest-target">
       <div class="closest-side-head">Generated target</div>
+      ${iconHTML(item.name, item.base, slot, item)}
       <div class="ic-name">${esc(item.displayName || item.name
         || item.base || slot)}</div>
       <div class="ic-base">${esc([item.base, slot]
@@ -284,6 +298,7 @@
         .filter(Boolean).join(" · ");
       listing = `<div class="closest-side"><div class="closest-side-head">
         Closest listing now — sample</div>
+        ${iconHTML(l.name, l.base, slot)}
         <div class="ic-name">${esc(l.name || l.base || slot)}</div>
         <div class="ic-base">${esc([l.base, slot]
           .filter(Boolean).join(" · "))}</div>

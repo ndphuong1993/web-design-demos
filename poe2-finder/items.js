@@ -202,18 +202,111 @@ async function validatePins() {
   }
   renderDoll();
 }
-/* Doll item icons keyed by base/unique (UAT2 fix 1). */
-function itemIconSrc(item) {
+/* Doll item icons keyed by base/unique (UAT2 fix 1; market
+   monograms 2026-12-24). Bundled art only — the listing icon URL
+   (item.icon / item.listing.icon) is never hotlinked. Market
+   listings carry arbitrary base types outside the 73 exact bundled
+   icons (Rage Saw on a Greatsword base rendered "G"), so resolve:
+   exact iconKey/base/name -> unique name->base + base->category
+   (uniques-data.js) -> backend iconFallbackKey/baseCategory ->
+   base-name keyword -> slot representative. Representative art is
+   category art, not the exact base; name/base text stays exact.
+   Keep ICON_FALLBACK_BY_CATEGORY in sync with the backend copy in
+   poe2-proof/service/item_display.py (cross-checked by tests). */
+const ICON_FALLBACK_BY_CATEGORY = {
+  amulet: "Crimson Amulet", axe: "Massive Greathammer",
+  belt: "Heavy Belt", body: "Champion Cuirass",
+  boots: "Elegant Greaves", bow: "Warmonger Bow",
+  claw: "Talon Claw", coin: "Iron Ring",
+  crossbow: "Gemini Crossbow", dagger: "Ornate Knife",
+  fishing: "Ornate Knife", flail: "Abyssal Flail",
+  flask: "Ultimate Life Flask", focus: "Hallowed Focus",
+  gloves: "Titan Mitts", helmet: "Sentinel Greathelm",
+  incursionlimb: "Titan Mitts", jewel: "Ruby",
+  mace: "Massive Greathammer", quiver: "Visceral Quiver",
+  ring: "Sapphire Ring", sceptre: "Omen Sceptre",
+  shield: "Aegis Buckler", spear: "Spiked Spear",
+  staff: "Ravenous Staff", sword: "Khanda",
+  talisman: "Maji Talisman", traptool: "Ornate Knife",
+  wand: "Twisted Wand", charm: "Stone Charm",
+};
+const ICON_FALLBACK_BY_SLOT = {
+  "Weapon 1": "Khanda", "Weapon 2": "Aegis Buckler",
+  "Weapon 1 Swap": "Khanda", "Weapon 2 Swap": "Aegis Buckler",
+  Helmet: "Sentinel Greathelm", "Body Armour": "Champion Cuirass",
+  Gloves: "Titan Mitts", Boots: "Elegant Greaves",
+  Amulet: "Crimson Amulet", "Ring 1": "Sapphire Ring",
+  "Ring 2": "Sapphire Ring", "Ring 3": "Sapphire Ring",
+  Belt: "Heavy Belt", "Flask 1": "Ultimate Life Flask",
+  "Flask 2": "Ultimate Mana Flask", "Charm 1": "Stone Charm",
+  "Charm 2": "Stone Charm", "Charm 3": "Stone Charm",
+  "Jewel 1": "Ruby",
+};
+const ICON_KEYWORDS = [
+  [/crossbow/i, "Gemini Crossbow"],
+  [/quarterstaff/i, "Razor Quarterstaff"],
+  [/greatsword|sword|blade|scimitar|cutlass|falchion|kopis/i, "Khanda"],
+  [/greathammer|greatclub|mace|hammer|club/i, "Massive Greathammer"],
+  [/\bbow\b/i, "Warmonger Bow"], [/spear/i, "Spiked Spear"],
+  [/wand/i, "Twisted Wand"], [/sceptre/i, "Omen Sceptre"],
+  [/talisman/i, "Maji Talisman"], [/focus/i, "Hallowed Focus"],
+  [/quiver/i, "Visceral Quiver"],
+  [/shield|buckler/i, "Aegis Buckler"],
+  [/amulet|pendant|chain/i, "Crimson Amulet"],
+  [/ring|signet|hoop/i, "Sapphire Ring"],
+  [/belt|obi/i, "Heavy Belt"],
+  [/mana flask/i, "Ultimate Mana Flask"],
+  [/flask/i, "Ultimate Life Flask"], [/charm/i, "Stone Charm"],
+  [/helm|hood|tiara|circlet|crown|mask/i, "Sentinel Greathelm"],
+  [/cuirass|plate|raiment|garb|robe|vest|coat|mantle|armour|armor/i,
+    "Champion Cuirass"],
+  [/gloves|mitts|bracers|gauntlets/i, "Titan Mitts"],
+  [/boots|greaves|slippers|sandals/i, "Elegant Greaves"],
+  [/knife|dagger/i, "Ornate Knife"], [/claw/i, "Talon Claw"],
+  [/flail/i, "Abyssal Flail"], [/\baxe\b/i, "Massive Greathammer"],
+  [/staff/i, "Ravenous Staff"],
+];
+let _uniqueIconMaps = null;
+function uniqueIconMaps() {
+  if (_uniqueIconMaps) return _uniqueIconMaps;
+  const byName = {}, baseCategory = {};
+  for (const u of (window.POE2_UNIQUES || {}).items || []) {
+    byName[u.name] = u;
+    if (!(u.base in baseCategory)) baseCategory[u.base] = u.category;
+  }
+  _uniqueIconMaps = { byName, baseCategory };
+  return _uniqueIconMaps;
+}
+function itemIconSrc(item, slotName) {
   if (!item) return null;
   const icons = window.POE2_ITEM_ICONS || {};
-  return icons[item.iconKey] || icons[item.base] || icons[item.name]
-    || null;
+  const exact = icons[item.iconKey] || icons[item.base]
+    || icons[item.name] || icons[item.baseType];
+  if (exact) return exact;
+  const maps = uniqueIconMaps();
+  const uniq = maps.byName[item.name];
+  if (uniq && icons[uniq.base]) return icons[uniq.base];
+  const category = item.baseCategory
+    || (uniq && uniq.category)
+    || maps.baseCategory[item.base || item.baseType];
+  const byCategory = icons[item.iconFallbackKey]
+    || icons[ICON_FALLBACK_BY_CATEGORY[category]];
+  if (byCategory) return byCategory;
+  const base = item.base || item.baseType || "";
+  if (/emerald/i.test(base) && icons.Emerald) return icons.Emerald;
+  if (/sapphire/i.test(base) && !/ring/i.test(base) && icons.Sapphire)
+    return icons.Sapphire;
+  for (const [re, key] of ICON_KEYWORDS)
+    if (re.test(base) && icons[key]) return icons[key];
+  return icons[ICON_FALLBACK_BY_SLOT[slotName || item.slot]] || null;
 }
+if (typeof window !== "undefined")
+  window.itemIconSrc = itemIconSrc;
 function slotIconHTML(key, slotName, item, img) {
   /* Real item art only. Empty slots render no icon at all —
      no silhouette/sample art that reads as an equipped item. */
   if (!item) return `<span class="sicon slot-empty-icon" aria-hidden="true"></span>`;
-  const src = itemIconSrc(item);
+  const src = itemIconSrc(item, slotName);
   if (src) return `<img class="sicon item-art" src="${src}" alt=""
     aria-hidden="true" loading="lazy" decoding="async">`;
   const mono = (item.base || item.name || slotName)
