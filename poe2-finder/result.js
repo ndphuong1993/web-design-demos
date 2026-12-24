@@ -265,8 +265,8 @@
       : ""}${esc(g.line)}</span><span class="tier-side">${
       tierBadge(g)}</span></div>`;
     const tierNote = groups.some(g => g.tier)
-      ? `<div class="tier-note">Tier = rank by mod level within its group on this base (pinned PoB data, item level 82 assumed; T1 highest). Range = that tier's roll range.</div>`
-      : "";
+      ? `<div class="tier-note">${esc(item.tierNote || "Tiers at assumed item level 82")} · Tier = rank by mod level within its group on this base (pinned PoB data; T1 highest). Range = that tier's roll range.</div>`
+      : item.tierNote ? `<div class="tier-note">${esc(item.tierNote)}</div>` : "";
     const prefixes = groups.filter(g => g.kind === "Prefix");
     const suffixes = groups.filter(g => g.kind === "Suffix");
     const unmarked = groups.filter(g => !g.kind);

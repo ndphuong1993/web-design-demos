@@ -15,8 +15,9 @@
     const p = resp && resp.preset;
     if (!p || p.name === "dps") return "";
     if (p.pickIndex === null)
-      return `<p class="note preset-line"><strong>${
-        esc(p.name)} preset:</strong> ${esc(p.note || "")}</p>`;
+      return `<p class="note preset-line benchmark fail"><strong>NOT ${
+        esc(p.name)}/T15-ready — no candidate passes the defence benchmark.</strong> ${
+        esc(p.note || "")} Closest defence combo shown; do not take this into maps as ${esc(p.name)}.</p>`;
     const isPick = row.presetPick || p.pickIndex === undefined
       || (resp.results && resp.results[p.pickIndex] === row);
     if (!isPick) return "";
