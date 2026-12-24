@@ -104,9 +104,7 @@
      tabs filter the cards (CSS). view: set1|set2|both. */
   function pairCardsHTML(row, view) {
     const ws = normalize(row);
-    if (!row) return `<p class="note">Weapon sets appear here `
-      + `after Generate — Set 1 main pair and Set 2 swap pair, `
-      + `explicit even when Set 2 is empty.</p>`;
+    if (!row) return "";
     if (!ws) return `<p class="note ws-not-stored" role="note">`
       + `Weapon-set data not stored in this result — re-run `
       + `Generate to see Set 1 / Set 2. Nothing is guessed from `

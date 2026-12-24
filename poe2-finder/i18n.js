@@ -52,6 +52,9 @@ var dict={
 "Restored from Finder history.":"Đã khôi phục từ lịch sử Finder.",
 "Generate cancelled":"Generate đã huỷ","Generate failed":"Generate thất bại",
 "No result was calculated and no numbers are shown; your selections and pins are kept exactly as they were.":"Không có kết quả nào được tính và không hiện số nào; lựa chọn và pin của anh được giữ nguyên như cũ.",
+"No result yet — stats appear here from the real calc output once Generate has run. Nothing is pre-filled.":"Chưa có kết quả — chỉ số sẽ hiện ở đây từ kết quả tính thật sau khi Generate chạy. Không có gì điền sẵn.",
+"No skills yet — skill gems appear here from the real calc output once Generate has run.":"Chưa có skill — ngọc skill sẽ hiện ở đây từ kết quả tính thật sau khi Generate chạy.",
+"Run Generate and select a build — its calculated passive tree appears here.":"Chạy Generate và chọn một build — cây passive đã tính sẽ hiện ở đây.",
 "Loading POE2 Best Build Finder…":"Đang tải POE2 Best Build Finder…"};
 var lang=defaultLang;
 try{lang=localStorage.getItem('poe2-finder-lang')||defaultLang}catch(e){}

@@ -19,39 +19,9 @@ function renderStats() {
       { main: state.sel.main, enemy: state.enemy });
     return;
   }
-  const main = state.sel.main, second = state.mode.second==="pin" ? state.sel.second : null;
-  const sup = state.supports.filter(s=>s.mode==="pin"&&s.value).map(s=>s.value);
-  const enemyLabel = {mapping:"mapping",boss:"map boss",pinnacle:"pinnacle boss"}[state.enemy];
   $("#stats").innerHTML = `
-    <p class="note">No candidate selected yet — numbers appear here from the real calc output once Generate has run.</p>
-    <h3>Character</h3>
-    ${kv("Class / Ascendancy", esc((state.sel.class||"Open")+" / "+(state.sel.ascendancy||"Open")))}
-    ${kv("Level", state.level)}
-    ${kv("Passive points","— / 113")}
-    ${kv("Ascendancy points","— / 8")}
-    <h3>Defensive</h3>
-    ${kv("Effective HP (TotalEHP)","— not reported")}
-    ${kv("Life","— not reported")}
-    ${kv("Energy Shield","— not reported")}
-    <div class="kv"><span class="k">Resistances (F / C / L / Chaos)</span>
-      <span class="v"><b class="r-fire">—</b> / <b class="r-cold">—</b> /
-      <b class="r-light">—</b> / <b class="r-chaos">—</b></span></div>
-    ${kv("Resist gate (75% elemental)","—")}
-    ${kv("Resist gear", state.mode.resist==="open" ? "Open — varied" : state.sel.resist)}
-    <h3>Recovery</h3>
-    ${kv("Life / ES recovery","— not reported")}
-    ${kv("Spirit reserved", state.topSpirit ? state.topSpirit.reserved+" / "+state.topSpirit.total+" ("+state.topSpirit.unreserved+" unreserved)" : "— not reported")}
-    <h3>Main skills</h3>
-    <div class="skillbox"><div class="top">
-      ${main?icon("skills",main,28):icon("skills",null,28)}
-      ${second?icon("skills",second,28):""}
-      <div><b>${esc(main||"No main skill pinned")}${second?" + "+esc(second):""}</b>
-      <div class="note">${sup.length?esc(sup.join(" · ")):"Supports are calculated by Generate unless pinned"}</div></div>
-      <span class="dpschip">—</span></div></div>
-    <p class="note">FullDPS vs ${enemyLabel} enemy (level 82). No damage-type split is shown —
-    the calc does not report one yet.</p>
-    ${kv("TotalDPS","— not reported")}
-    ${kv("Cost","unknown — not measured yet")}`;
+    <p class="note">No result yet — stats appear here from the real
+    calc output once Generate has run. Nothing is pre-filled.</p>`;
 }
 function renderTree() {
   /* C+B passive tree viewer (tree.js): compact summary card here,
@@ -149,7 +119,12 @@ function renderSkills() {
         ${state.skillPinOpen ? "open" : ""}>
         <summary>Pin supports / change selection</summary>
         <div class="det-body">${pin}</div></details>`
-    : pin;
+    : `<p class="note">No skills yet — skill gems appear here from
+        the real calc output once Generate has run.</p>
+        <details class="sheet-details pin-skills"
+        ${state.skillPinOpen ? "open" : ""}>
+        <summary>Pin supports / change selection</summary>
+        <div class="det-body">${pin}</div></details>`;
   const det = $("#skillGroups .pin-skills");
   if (det) {
     det.ontoggle = () => { state.skillPinOpen = det.open; };

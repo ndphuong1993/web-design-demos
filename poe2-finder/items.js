@@ -210,21 +210,14 @@ function itemIconSrc(item) {
     || null;
 }
 function slotIconHTML(key, slotName, item, img) {
-  /* Real item art keyed by base/unique name (UAT2 blank-doll fix);
-     generic slot silhouette only for genuinely empty slots. */
+  /* Real item art only. Empty slots render no icon at all —
+     no silhouette/sample art that reads as an equipped item. */
+  if (!item) return `<span class="sicon slot-empty-icon" aria-hidden="true"></span>`;
   const src = itemIconSrc(item);
   if (src) return `<img class="sicon item-art" src="${src}" alt=""
     aria-hidden="true" loading="lazy" decoding="async">`;
-  if (item) {
-    const mono = (item.base || item.name || slotName)
-      .split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-    return `<span class="sicon mono item-mono" aria-hidden="true">${
-      esc(mono)}</span>`;
-  }
-  if (key.startsWith("jewel") || !img)
-    return `<span class="sicon mono" aria-hidden="true">${
-      esc(slotName.replace("Jewel ", "J").slice(0, 2))}</span>`;
-  let use = img;
-  return `<img class="sicon slot-silhouette" src="${SLOT_ICONS[use]}"
-    alt="" aria-hidden="true">`;
+  const mono = (item.base || item.name || slotName)
+    .split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+  return `<span class="sicon mono item-mono" aria-hidden="true">${
+    esc(mono)}</span>`;
 }

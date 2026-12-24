@@ -18,16 +18,6 @@ const CLASS_WEAPONS = {
   Shadow:["Ornate Knife","Physical Damage",PHYS_TIERS],
   Duelist:["Khanda","Physical Damage",PHYS_TIERS],
 };
-const RESIST_SET = [
-  ["Helmet","Test Helm","Rusted Greathelm",["+25% to Fire Resistance","+25% to Cold Resistance"]],
-  ["Body Armour","Test Body","Rusted Cuirass",["+25% to Fire Resistance","+25% to Lightning Resistance","+10% to all Elemental Resistances"]],
-  ["Gloves","Test Gloves","Stocky Mitts",["+25% to Cold Resistance","+25% to Lightning Resistance"]],
-  ["Boots","Test Boots","Rough Greaves",["+25% to Fire Resistance","+25% to Cold Resistance"]],
-  ["Amulet","Test Amulet","Crimson Amulet",["+25% to Fire Resistance","+25% to Lightning Resistance"]],
-  ["Ring 1","Test Ring One","Iron Ring",["+25% to Cold Resistance","+25% to Lightning Resistance"]],
-  ["Ring 2","Test Ring Two","Iron Ring",["+25% to Fire Resistance","+25% to Cold Resistance"]],
-  ["Belt","Test Belt","Rawhide Belt",["+25% to Fire Resistance","+25% to Lightning Resistance"]],
-];
 function isSlice() {
   return D.tops.some(t => t.class===state.sel.class
     && t.ascendancy===state.sel.ascendancy && t.skill===state.sel.main);
@@ -311,16 +301,10 @@ function slotNameForKey(key) {
   return j ? "Jewel " + j[1] : "Weapon 1";
 }
 function previewItems() {
-  const [base, modKind] = templateWeapon();
-  let items = [{slot:"Weapon 1", name:base, base, rarity:null,
-    mods:[tierRoll().slice(1)+" increased "+modKind], provenance:"template"}];
-  if (state.mode.resist==="pin" && state.sel.resist==="on")
-    for (const [slot,name,b,mods] of RESIST_SET)
-      items.push({slot,name,base:b,rarity:"RARE",mods,provenance:"template"});
-  items = items.filter(i => !state.pinnedItems[i.slot]);
-  for (const p of pinnedPayload())
-    items.push(parsePinnedLocal(p.slot, p.text));
-  return items;
+  /* Blank/New: Result stays empty. Only items the user pinned
+     themselves preview here; generated/restored rows fill the
+     doll via state.topItems. No template/resist sample items. */
+  return pinnedPayload().map(p => parsePinnedLocal(p.slot, p.text));
 }
 function dollItems() {
   const src = (state.topItems || previewItems()).slice();
@@ -336,13 +320,6 @@ function slotDisplay(key, slotName, items) {
   const item = items[slotName];
   if (item) return {name:item.displayName||item.name||item.base,
     label:slotName, item};
-  if (state.topItems) return {name:"Empty", label:slotName, item:null};
-  if (state.mode.resist==="open") {
-    const piece = RESIST_SET.find(r=>r[0]===slotName);
-    if (piece) return {name:"Resist gear?", label:slotName,
-      item:{slot:slotName,name:piece[1],base:piece[2],rarity:"RARE",
-            mods:piece[3],provenance:"template",varied:true}};
-  }
   return {name:"Empty", label:slotName, item:null};
 }
 function slotButton(key, slotName, cls, img, items, secondary) {
@@ -355,9 +332,7 @@ function slotButton(key, slotName, cls, img, items, secondary) {
     ? `<span class="pinstate">${state.pinnedMeta[slotName]
         && state.pinnedMeta[slotName].source === "catalog"
         ? "Pinned unique" : "Pinned mine"}</span>`
-    : key === "weapon" && !state.topItems
-    ? `<span class="pinstate">${state.mode.tier === "pin"
-        ? "Pinned tier" : "Tier assumed"}</span>` : "";
+    : "";
   /* Augment dots: filled=rune calculated, hollow=empty; none=no
      sockets on base (jewellery/flask/charm/jewel) or preview. */
   const sockList=d.item&&Array.isArray(d.item.sockets)?d.item.sockets:null;
@@ -415,16 +390,13 @@ function renderDoll() {
         : /^Jewel /.test(item.slot)
         ? "passive-tree jewel · " + (item.provenance || "archetype")
           + (item.nodeId ? " · socket node " + item.nodeId : "")
-        : item.slot==="Weapon 1" && !state.topItems
-        ? "template weapon, "+(state.mode.tier==="pin"?state.sel.tier:"Floor")+" tier"
         : (state.topGearSet&&state.topGearSet!=="resist-test-set"
           ? "archetype gear target (legal rare set, not a market item)"
           : "template resist gear (test set)"))
-      +(item.varied?" · resist axis Open — Generate tries on and off":"")
       +(state.topItems
         ? (state.selectedIndex ? " · from selected Generate candidate"
                                : " · from top Generate candidate")
-        : " · template preview")
+        : " · pinned by you, not calculated yet")
     : "";
   const cfg = window.POE2_CALC || {};
   const pinTools = `<div class="pineditor">
@@ -483,7 +455,7 @@ function renderDoll() {
     delete state.pinnedItems[state.pinSlot];
     delete state.pinnedMeta[state.pinSlot];
     state.topItems = null; state.emptySlots = null;
-    state.pinMsg = state.pinSlot+" pin cleared — template/Open again.";
+    state.pinMsg = state.pinSlot+" pin cleared — slot empty/Open again.";
     state.pinMsgKind = "good";
     renderAll();
   };

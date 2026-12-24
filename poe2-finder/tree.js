@@ -114,6 +114,7 @@ window.POE2_TREE = (() => {
         on first open.</span></div>
         <div class="tree-expand" ${open ? "" : "hidden"}></div>`;
     }
+    if (!row) return action;
     return `
     <div class="chips"><span class="chip">${row
       ? esc(pts.regularUsed) + " / " + esc(pts.regularBudget)
@@ -130,7 +131,7 @@ window.POE2_TREE = (() => {
     <div class="inset"><b>${asc && ctx.icon
       ? ctx.icon("ascendancies", asc, 24) + " " : ""}Ascendancy</b>
       <p>${asc ? esc(asc) + " — allocated nodes are lit in the tree below."
-              : "No ascendancy pinned — only the pinned template's nodes apply."}</p></div>
+              : "No ascendancy pinned yet."}</p></div>
     ${wsCountsHTML(row, ctx)}
     ${action}
     <p class="note">Generate ranks DPS / balanced / defence full-tree
