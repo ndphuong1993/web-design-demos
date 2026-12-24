@@ -25,7 +25,15 @@
 window.POE2_TREE = (() => {
   const KIND = { n: "Passive", o: "Notable", k: "Keystone",
     s: "Jewel socket", c: "Class start", a: "Ascendancy start" };
-  const BASE_R = { n: 3.2, o: 6, k: 8, s: 7, c: 7, a: 7 };
+  const BASE_R = { n: 3, o: 5.6, k: 7.4, s: 6.4, c: 6.4, a: 6.4 };
+  /* Owner 2026-12-24: nodes overlapped whole-tree. Screen radius
+     follows zoom (detail ~0.49 at whole-tree scale .027, 1 near
+     .075, capped deep zoom); allocated slightly larger so the
+     path/notables stay legible without becoming blobs. */
+  const treeDetail = scale => Math.max(.28, Math.min(2.1,
+    Math.pow(Math.max(scale, .004) / .075, .7)));
+  const nodeRadius = (type, scale, on) => (BASE_R[type] || 3)
+    * treeDetail(scale) * (on ? 1.13 : .8);
   let loadPromise = null, data = null, iconImg = null;
   let openKey = null; /* row key whose tree is expanded (survives
                          re-renders of the sheet) */
@@ -474,16 +482,13 @@ window.POE2_TREE = (() => {
       return [(n.x - this.cx) * this.scale + r.width / 2,
               (n.y - this.cy) * this.scale + r.height / 2];
     }
-    radius(n) {
-      return BASE_R[n.t]
-        * Math.max(0.45, Math.min(2.2, this.scale * 46));
-    }
     draw() {
       const cv = this.cv, r = cv.getBoundingClientRect();
       if (r.width < 10 || r.height < 10) return;
       const dpr = window.devicePixelRatio || 1;
       cv.width = r.width * dpr; cv.height = r.height * dpr;
       const c = cv.getContext("2d"), pal = this.palette();
+      const detail = treeDetail(this.scale);
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.lineCap = "round"; c.lineJoin = "round";
       /* Backdrop: radial core -> edge, world guide rings,
@@ -505,7 +510,7 @@ window.POE2_TREE = (() => {
       c.globalAlpha = 1;
       if (this.ascCenter) {
         const [ax, ay] = this.toScreen(this.ascCenter, r);
-        const ar = Math.max(70, this.ascCenter.r * this.scale * 1.15);
+        const ar = Math.max(42, this.ascCenter.r * this.scale * 1.15);
         if (inView(ax, ay, ar)) {
           const halo = c.createRadialGradient(ax, ay, 8, ax, ay, ar);
           const rgb = pal.cyan.match(/[0-9a-f]{2}/gi)
@@ -529,13 +534,15 @@ window.POE2_TREE = (() => {
             c.strokeStyle = on ? this.modeColor(n.id, n.asc)
               : pal.connector;
             c.globalAlpha = on ? .16 : (pal.light ? .30 : .34);
-            c.lineWidth = on ? 1.6 : 1;
+            c.lineWidth = (on ? 1.6 : 1) * Math.min(1, detail + .25);
           } else if (pass === 1) {
             c.strokeStyle = this.modeColor(n.id, n.asc);
-            c.globalAlpha = pal.light ? .34 : .30; c.lineWidth = 7;
+            c.globalAlpha = pal.light ? .34 : .30;
+            c.lineWidth = 7 * Math.min(1.15, detail);
           } else {
             c.strokeStyle = this.modeColor(n.id, n.asc);
-            c.globalAlpha = 1; c.lineWidth = lit ? 3.2 : 1;
+            c.globalAlpha = 1;
+            c.lineWidth = 3.2 * Math.min(1.15, detail + .15);
           }
           c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
         }
@@ -559,13 +566,14 @@ window.POE2_TREE = (() => {
         const [x, y] = this.toScreen(n, r);
         if (!inView(x, y, 44)) continue;
         const big = n.t !== "n", col = this.modeColor(n.id, n.asc);
-        const rad = this.radius(n) * (on ? 1.14 : .92);
-        shape(n, x, y, rad + 1.6); c.fillStyle = pal.nodeBg;
+        const rad = nodeRadius(n.t, this.scale, on);
+        shape(n, x, y, rad + Math.min(1.6, .35 + detail * .8));
+        c.fillStyle = pal.nodeBg;
         c.globalAlpha = on ? .96 : .62; c.fill(); c.globalAlpha = 1;
         const img = on ? iconImg : (dim || iconImg);
         if (n.icon >= 0 && img && img.complete !== false
             && (img.naturalWidth || img.width)
-            && rad >= (on || big ? 3.4 : 5.5)) {
+            && rad >= (on || big ? 3.2 : 5)) {
           const size = rad * 1.92;
           c.save(); shape(n, x, y, rad); c.clip();
           c.globalAlpha = on ? 1 : (pal.light ? .38 : .46);
@@ -579,25 +587,28 @@ window.POE2_TREE = (() => {
           c.globalAlpha = on ? .95 : .5; c.fill(); c.globalAlpha = 1;
         }
         c.save();
-        if (on) { c.shadowColor = col; c.shadowBlur = 9; }
+        if (on) { c.shadowColor = col;
+          c.shadowBlur = 9 * Math.min(1, detail); }
         shape(n, x, y, rad); c.strokeStyle = on ? col : pal.ring;
         c.globalAlpha = on ? 1 : (big ? (pal.light ? .6 : .85) : .5);
-        c.lineWidth = on ? 2.3 : (big ? 1.5 : 1);
+        c.lineWidth = (on ? 2.3 : (big ? 1.5 : 1))
+          * Math.min(1, .45 + detail * .55);
         c.stroke(); c.restore();
-        if (big) {
+        if (big && rad >= 4) {
           shape(n, x, y, rad * .8);
           c.strokeStyle = on ? pal.goldBright : pal.ring;
           c.globalAlpha = on ? .55 : .35; c.lineWidth = 1;
           c.stroke(); c.globalAlpha = 1;
         }
-        if (n.t === "s") {
+        if (n.t === "s" && rad >= 3.5) {
           c.beginPath(); c.arc(x, y, rad * .45, 0, 7);
           c.strokeStyle = on ? col : pal.ring;
           c.globalAlpha = on ? 1 : .6; c.lineWidth = 2;
           c.stroke(); c.globalAlpha = 1;
         }
         if (on && (n.t === "c" || n.t === "a" || n.asc)) {
-          c.beginPath(); c.arc(x, y, rad + 4.5, 0, 7);
+          c.beginPath();
+          c.arc(x, y, rad + Math.max(2, 4.5 * detail), 0, 7);
           c.strokeStyle = col; c.globalAlpha = .75; c.lineWidth = 1.4;
           if (n.asc) c.setLineDash([4, 3]);
           c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
@@ -682,5 +693,5 @@ window.POE2_TREE = (() => {
     }
   }
 
-  return { cardHTML, listHTML, wire, rootIds };
+  return { cardHTML, listHTML, wire, rootIds, nodeRadius };
 })();
