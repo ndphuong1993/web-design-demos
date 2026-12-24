@@ -67,6 +67,27 @@
       + `${esc(w.text[l])} <a href="${esc(w.issue)}" `
       + `target="_blank" rel="noopener noreferrer">PoB #3014</a></p>`;
   }
+  /* Estimated DPS if PoB fixed (Owner 2026-12-24): backend recalc
+     same build with equivalent custom modifier; display only. */
+  function estimateHTML(est, lang, version) {
+    if (!est || !activeFor("Pure Brutality", version)) return "";
+    const l = langOf(lang);
+    const fmt = n => Math.round(n).toLocaleString("en-US");
+    const pct = (est.estimatedPct >= 0 ? "+" : "")
+      + Number(est.estimatedPct).toFixed(1) + "%";
+    const label = l === "vi"
+      ? "DPS ước lượng nếu PoB sửa lỗi Pure Brutality"
+      : "DPS estimated if fixed (Pure Brutality)";
+    const note = l === "vi"
+      ? "ước lượng bằng custom modifier tương đương trong PoB, "
+        + "không vá PoB, xếp hạng giữ nguyên"
+      : "estimate via equivalent PoB custom modifier, PoB not "
+        + "patched, ranking unchanged";
+    return `<p class="support-warning support-estimate" role="note">⚠ `
+      + `${esc(label)}: <b>${fmt(est.currentFullDPS)} → `
+      + `${fmt(est.estimatedFullDPS)} (${esc(pct)})</b> · `
+      + `${esc(note)}</p>`;
+  }
   /* Picker dropdown options are rendered by app.js; annotate the
      affected option in place (idempotent, version-scoped). */
   function annotate(root) {
@@ -82,7 +103,7 @@
       });
   }
   const api = { WARNINGS, warningFor, activeFor, text,
-    badgeHTML, cardHTML, annotate };
+    badgeHTML, cardHTML, estimateHTML, annotate };
   if (typeof module !== "undefined" && module.exports)
     module.exports = api;
   if (typeof window !== "undefined") {

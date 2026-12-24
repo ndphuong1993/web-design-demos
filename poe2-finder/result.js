@@ -72,6 +72,9 @@
         ${chip("Life", num(row.life))}
         ${chip("Spirit", num(spirit.reserved) + "/" + num(spirit.total))}
       </div>
+      ${window.POE2_SUPPORT_WARNINGS
+        ? window.POE2_SUPPORT_WARNINGS.estimateHTML(
+            row.pureBrutalityEstimate) : ""}
       ${presetLineHTML(row, resp)}
       ${qbtn("tipDps", "What FullDPS means")}
       ${tipHTML("tipDps", `FullDPS is PoB's roll-up over all skill
