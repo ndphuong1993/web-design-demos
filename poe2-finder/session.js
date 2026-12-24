@@ -48,7 +48,9 @@
       catalogSlot: "all", weaponSetView: "both",
       treeSetView: "combined", lastResult: null, pending: null,
       selectedIndex: 0,
-      budgetCaps: { totalDivine: null, perSlot: {} },
+      buildMode: "market",
+      budgetCaps: { totalDivine: null, perSlotEnabled: false,
+        perSlot: {}, perSlotSelected: [] },
     };
   }
 
@@ -137,6 +139,8 @@
       ? raw.selectedIndex : 0;
     s.lastResult = validateLastResult(raw.lastResult);
     s.pending = validatePending(raw.pending);
+    s.buildMode = oneOf(raw.buildMode, ["market", "generated"],
+      d.buildMode);
     s.budgetCaps = validateBudgetCaps(raw.budgetCaps);
     return s;
   }
@@ -167,17 +171,30 @@
      only, known slots only; anything else degrades to uncapped. */
   const BUDGET_SLOTS = SLOTS.concat(["Jewel 2", "Jewel 3", "Jewel 4",
     "Jewel 5", "Jewel 6"]);
+  const MAIN_BUDGET_SLOTS = ["Weapon 1", "Weapon 2", "Helmet",
+    "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1",
+    "Ring 2", "Ring 3", "Belt"];
   function validateBudgetCaps(c) {
-    const out = { totalDivine: null, perSlot: {} };
+    const out = { totalDivine: null, perSlotEnabled: false,
+      perSlot: {}, perSlotSelected: [] };
     if (!isObj(c)) return out;
     if (Number.isFinite(c.totalDivine) && c.totalDivine > 0
         && c.totalDivine <= 1000000) out.totalDivine = c.totalDivine;
+    out.perSlotEnabled = c.perSlotEnabled === true;
     if (isObj(c.perSlot))
       for (const slot of BUDGET_SLOTS) {
         const v = c.perSlot[slot];
         if (Number.isFinite(v) && v > 0 && v <= 1000000)
           out.perSlot[slot] = v;
       }
+    if (Array.isArray(c.perSlotSelected)) {
+      for (const slot of c.perSlotSelected)
+        if (MAIN_BUDGET_SLOTS.includes(slot)
+            && !out.perSlotSelected.includes(slot))
+          out.perSlotSelected.push(slot);
+    } else /* legacy caps: valued main slots were chosen */
+      out.perSlotSelected = MAIN_BUDGET_SLOTS.filter(
+        slot => out.perSlot[slot] !== undefined);
     return out;
   }
   function minimalSession(s) {
@@ -189,7 +206,9 @@
       pinSlot: s.pinSlot, weaponSetView: s.weaponSetView,
       treeSetView: s.treeSetView, pending: s.pending, lastResult: null,
       selectedIndex: s.selectedIndex || 0,
-      budgetCaps: s.budgetCaps || { totalDivine: null, perSlot: {} } };
+      buildMode: s.buildMode || "market",
+      budgetCaps: s.budgetCaps || { totalDivine: null,
+        perSlotEnabled: false, perSlot: {}, perSlotSelected: [] } };
   }
   function loadSession(storage, data) {
     try {
@@ -258,7 +277,7 @@
       treeSetView: state.treeSetView, lastResult: current ? current.lastResult : null,
       pending: current ? current.pending : null,
       selectedIndex: state.selectedIndex || 0,
-      budgetCaps: state.budgetCaps || null,
+      buildMode: state.buildMode, budgetCaps: state.budgetCaps || null,
     }, dataLists());
   }
   function forcePersist() {
@@ -288,7 +307,7 @@
     state.catalogQuery = s.catalogQuery; state.catalogSlot = s.catalogSlot;
     state.weaponSetView = s.weaponSetView;
     state.treeSetView = s.treeSetView;
-    state.budgetCaps = s.budgetCaps;
+    state.buildMode = s.buildMode; state.budgetCaps = s.budgetCaps;
     document.documentElement.dataset.theme = s.theme;
     const toggle = document.querySelector("#themeToggle");
     if (toggle)

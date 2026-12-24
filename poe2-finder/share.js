@@ -25,14 +25,17 @@
       pinnedItems: state.pinnedItems || {},
       pinnedMeta: state.pinnedMeta || {},
       pinSlot: state.pinSlot, slot: state.slot, sort: state.sort,
-      budgetCaps: state.budgetCaps || { totalDivine: null, perSlot: {} },
+      buildMode: state.buildMode || "market",
+      budgetCaps: state.budgetCaps || { totalDivine: null,
+        perSlotEnabled: false, perSlot: {}, perSlotSelected: [] },
       weaponSetView: state.weaponSetView,
       treeSetView: state.treeSetView,
     });
   }
   function buildPayload(state, row, resp, generatedAt) {
     return {
-      v: 1,
+      v: 1, mode: (resp && resp.mode) || state.buildMode || "market",
+      market: clone(resp && resp.market || null),
       selections: selectionsOf(state),
       row: clone(row),
       input: clone(resp && resp.input || null),
@@ -46,6 +49,7 @@
     ["calcRequest", p => { delete p.row.calcRequest; }],
     ["howToPlay", p => { delete p.row.howToPlay; }],
     ["notes", p => { p.notes = []; }],
+    ["marketPools", p => { if (p.market) delete p.market.pools; }],
     ["modDetails", p => (p.row.items || []).forEach(i => {
       delete i.modDetails; delete i.modGroups; })],
     ["tradeLinks", p => (p.row.items || []).forEach(i => {
@@ -191,13 +195,15 @@
     state.sel = v.sel; state.mode = v.mode; state.sockets = v.sockets;
     state.supports = v.supports; state.slot = v.slot; state.sort = v.sort;
     state.pinnedItems = v.pinnedItems; state.pinnedMeta = v.pinnedMeta;
-    state.pinSlot = v.pinSlot; state.budgetCaps = v.budgetCaps;
+    state.pinSlot = v.pinSlot; state.buildMode = v.buildMode;
+    state.budgetCaps = v.budgetCaps;
     state.weaponSetView = v.weaponSetView;
     state.treeSetView = v.treeSetView;
     const row = payload.row;
     state.resultResp = { results: [row], excluded: [], failures: [],
       notes: payload.notes || [], input: payload.input || null,
-      calculated: 1 };
+      mode: payload.mode || v.buildMode,
+      market: payload.market || null, calculated: 1 };
     state.selectedIndex = 0;
     state.selectedRow = row;
     state.topItems = row.items || [];

@@ -203,7 +203,10 @@ function selectAlternative(index) {
   state.emptySlots = row.emptySlots || null;
   state.synergyRows = rows.concat(resp.excluded || []);
   renderAll();
-  if (typeof startTradePricing === "function")
+  /* Market rows already carry real listing prices; async trade
+     pricing would duplicate/confuse. Generated rows keep it. */
+  if (typeof startTradePricing === "function"
+      && !(resp && (resp.mode === "market" || resp.market)))
     startTradePricing(row);
 }
 function renderResultSheet() {
@@ -227,9 +230,12 @@ function renderResultSheet() {
     getState: () => state, getRow: () => state.selectedRow,
     getResp: () => state.resultResp,
     generatedAt: () => state.resultRestoredAt || Date.now() });
-  exp.innerHTML = (window.POE2_CLOSEST && window.renderClosestPanel
+  const isMarket = resp.mode === "market" || !!resp.market;
+  exp.innerHTML = (window.POE2_MARKET
+      ? window.POE2_MARKET.panelHTML(resp, row) : "")
+    + (!isMarket && window.POE2_CLOSEST && window.renderClosestPanel
       ? window.renderClosestPanel() : "")
-    + R.tradePricesHTML(state.tradePrices)
+    + (isMarket ? "" : R.tradePricesHTML(state.tradePrices))
     + R.howToPlayHTML(row) + R.detailsHTML(resp, row)
     + R.alternativesHTML(resp, state.selectedIndex);
   if (window.wireClosestPanel) window.wireClosestPanel(exp);

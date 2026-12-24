@@ -39,13 +39,23 @@
     const c = isObj(caps) ? caps : {};
     const total = fin(c.totalDivine);
     const perSlot = {};
-    if (isObj(c.perSlot))
+    /* Shared Finder budget: per-slot caps apply only when the
+       Finder toggle is on (legacy caps without the flag keep
+       their valued slots). Unchosen slots stay uncapped. */
+    const perSlotEnabled = c.perSlotEnabled !== false;
+    const selected = Array.isArray(c.perSlotSelected)
+      ? c.perSlotSelected : null;
+    if (perSlotEnabled && isObj(c.perSlot))
       for (const [slot, v] of Object.entries(c.perSlot)) {
         const n = fin(v);
-        if (n !== null && n > 0) perSlot[slot] = n;
+        if (n !== null && n > 0
+            && (!selected || selected.includes(slot)))
+          perSlot[slot] = n;
       }
     return { totalDivine: total !== null && total > 0 ? total : null,
-             perSlot };
+             perSlotEnabled,
+             perSlot,
+             perSlotSelected: selected || Object.keys(perSlot) };
   }
   function buildPayload(league, items, caps) {
     const clean = cleanCaps(caps);
@@ -316,13 +326,6 @@
     const list = arr(items).filter(i => i && i.slot);
     const sum = summarize(list, st.results || {}, clean);
     const running = st.status === "running";
-    const capInput = (slot, val) => `<label class="budget-slot-cap">
-      <span>${esc(slot)}</span>
-      <input type="number" min="0" step="any" inputmode="decimal"
-        data-budget-slot="${esc(slot)}" value="${
-        val === undefined ? "" : esc(val)}"
-        placeholder="uncapped" aria-label="${esc(slot)} cap in divine">
-      </label>`;
     const totalLine = clean.totalDivine === null
       ? `Total: <span class="budget-verdict verdict-uncapped">uncapped</span>
          (default uncapped) · Known subtotal ${fmtDiv(sum.knownDivine)}
@@ -354,26 +357,26 @@
       minutes for a full set). The generated target stays what the
       calc numbers describe.</p>
       <div class="budget-controls">
-        <label class="budget-total-cap"><span>Total cap (divine)</span>
-          <input type="number" min="0" step="any" inputmode="decimal"
-            data-budget-total value="${clean.totalDivine === null
-              ? "" : esc(clean.totalDivine)}" placeholder="uncapped"
-            aria-label="Total budget cap in divine"></label>
+        <span class="note">Budget set in Finder (shared with
+        Market-first): ${esc(clean.totalDivine === null
+          ? "total uncapped"
+          : "total ≤ " + fmtDiv(clean.totalDivine) + " divine")}${
+          clean.perSlotEnabled
+            ? " · per-slot " + (Object.entries(clean.perSlot)
+                .map(([slot, v]) => esc(slot) + " ≤ " + fmtDiv(v))
+                .join(", ") || "none chosen")
+            : " · per-slot caps off"}. Edit it at the top of
+        Finder — one budget, no duplicate controls here
+        (blank = uncapped, default uncapped).</span>
         <button type="button" id="closestGo" class="generate"
           ${running ? "disabled" : ""}>Find closest real items</button>
         ${running ? `<span class="note" role="status">${
           esc(st.progressText || "Searching…")}</span>` : ""}
       </div>
-      <details class="sheet-details budget-slots"${st.capsOpen ? " open" : ""}>
-        <summary>Per-slot caps (divine — blank = uncapped, default uncapped)</summary>
-        <div class="det-body budget-slot-grid">${
-          list.map(i => capInput(i.slot, clean.perSlot[i.slot]))
-            .join("")}</div>
-      </details>
       <p class="budget-summary">${totalLine}${unverifiedLine}</p>
       ${ratesLine}
-      <p class="note">Caps are sent with the search and re-annotate
-      shown listings when edited; editing a cap does not re-search.
+      <p class="note">Caps are sent with the search; editing the
+      Finder budget does not re-search (selection ≠ execution).
       Original listing currency is always shown; divine-equiv comes
       from the calc, no rate is invented here.</p>
       ${st.status === "error" ? `<div class="downbox" role="alert">
@@ -484,22 +487,6 @@
   window.wireClosestPanel = function (root) {
     const panel = root && root.querySelector("#closestListings");
     if (!panel) return;
-    const readCaps = () => {
-      const total = panel.querySelector("[data-budget-total]");
-      const perSlot = {};
-      panel.querySelectorAll("[data-budget-slot]").forEach(inp => {
-        if (inp.value !== "") perSlot[inp.dataset.budgetSlot] = +inp.value;
-      });
-      state.budgetCaps = cleanCaps({
-        totalDivine: total && total.value !== "" ? +total.value : null,
-        perSlot });
-      persistSession();
-      renderResultSheet();
-    };
-    panel.querySelectorAll("[data-budget-total],[data-budget-slot]")
-      .forEach(inp => { inp.onchange = readCaps; });
-    const det = panel.querySelector(".budget-slots");
-    if (det) det.ontoggle = () => { state.closestCapsOpen = det.open; };
     const go = panel.querySelector("#closestGo");
     if (go) go.onclick = () => window.startClosestSearch();
   };

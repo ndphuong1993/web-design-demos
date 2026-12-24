@@ -12,6 +12,7 @@
     || (typeof require !== "undefined" ? require("./defence.js") : null);
   const VER = (typeof window !== "undefined" && window.POE2_VERSION) || (typeof require !== "undefined" ? require("./version.js") : null);
   const WS = (typeof window !== "undefined" && window.POE2_WEAPONSETS) || (typeof require !== "undefined" ? require("./weaponsets.js") : null);
+  const MKT = (typeof window !== "undefined" && window.POE2_MARKET) || (typeof require !== "undefined" ? require("./market.js") : null); /* market listing line */
   const presetLineHTML = DEF ? DEF.presetLineHTML : () => "";
   const defenceHTML = DEF ? DEF.defenceHTML : () => "";
   const mainSkillOf = (row, resp, ctx) =>
@@ -27,9 +28,7 @@
     return boss === "Pinnacle" ? "pinnacle boss"
       : boss === "Boss" ? "map boss" : "mapping";
   };
-  function tipHTML(id, text) {
-    return `<div class="tip" id="${id}" hidden>${text}</div>`;
-  }
+  function tipHTML(id, text) { return `<div class="tip" id="${id}" hidden>${text}</div>`; }
   function qbtn(id, label) {
     return `<button type="button" class="qbtn" data-tip="${id}"
       aria-expanded="false" aria-label="${esc(label)}">?</button>`;
@@ -56,7 +55,8 @@
     const level = (resp && resp.input && resp.input.level)
       || (ctx && ctx.level) || "";
     const syn = row.synergySet && row.synergySet.label;
-    const sub = [cls, asc, level ? "Level " + level : "",
+    const sub = [resp && resp.mode === "market" ? "Market-first" : resp && resp.mode === "generated" ? "Generated target (reference)" : "",
+      cls, asc, level ? "Level " + level : "",
       enemyLabelOf(row, resp, ctx).replace(/^./, c => c.toUpperCase()),
       syn || ""].filter(Boolean).join(" · ");
     const spirit = row.spirit || {};
@@ -305,7 +305,7 @@
       ${item.modNote ? `<div class="mod-note">${esc(item.modNote)}</div>` : ""}
       ${item.tradeUrl ? `<div class="trade-link"><a href="${esc(item.tradeUrl)}" target="_blank" rel="noopener">${esc(item.tradeLabel || "Find similar on trade")}</a></div>` : ""}
       ${item.effectsInactive ? `<div class="effects-inactive">Effects inactive in this calculation — this item's effects are not counted in the numbers above.</div>` : ""}
-      ${priceLineHTML(opts.price)}
+      ${MKT ? MKT.itemListingHTML(item, opts) : ""}${priceLineHTML(opts.price)}
       ${footer ? `<hr><div class="ic-footer">${esc(footer)}</div>` : ""}
       ${absentTag}
       ${opts.iconSrc ? `<div class="ic-icon"><img src="${opts.iconSrc}"

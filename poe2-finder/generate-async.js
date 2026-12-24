@@ -14,7 +14,7 @@
     : { "Content-Type": "application/json" };
   const MAX_POLLS = 200; /* ~10 min ceiling, then honest timeout */
 
-  function progressText(snap, startedAt, now) {
+  function progressText(snap, startedAt, now, mode) {
     const elapsed = Math.max(0, Math.round(
       ((now || Date.now()) - (startedAt || Date.now())) / 1000));
     const state = (snap && (snap.state || snap.status)) || "queued";
@@ -24,9 +24,9 @@
         "One Generate at a time; you can leave and come back, " +
         "this page resumes checking the same job.";
     if (state === "running")
-      return `Calculating live in Path of Building on the Pi… ` +
-        `${elapsed}s elapsed (cold Generate can take 1–2 minutes). ` +
-        "You can leave and come back — polling resumes.";
+      return mode === "market"
+        ? `Market-first: pulling real listing pools slot by slot, then calculating in Path of Building on the Pi… ${elapsed}s elapsed (cold market runs can take ~3 minutes). You can leave and come back — polling resumes.`
+        : `Calculating live in Path of Building on the Pi… ${elapsed}s elapsed (cold Generate can take 1–2 minutes). You can leave and come back — polling resumes.`;
     return `Generate ${state} · ${elapsed}s elapsed.`;
   }
 
@@ -53,7 +53,7 @@
       if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
       const state = d.state || d.status;
       if (hooks.onProgress)
-        hooks.onProgress(progressText(d, startedAt), d);
+        hooks.onProgress(progressText(d, startedAt, null, hooks.mode), d);
       if (state === "done") return d.result;
       if (state === "error" || state === "failed"
           || state === "cancelled")
@@ -95,8 +95,8 @@
     if (!d.jobId) throw new Error("calc returned no jobId");
     if (hooks.onJob) hooks.onJob(d.jobId);
     if (hooks.onProgress)
-      hooks.onProgress(progressText(d, startedAt), d);
-    return pollJob(base, d.jobId, startedAt, hooks);
+      hooks.onProgress(progressText(d, startedAt, null, payload && payload.mode), d);
+    return pollJob(base, d.jobId, startedAt, Object.assign({}, hooks, { mode: payload && payload.mode }));
   }
 
   async function resumeAsyncGenerate(endpoint, jobId, startedAt,
@@ -126,6 +126,7 @@
       try {
         const d = await window.POE2_ASYNC_GEN.resumeAsyncGenerate(
           cfg.endpoint, pending.jobId, pending.startedAt, {
+            mode: pending.payload && pending.payload.mode,
             onProgress: text => {
               out.innerHTML = `<p class="note" role="status">${window.esc ? esc(text) : text}</p>`;
             },
