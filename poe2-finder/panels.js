@@ -2,9 +2,11 @@
 /* Stats + passive-tree panels (split from app.js for LOC ceiling). */
 function renderWeaponSets() {
   const host = $("#weaponSets"); if (!host) return;
-  host.innerHTML = window.POE2_WEAPONSETS
+  host.innerHTML = (window.POE2_MECHANIC
+      ? window.POE2_MECHANIC.equipmentHTML(state.selectedRow) : "")
+    + (window.POE2_WEAPONSETS
     ? window.POE2_WEAPONSETS.pairCardsHTML(state.selectedRow,
-        state.weaponSetView) : "";
+        state.weaponSetView) : "");
   host.querySelectorAll("[data-ws-view]").forEach(b => b.onclick = () => {
     state.weaponSetView = b.dataset.wsView;
     state.treeSetView = b.dataset.wsView === "both" ? "combined"

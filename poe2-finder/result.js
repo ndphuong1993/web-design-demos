@@ -12,6 +12,7 @@
     || (typeof require !== "undefined" ? require("./defence.js") : null);
   const VER = (typeof window !== "undefined" && window.POE2_VERSION) || (typeof require !== "undefined" ? require("./version.js") : null);
   const WS = (typeof window !== "undefined" && window.POE2_WEAPONSETS) || (typeof require !== "undefined" ? require("./weaponsets.js") : null);
+  const MECH = (typeof window !== "undefined" && window.POE2_MECHANIC) || (typeof require !== "undefined" ? require("./mechanic.js") : null);
   const MKT = (typeof window !== "undefined" && window.POE2_MARKET) || (typeof require !== "undefined" ? require("./market.js") : null); /* market listing line */
   const presetLineHTML = DEF ? DEF.presetLineHTML : () => "";
   const defenceHTML = DEF ? DEF.defenceHTML : () => "";
@@ -54,7 +55,7 @@
       || (ctx && ctx.ascendancy) || "";
     const level = (resp && resp.input && resp.input.level)
       || (ctx && ctx.level) || "";
-    const syn = row.synergySet && row.synergySet.label;
+    const syn = MECH && MECH.of(row) ? "" : row.synergySet && row.synergySet.label;
     const sub = [resp && resp.mode === "market" ? "Market-first" : resp && resp.mode === "generated" ? "Generated target (reference)" : "",
       cls, asc, level ? "Level " + level : "",
       enemyLabelOf(row, resp, ctx).replace(/^./, c => c.toUpperCase()),
@@ -64,8 +65,7 @@
     return `<section class="result-hero" aria-label="Selected build">
       <span class="hero-icon">${iconFn ? iconFn("skills", main, 64) : ""}</span>
       <div class="hero-main"><div class="buildname">${esc(main)}</div>
-      <div class="sub">${esc(sub)}${row.rank
-        ? ` · Rank #${esc(row.rank)}` : ""}</div></div>
+      <div class="sub">${esc(sub)}${row.rank ? ` · Rank #${esc(row.rank)}` : ""}</div>${MECH ? MECH.badgeHTML(row) : ""}</div>
       <div class="stat-chips">
         ${chip("FullDPS", num(row.fullDPS))}
         ${chip("EHP", num(row.totalEHP))}
@@ -75,7 +75,7 @@
       ${window.POE2_SUPPORT_WARNINGS
         ? window.POE2_SUPPORT_WARNINGS.estimateHTML(
             row.pureBrutalityEstimate) : ""}
-      ${presetLineHTML(row, resp)}
+      ${MECH ? MECH.cardHTML(row) : ""}${presetLineHTML(row, resp)}
       ${qbtn("tipDps", "What FullDPS means")}
       ${tipHTML("tipDps", `FullDPS is PoB's roll-up over all skill
         groups, counting loop/herald skills as if they hit
@@ -142,7 +142,7 @@
     if (!groups.length) return "";
     const icon = iconFn || (() => "");
     const infoOf = n => (supportInfo || {})[n];
-    return `<h3>Skill groups (top candidate)</h3>`
+    return `<h3>Skill groups (top candidate)</h3>` + (MECH ? MECH.skillsHTML(row) : "")
       + groups.map((g, gi) => {
         const gems = arr(g.gems);
         const gem = gems[0] || {};
@@ -172,7 +172,7 @@
           && !WS.badgeOf(g).sets.includes(view === "set1" ? 1 : 2);
         return `<div class="group result-group${dim ? " ws-dim" : ""}">
           <div class="gmain">${icon("skills", g.name, 44)}
-            <div><div class="gname">${esc(g.name)} ${WS ? WS.badgeHTML(g) : ""}</div>
+            <div><div class="gname">${esc(g.name)} ${WS ? WS.badgeHTML(g) : ""} ${MECH ? MECH.engageBadgeHTML(row, g.name) : ""}</div>
             <div class="gmeta">${meta}</div></div>
             ${g.spiritReserved ? `<span class="stat-chip"
               title="reserves ${esc(g.spiritReserved)} Spirit">${
@@ -364,13 +364,13 @@
       if (how.mechanic) body += `<p>${esc(how.mechanic)}</p>`;
       if (how.source)
         body += `<p class="note">Source: ${esc(how.source)}</p>`;
-    } else {
+    } else if (!(MECH && MECH.of(row))) {
       body += `<p class="note">No play guide yet for this build —
         no rotation is invented here. The skill groups and damage
         split below are the calculated facts.</p>`;
       if (row && row.synergySet && row.synergySet.mechanic)
         body += `<p>${esc(row.synergySet.mechanic)}</p>`;
-    }
+    } if (MECH) body += MECH.howToPlayHTML(row);
     body += damageBarsHTML(row || {});
     return `<details class="sheet-details" id="howToPlay">
       <summary>How to play / Build mechanic</summary>
@@ -492,6 +492,7 @@
     body += line("config preset", esc(cfgEntries));
     body += line("Keystones", ks.length ? esc(ks.join(", ")) : "— none reported");
     if (ws) body += line("Weapon sets", esc(ws));
+    if (MECH) body += MECH.detailsLineHTML(row);
     if (WS) body += WS.modelTableHTML(row);
     body += line("TotalDPS (main skill)", num(row.totalDPS));
     body += line("Energy Shield / recovery", "— not reported");

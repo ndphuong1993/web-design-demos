@@ -1,0 +1,51 @@
+/* Mechanic archetype Phase 1: badge/card hero, equipment note,
+   weapon-set notes, skills banner. Tokens only (dark + light). */
+.mechanic-badge{display:inline-block;margin-top:6px;padding:2px 10px;
+  border:1px solid var(--unique);border-radius:999px;color:var(--unique);
+  font-size:12.5px;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+.mechanic-card{flex-basis:100%;border:1px solid var(--unique);
+  border-radius:12px;background:var(--surface-alt);padding:12px 14px}
+.mechanic-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.mechanic-head .mechanic-badge{margin-top:0}
+.mechanic-id{color:var(--dim);font-size:12px;overflow-wrap:anywhere}
+.mechanic-sets{display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  margin-top:10px}
+.mechanic-set{border:1px solid var(--border);border-radius:10px;
+  background:var(--surface);padding:10px;min-width:0;
+  display:flex;flex-direction:column;gap:2px}
+.mechanic-set strong{font-size:13.5px;overflow-wrap:anywhere}
+.mechanic-set span{color:var(--dim);font-size:12.5px}
+.mechanic-set1{border-color:var(--ws1)}
+.mechanic-set1 strong{color:var(--ws1)}
+.mechanic-set2{border-color:var(--ws2)}
+.mechanic-set2 strong{color:var(--ws2)}
+.mechanic-loop{margin-top:10px}
+.mechanic-loop .steps{margin:4px 0 0;padding-left:22px}
+.mechanic-how{margin:8px 0 0;font-size:13.5px}
+.mechanic-facts{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;
+  margin-top:10px}
+.mechanic-fact{display:flex;gap:8px;justify-content:space-between;
+  border-bottom:1px dotted var(--border);padding:4px 0;min-width:0}
+.mechanic-fact .k{color:var(--dim);font-size:12.5px;flex:none}
+.mechanic-fact .v{text-align:right;font-size:13px;overflow-wrap:anywhere}
+.mechanic-equipment{display:flex;flex-wrap:wrap;gap:4px 14px;
+  align-items:center;border:1px solid var(--unique);border-radius:10px;
+  background:var(--surface-alt);padding:8px 12px;margin-bottom:10px;
+  font-size:13px}
+.mechanic-equipment strong{color:var(--unique)}
+.mechanic-set-note{font-weight:600}
+.mechanic-skills{border:1px solid var(--unique);border-radius:12px;
+  background:var(--surface-alt);padding:10px 12px;margin-bottom:10px;
+  display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.mechanic-skills .mechanic-badge{margin-top:0}
+.mechanic-skills .steps{margin:2px 0 0;padding-left:22px}
+.mechanic-engage-badge{display:inline-block;font-size:10px;font-weight:700;
+  line-height:18px;padding:0 6px;border:1px solid var(--ws2);
+  color:var(--ws2);vertical-align:middle;white-space:nowrap}
+.mechanic-engage-badge:focus-visible{outline:3px solid var(--focus);
+  outline-offset:2px}
+@media(max-width:760px){
+  .mechanic-sets,.mechanic-facts{grid-template-columns:1fr}
+  .mechanic-fact{flex-direction:column;gap:0}
+  .mechanic-fact .v{text-align:left}
+}

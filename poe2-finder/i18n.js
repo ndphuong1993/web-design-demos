@@ -55,7 +55,21 @@ var dict={
 "No result yet — stats appear here from the real calc output once Generate has run. Nothing is pre-filled.":"Chưa có kết quả — chỉ số sẽ hiện ở đây từ kết quả tính thật sau khi Generate chạy. Không có gì điền sẵn.",
 "No skills yet — skill gems appear here from the real calc output once Generate has run.":"Chưa có skill — ngọc skill sẽ hiện ở đây từ kết quả tính thật sau khi Generate chạy.",
 "Run Generate and select a build — its calculated passive tree appears here.":"Chạy Generate và chọn một build — cây passive đã tính sẽ hiện ở đây.",
-"Loading POE2 Best Build Finder…":"Đang tải POE2 Best Build Finder…"};
+"Loading POE2 Best Build Finder…":"Đang tải POE2 Best Build Finder…",
+"Mechanic archetype":"Cơ chế build","Loop steps":"Các bước vòng lặp",
+"Engage — SET2 only":"Engage — chỉ Bộ vũ khí 2",
+"Attribute requirements":"Yêu cầu thuộc tính","Comparability":"Khả năng so sánh",
+"Weapon Set 1 — Giant's Blood dual two-handed":"Bộ vũ khí 1 — Giant's Blood cầm hai vũ khí hai tay",
+"Weapon Set 2 — Greentusk ×2 (Engage SET2 only)":"Bộ vũ khí 2 — Greentusk ×2 (Engage chỉ ở Bộ 2)",
+"two two-handed weapons (Weapon 1 + Weapon 2)":"hai vũ khí hai tay (Vũ khí 1 + Vũ khí 2)",
+"Engage works only in Weapon Set 2 (Greentusk ×2);":"Engage chỉ dùng được ở Bộ vũ khí 2 (Greentusk ×2);",
+"swap to Set 1 for the Giant's Blood two-handed pair.":"đổi sang Bộ 1 để dùng cặp hai tay Giant's Blood.",
+"Spirit not reported — unknown":"Spirit chưa được báo — không rõ",
+"not reported — unknown":"chưa được báo — không rõ",
+"cost unknown — not reported":"chi phí không rõ — chưa được báo",
+"trade price pending":"giá trade đang chờ","not priced yet":"chưa định giá",
+"Strength":"Sức mạnh","Dexterity":"Khéo léo","Intelligence":"Trí tuệ",
+"reserved":"đã giữ","free":"còn trống","Cost":"Chi phí"};
 var lang=defaultLang;
 try{lang=localStorage.getItem('poe2-finder-lang')||defaultLang}catch(e){}
 if(lang!=='vi')lang='en';

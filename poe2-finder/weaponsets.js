@@ -11,6 +11,10 @@
     : Math.round(+v).toLocaleString();
   const arr = v => Array.isArray(v) ? v : [];
 
+  const MECH = (typeof window !== "undefined"
+      && window.POE2_MECHANIC)
+    || (typeof require !== "undefined"
+      ? require("./mechanic.js") : null);
   function normalize(row) {
     const ws = row && row.weaponSets;
     if (!ws || Array.isArray(ws) || !Array.isArray(ws.sets)
@@ -74,7 +78,7 @@
       + ` · ${esc(w.base || "")}${w.type ? " · " + esc(w.type) : ""}`
       + `${w.provenance ? " · " + esc(w.provenance) : ""}</span></div>`;
   }
-  function setCardHTML(ws, s) {
+  function setCardHTML(ws, s, row) {
     const main = s.set === ws.mainSet;
     const weapons = arr(s.weapons).map(weaponLine).join("")
       + arr(s.emptySlots).map(slot =>
@@ -88,6 +92,7 @@
       <h3>Weapon Set ${s.set}${main
         ? ' <span class="ws-main-tag">main set</span>' : ""}
         <span class="note">${esc(s.role || "")}</span></h3>
+      ${MECH ? MECH.setNoteHTML(row, s.set) : ""}
       ${s.empty ? `<p class="note ws-empty">Set ${s.set} empty — `
         + `no swap weapons equipped; skills usable in both sets `
         + `calculate on the main set.</p>` : ""}
@@ -123,7 +128,7 @@
         <span class="ws-tabs" role="tablist"
           aria-label="Weapon set view">${tabs}</span></div>
       <div class="ws-pair-cards">${ws.sets.map(s =>
-        setCardHTML(ws, s)).join("")}</div>
+        setCardHTML(ws, s, row)).join("")}</div>
       <p class="note">${esc((ws.set3 || {}).label || "")}. `
       + `${esc(arr(ws.notes).join(" "))}</p>
     </div>`;

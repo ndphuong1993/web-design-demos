@@ -365,9 +365,9 @@ function renderDoll() {
     SLOTS.map(([key,slotName,cls,img]) =>
       slotButton(key, slotName, cls, img, items, false)).join("")
     + `<div class="secondary-strip">
-        <div class="strip-label">Weapon Set 1 — doll pair (Weapon 1 · Weapon 2) · Outside the doll: Ring 3 · passive-tree jewels</div>
+        <div class="strip-label">${window.POE2_MECHANIC ? window.POE2_MECHANIC.stripLabelHTML(state.selectedRow, 1, "Weapon Set 1 — doll pair (Weapon 1 · Weapon 2) · Outside the doll: Ring 3 · passive-tree jewels") : "Weapon Set 1 — doll pair (Weapon 1 · Weapon 2) · Outside the doll: Ring 3 · passive-tree jewels"}</div>
         <div class="secondary-slots">${secondary.map(([key,slotName,img]) => slotButton(key, slotName, "secondary", img, items, true)).join("")}</div>
-        <div class="strip-label">Weapon Set 2 — swap pair</div>
+        <div class="strip-label">${window.POE2_MECHANIC ? window.POE2_MECHANIC.stripLabelHTML(state.selectedRow, 2, "Weapon Set 2 — swap pair") : "Weapon Set 2 — swap pair"}</div>
         <div class="secondary-slots">${swapPair.map(([key,slotName,img]) => slotButton(key, slotName, "secondary", img, items, true)).join("")}</div></div>`;
   $("#doll").querySelectorAll("[data-slot]").forEach(b => b.onclick = () => {
     state.slot = b.dataset.slot;
