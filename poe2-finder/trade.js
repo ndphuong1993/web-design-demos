@@ -24,6 +24,7 @@ async function startTradePricing(row) {
   renderResultSheet();
   for (const item of items) {
     if (state.tradeRowKey !== key) return;  // row changed meanwhile
+    if (state.closest && state.closest.status === "running") return; // closest supersedes: one trade loop only (429 UAT)
     try {
       const r = await fetch(cfg.endpoint.replace(/\/$/, "")
         + "/public/trade-prices", {

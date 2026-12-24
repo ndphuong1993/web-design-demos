@@ -513,6 +513,7 @@
         error: "calc not connected on this page yet" };
       renderResultSheet(); return;
     }
+    state.tradeRowKey = null; // pause auto trade-pricing loop
     state.closest = { status: "running", rowKey: key, results: {},
       progressText: "Starting closest-listing search…" };
     renderResultSheet();
