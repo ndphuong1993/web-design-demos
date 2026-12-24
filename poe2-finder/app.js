@@ -326,10 +326,10 @@ function slotButton(key, slotName, cls, img, items, secondary) {
   const d = slotDisplay(key, slotName, items);
   const rarity = d.item
     ? String(d.item.rarity || "normal").toLowerCase() : "empty";
-  const pin = d.item && state.topItems && d.item.provenance === "market" ? `<span class="pinstate">Market listing</span>`
-    : d.item && state.topItems && /^(Flask|Charm|Jewel) /.test(slotName) && d.item.provenance !== "pinned" ? `<span class="pinstate">Generated</span>`
+  const pin = d.item && state.topItems && d.item.provenance === "market" ? `<span class="pinstate prov">Market listing</span>`
+    : d.item && state.topItems && /^(Flask|Charm|Jewel) /.test(slotName) && d.item.provenance !== "pinned" ? `<span class="pinstate prov">Generated</span>`
     : d.item && d.item.provenance === "pinned"
-    ? `<span class="pinstate">${state.pinnedMeta[slotName]
+    ? `<span class="pinstate prov">${state.pinnedMeta[slotName]
         && state.pinnedMeta[slotName].source === "catalog"
         ? "Pinned unique" : "Pinned mine"}</span>`
     : "";
@@ -376,6 +376,21 @@ function renderDoll() {
     renderDoll();
     persistSession();
   });
+  if (window.POE2_ITEM_TOOLTIP) {
+    const entries = new Map();
+    $("#doll").querySelectorAll("[data-slot]").forEach(b => {
+      const sn = slotNameForKey(b.dataset.slot);
+      const it = slotDisplay(b.dataset.slot, sn, items).item;
+      entries.set(b.dataset.slot, { slotName: sn,
+        html: window.POE2_RESULT.itemCardHTML(it, sn,
+          { iconSrc: itemIconSrc(it),
+            hideAbsentTag: !!(it && it.provenance === "pinned"),
+            price: it && state.tradePrices && state.tradePrices.data
+              ? (state.tradePrices.data.prices || [])
+                  .find(pr => pr.slot === it.slot) : null }) });
+    });
+    window.POE2_ITEM_TOOLTIP.wire($("#doll"), entries);
+  }
   const slotName = slotNameForKey(state.slot);
   const d = slotDisplay(state.slot, slotName, items);
   const item = d.item;

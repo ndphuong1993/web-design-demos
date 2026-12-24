@@ -166,3 +166,22 @@ body.generating summary[aria-disabled="true"]{pointer-events:none;opacity:.55}
 @media(min-width:2100px){
  .portal-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
+/* Full-slot item art + game-style hover tooltip */
+.slot{overflow:hidden;padding:0}
+.slot .sicon.item-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border:0;background:radial-gradient(120% 100% at 50% 35%,#2a3441,#141a21 75%);padding:4px;box-sizing:border-box}
+html[data-theme="light"] .slot .sicon.item-art{background:radial-gradient(120% 100% at 50% 35%,#3a4552,#232a33 75%)}
+.slot .sicon.item-mono,.slot .sicon.slot-empty-icon{position:absolute;inset:0;width:100%;height:100%}
+.slot .lb{position:absolute;left:0;right:0;bottom:0;padding:10px 2px 3px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;text-shadow:0 1px 2px #000;z-index:2}
+.slot .nm{position:absolute;left:0;right:0;bottom:16px;z-index:2;color:#fff;text-shadow:0 1px 3px #000;padding:0 4px}
+.slot .prov{position:absolute;top:0;left:0;right:0;z-index:2;background:linear-gradient(rgba(0,0,0,.72),transparent);color:#9fd8ff}
+.slot .sock-dots{position:absolute;bottom:18px;left:0;right:0;z-index:2}
+.secondary-slots .slot{min-height:96px}
+.secondary-slots .lb{position:absolute}
+.item-tooltip{position:fixed;z-index:999;width:min(430px,94vw);max-height:88vh;overflow:auto;background:rgba(8,10,14,.97);border:2px solid var(--gold-dim,#8a6d2f);border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.65);padding:14px 16px;color:#e8ebee}
+.item-tooltip[hidden]{display:none}
+.item-tooltip .ic-name{text-align:center;font-size:19px}
+.item-tooltip .ic-base{text-align:center}
+.item-tooltip .mod{text-align:center}
+.item-tooltip .tier-row{display:flex;justify-content:space-between;gap:10px;text-align:left}
+.item-tooltip-close{position:absolute;top:4px;right:6px;width:40px;height:40px;border:0;background:transparent;color:#e8ebee;font-size:24px;cursor:pointer;z-index:3}
+@media(max-width:700px){.item-tooltip{padding:12px}.secondary-slots .slot{min-height:84px}}
