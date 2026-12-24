@@ -508,7 +508,6 @@ async function generate() { if (window.isGenerating && window.isGenerating()) re
     $("#reference").scrollIntoView({behavior:"smooth", block:"nearest"});
     return;
   }
-  out.innerHTML = `<p class="note">${state.buildMode==="market" ? "Market-first: pulling real listing pools slot by slot, then calculating in Path of Building… cold runs can take ~3 minutes on the Pi, one at a time." : "Calculating live in Path of Building… cold Generate on the Pi can take 1–2 minutes, one at a time."}</p>`;
   const sup = state.supports.filter(s=>s.mode==="pin"&&s.value).map(s=>s.value);
   const payload = { class:state.sel.class, ascendancy:state.sel.ascendancy,
     mainSkill:state.sel.main, secondSkill:state.mode.second==="pin"?state.sel.second:null,
@@ -518,19 +517,19 @@ async function generate() { if (window.isGenerating && window.isGenerating()) re
     resistGear: state.mode.resist==="pin" ? state.sel.resist==="on" : null,
     pinnedItems: pinnedPayload().length ? pinnedPayload() : undefined };
   beginGenerate(payload);
+  /* Progress + Cancel: wipes old result, locks Finder controls
+     immediately; restored on done/error/cancel. */
+  window.POE2_GEN_PROGRESS.begin({ endpoint: cfg.endpoint, mode: state.buildMode });
   try {
-    const d = await window.POE2_ASYNC_GEN.runAsyncGenerate(
-      cfg.endpoint, payload, {
-        onJob: jobId => setGenerateJob(jobId),
-        onProgress: text => {
-          out.innerHTML = `<p class="note" role="status">${esc(text)}</p>`;
-        },
-      });
-    endGenerate(d);
+    const d = await window.POE2_ASYNC_GEN.runAsyncGenerate(cfg.endpoint, payload, {
+      onJob: jobId => { setGenerateJob(jobId); window.POE2_GEN_PROGRESS.setJob(jobId); },
+      onProgress: (text, snap, meta) => window.POE2_GEN_PROGRESS.update(snap, text, meta) });
+    window.POE2_GEN_PROGRESS.finish(); endGenerate(d);
   } catch (e) {
-    failGenerate(e);
-    out.innerHTML = `<div class="downbox" role="alert"><strong>Generate failed:</strong>
-      ${esc(e.message)}. No numbers shown rather than invented ones.</div>`;
+    failGenerate(e); window.POE2_GEN_PROGRESS.finish({ render: true });
+    out.innerHTML = e.cancelled
+      ? `<div class="downbox" role="alert"><strong>Generate cancelled.</strong> No result was calculated and no numbers are shown; your selections and pins are kept exactly as they were.</div>`
+      : `<div class="downbox" role="alert"><strong>Generate failed:</strong> ${esc(e.message)}. No numbers shown rather than invented ones.</div>`;
   }
 }
 function loadExample() {
@@ -564,7 +563,7 @@ function renderPresetCards() {
     state.presetId, { level: state.level, league: state.league })
     + " · Selection ≠ execution.";
 }
-function renderAll() {
+function renderAll() { if (window.isGenerating && window.isGenerating()) return; /* progress owns the sheet; no stale repaint */
   if (!state.topItems && state.selectedRow) {
     /* A pin/selection change invalidated the calculated sheet:
        clear it rather than showing stale numbers as current. */

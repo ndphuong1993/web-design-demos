@@ -28,14 +28,17 @@ document.addEventListener('click',function(e){
 window.POE2_SHELL={showView:showView,getView:function(){return current}};
 document.addEventListener('DOMContentLoaded',function(){
   var h=location.hash.replace('#','');
-  if(h.indexOf('s=')===0)showView('result');
+  if(document.getElementById('generateProgress'))showView('result');
+  else if(h.indexOf('s=')===0)showView('result');
   else if(['result','portal'].indexOf(h)>=0)showView(h);
   else showView('finder');
-  /* Restored/shared result lands in Result, never a blank page. */
+  /* Restored/shared result lands in Result, never a blank page.
+     Leave-and-return pending Generate lands on its progress+Cancel. */
   setTimeout(function(){
     var hero=document.getElementById('resultHero');
     var banner=document.getElementById('sessionBanner');
-    if(current==='finder'&&hero&&hero.textContent.trim()&&banner&&/restor|shared|khôi phục/i.test(banner.textContent))
+    if(document.getElementById('generateProgress'))showView('result');
+    else if(current==='finder'&&hero&&hero.textContent.trim()&&banner&&/restor|shared|khôi phục/i.test(banner.textContent))
       showView('result');},900);
 });
 })();

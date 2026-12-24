@@ -180,14 +180,16 @@ async function runSearch() {
           + ss.progress.total + " evaluations.";
         break;
       }
-      renderDoll();
+      /* Generate progress owns the wiped sheet meanwhile. */
+      if (!(window.isGenerating && window.isGenerating())) renderDoll();
       await new Promise(res => setTimeout(res, delay));
       delay = Math.min(2000, Math.round(delay * 1.5));
     }
   } catch (e) {
     ss.error = e.message;
   }
-  ss.busy = false; ss.jobId = null; renderDoll();
+  ss.busy = false; ss.jobId = null;
+  if (!(window.isGenerating && window.isGenerating())) renderDoll();
   priceSearchRows();
 }
 /* Price returned search rows on the trade site async (uniques by
@@ -240,7 +242,7 @@ async function priceSearchRows() {
             fetchedAt: parts[0].fetchedAt, source: "trade" };
       }
     });
-    renderDoll();
+    if (!(window.isGenerating && window.isGenerating())) renderDoll();
   } catch (e) { /* rows stay cost unknown, honestly */ }
 }
 async function cancelSearch() {

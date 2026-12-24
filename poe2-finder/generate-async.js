@@ -55,8 +55,12 @@
       if (hooks.onProgress)
         hooks.onProgress(progressText(d, startedAt, null, hooks.mode), d);
       if (state === "done") return d.result;
-      if (state === "error" || state === "failed"
-          || state === "cancelled")
+      if (state === "cancelled" || state === "canceled") {
+        const e = new Error(d.error || "Generate cancelled");
+        e.cancelled = true; e.code = "cancelled";
+        throw e;
+      }
+      if (state === "error" || state === "failed")
         throw new Error(d.error || `Generate ${state}`);
       await sleepFn(POLL_MS);
     }
@@ -97,14 +101,15 @@
       if (hooks.sleepFn) {
         if (hooks.onProgress) hooks.onProgress(
           `${label} hit — no job started. Retrying automatically ` +
-          `in ${wait}s; your selections are kept.`, null);
+          `in ${wait}s; your selections are kept.`, null,
+          { kind: "rate-limit", label, wait });
         await hooks.sleepFn(wait * 1000);
       } else {
         for (let s = wait; s > 0; s--) {
           if (hooks.onProgress) hooks.onProgress(
             `${label} hit — no job started. Retrying ` +
             `automatically in ${s}s; your selections are kept.`,
-            null);
+            null, { kind: "rate-limit", label, wait: s });
           await new Promise(res => setTimeout(res, 1000));
         }
       }
@@ -121,7 +126,8 @@
       /* Old calc build: one labelled sync fallback attempt. */
       if (hooks.onProgress) hooks.onProgress(
         "Calc has no async Generate route yet — falling back to " +
-        "one direct request (can take 1–2 minutes)…", null);
+        "one direct request (can take 1–2 minutes)…", null,
+        { kind: "fallback" });
       const sr = await fetchFn(base + "/public/generate", {
         method: "POST",
         headers: jsonHeaders(),
@@ -144,7 +150,8 @@
     hooks = hooks || {};
     const base = String(endpoint).replace(/\/$/, "");
     if (hooks.onProgress) hooks.onProgress(
-      "Resuming your Generate job on the Pi calc…", null);
+      "Resuming your Generate job on the Pi calc…", null,
+      { kind: "resume" });
     return pollJob(base, jobId, startedAt || Date.now(), hooks);
   }
 
@@ -155,32 +162,44 @@
   if (typeof window !== "undefined") {
     window.POE2_ASYNC_GEN = api;
     /* Leave-and-return: pending marker carries the async jobId, so
-       resume polling the same job. Expired job -> honest interrupted
-       banner with exact re-run (session.js). */
+       resume polling the same job, showing the same progress bar +
+       Cancel with controls locked and the stale sheet wiped.
+       Expired job -> honest interrupted banner (session.js). */
     async function resumeGenerateJob() {
       const pending = window.pendingGenerate && pendingGenerate();
       const cfg = window.POE2_CALC || {};
       if (!pending || !pending.jobId || !cfg.endpoint) return;
       const out = document.querySelector("#generateResult");
+      const prog = window.POE2_GEN_PROGRESS;
       window.markGenerating();
+      if (prog) window.POE2_GEN_PROGRESS.begin({ endpoint: cfg.endpoint,
+        mode: pending.payload && pending.payload.mode,
+        jobId: pending.jobId, startedAt: pending.startedAt,
+        meta: { kind: "resume" } });
       try {
         const d = await window.POE2_ASYNC_GEN.resumeAsyncGenerate(
           cfg.endpoint, pending.jobId, pending.startedAt, {
             mode: pending.payload && pending.payload.mode,
-            onProgress: text => {
-              out.innerHTML = `<p class="note" role="status">${window.esc ? esc(text) : text}</p>`;
+            onProgress: (text, snap, meta) => {
+              if (prog) window.POE2_GEN_PROGRESS.update(snap, text, meta);
+              else out.innerHTML = `<p class="note" role="status">${window.esc ? esc(text) : text}</p>`;
             },
           });
+        if (prog) window.POE2_GEN_PROGRESS.finish();
         window.endGenerate(d);
       } catch (e) {
+        window.failGenerate(e);
+        if (prog) window.POE2_GEN_PROGRESS.finish({ render: true });
         if (e && e.expiredJob) {
-          window.failGenerate(e);
           out.innerHTML = "";
           window.interruptedBanner();
           return;
         }
-        window.failGenerate(e);
-        out.innerHTML = `<div class="downbox" role="alert"><strong>Generate failed:</strong>
+        out.innerHTML = e && e.cancelled
+          ? `<div class="downbox" role="alert"><strong>Generate cancelled.</strong>
+            No result was calculated and no numbers are shown; your
+            selections and pins are kept exactly as they were.</div>`
+          : `<div class="downbox" role="alert"><strong>Generate failed:</strong>
           ${window.esc ? esc(e.message) : e.message}. No numbers shown rather than invented ones.</div>`;
       }
     }

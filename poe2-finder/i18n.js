@@ -50,6 +50,8 @@ var dict={
 "No preset chosen":"Chưa chọn preset","No build source chosen":"Chưa chọn nguồn build",
 "Draft":"Bản nháp","No finder history yet":"Chưa có lịch sử Finder",
 "Restored from Finder history.":"Đã khôi phục từ lịch sử Finder.",
+"Generate cancelled":"Generate đã huỷ","Generate failed":"Generate thất bại",
+"No result was calculated and no numbers are shown; your selections and pins are kept exactly as they were.":"Không có kết quả nào được tính và không hiện số nào; lựa chọn và pin của anh được giữ nguyên như cũ.",
 "Loading POE2 Best Build Finder…":"Đang tải POE2 Best Build Finder…"};
 var lang=defaultLang;
 try{lang=localStorage.getItem('poe2-finder-lang')||defaultLang}catch(e){}
