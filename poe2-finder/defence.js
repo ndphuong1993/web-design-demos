@@ -13,7 +13,11 @@
 
   function presetLineHTML(row, resp) {
     const p = resp && resp.preset;
-    if (!p || p.name === "dps") return "";
+    if (!p) return "";
+    if (p.name === "dps") {
+      if (!row.presetPick) return "";
+      return `<p class="note preset-line"><strong>${p.threshold >= 400000 && resp.enemyModel && resp.enemyModel.enemyIsBoss === "Pinnacle" ? "Bossing" : "Full DPS"} pick</strong> · DPS ${esc(p.dpsLabel || row.dpsSufficiency && row.dpsSufficiency.label || "")} (sufficient ${esc(num(p.threshold))}) · feasible (Spirit/attributes/resists)</p>`;
+    }
     if (p.pickIndex === null)
       return `<p class="note preset-line benchmark fail"><strong>NOT ${
         esc(p.name)}/T15-ready — no candidate passes the defence benchmark.</strong> ${

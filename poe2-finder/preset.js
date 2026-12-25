@@ -6,20 +6,20 @@
    T15-ready candidates beside Floor for those presets. */
 (function () {
   const PRESETS = [
-    { id: "full-dps", name: "Full DPS", blurb: "Highest damage",
-      detail: "Mapping 82 · Floor gear · defence shown, not gated",
+    { id: "full-dps", name: "Full DPS", blurb: "Highest feasible damage",
+      detail: "Mapping 82 · Spirit/attribute/resist feasible · excess DPS labelled",
       tuple: { useCase: "mapping", preset: "dps",
                gearTier: "floor", resistGate: false } },
-    { id: "bossing", name: "Bossing", blurb: "Pinnacle damage",
-      detail: "Pinnacle 82 · T15-ready gear · resists capped 75/75/75",
+    { id: "bossing", name: "Bossing", blurb: "Pinnacle ≥400k + survival",
+      detail: "Pinnacle 82 · sufficient DPS floor · then EHP, excess capped",
       tuple: { useCase: "pinnacle", preset: "dps",
                gearTier: "t15-ready", resistGate: true } },
-    { id: "balanced", name: "Balanced", blurb: "T15-ready + damage",
-      detail: "Mapping 82 · Floor+T15 candidates · benchmark gated",
+    { id: "balanced", name: "Balanced", blurb: "≥350k DPS, then EHP 30–50k",
+      detail: "Juiced-T15 sufficient damage floor · feasible · Pareto knee",
       tuple: { useCase: "mapping", preset: "balanced",
                gearTier: "floor", resistGate: false } },
-    { id: "tanky", name: "Tanky", blurb: "Toward 50k EHP",
-      detail: "Mapping 82 · Floor+T15 candidates · benchmark gated",
+    { id: "tanky", name: "Tanky", blurb: "≥250k DPS + ≥50k EHP",
+      detail: "Damage floor kept · feasible · labelled if below",
       tuple: { useCase: "mapping", preset: "tanky",
                gearTier: "floor", resistGate: false } },
   ];
