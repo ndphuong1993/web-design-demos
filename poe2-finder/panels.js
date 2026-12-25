@@ -78,7 +78,7 @@ function pinSkillsHTML() {
           ${[1,2,3,4,5].map(n=>`<option value="${n}" ${state.sockets===n?"selected":""}>${n} socket${n>1?"s":""}</option>`).join("")}
         </select></label></div>
       <p class="note">Pin support gems you have; open sockets are filled/varied by Generate and may stay empty.
-      All 657 support gems are searchable; tag compatibility is not checked yet. Socket count is a
+      All 658 support gems are searchable; tag compatibility is not checked yet. Socket count is a
       display/pinning limit in v1.</p>
       <div class="sockets">${sockets}${locked}</div>
     </div>
@@ -105,7 +105,7 @@ function wirePinSkills() {
     const opts = D.supports.filter(o => !pinnedElsewhere(i).includes(o));
     host.innerHTML = pickerHTML("support"+i, "supports", 22, state.supports[i].value,
       "Search all support gems you have", true)
-      + `<div class="hint">All 657 support gems — scroll the full list or type to search.</div>`;
+      + `<div class="hint">All 658 support gems — scroll the full list or type to search.</div>`;
     wirePicker($(".picker",host), opts, "supports", 22, () => state.supports[i].value,
       v => { state.supports[i].value = v; if (v) state.supports[i].mode="pin"; renderAll(); });
   }
