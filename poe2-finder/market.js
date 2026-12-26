@@ -210,6 +210,8 @@
         : ` of ${total.toLocaleString()} total`;
     if (pool.state || pool.status)
       t += ` · ${pool.state || pool.status}`;
+    if (pool.cached)
+      t += ` · cached ${Math.round((pool.cacheAgeSeconds || 0) / 60)}m old (may sell)`;
     return t;
   }
   function poolsHTML(pools) {
