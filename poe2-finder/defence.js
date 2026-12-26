@@ -76,8 +76,12 @@
   function configChipsHTML(row) {
     const chips = arr(row && row.configChips);
     if (!chips.length) return `<div class="config-chips"><span class="config-chip">Config assumptions not in this row — re-run Generate</span></div>`;
+    const g = row.gemLevels || {};
+    const gem = g.effectiveLevel ? `<span class="config-chip">${esc(g.mainSkill || "Main")} gem lvl ${esc(g.effectiveLevel)} (base ${esc(g.baseLevel)} +${esc(g.plusFromGear)} gear, cost unknown)</span>` : "";
+    const jc = arr(row.jewelCandidates);
+    const jew = jc.length ? `<span class="config-chip">Unique jewel candidates: ${jc.slice(0,4).map(j=>esc(j.name)).join(", ")} (cost unknown)</span>` : "";
     return `<div class="config-chips" aria-label="Config assumptions">${chips.map(c =>
-      `<span class="config-chip">${esc(c.label || c)}</span>`).join("")}</div>`;
+      `<span class="config-chip">${esc(c.label || c)}</span>`).join("")}${gem}${jew}</div>`;
   }
   function maxHitHTML(row) {
     const m = (row && row.maxHit) || {};

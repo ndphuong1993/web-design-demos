@@ -58,7 +58,7 @@
           : "Requires Weapon Set " + sets.join("+")
             + " weapons; calculated in Set " + using;
       if (sets.includes(3))
-        requirement += "; Set 3 is unlocked but not modelled "
+        requirement += "; Set 3 modelled "
           + "by the finder";
     }
     return { badge, sets, requirement };
@@ -139,7 +139,7 @@
   function modelTableHTML(row) {
     const ws = normalize(row);
     if (!ws) return `<p class="note">Weapon-set model not `
-      + `stored in this result — re-run Generate. Set 3 is `
+      + `stored in this result — re-run Generate. Set 3 modelled `
       + `labelled unmodelled when unlocked; swap timing and `
       + `uptime not modelled.</p>`;
     const rows = arr(row.skillGroups).map(g => {
