@@ -554,6 +554,7 @@
         <span class="alt-label">${esc(r.label || "")}</span>
         <span class="alt-nums">${num(r.fullDPS)} DPS · ${num(r.totalEHP)} EHP${
           r.presetPick ? " · preset pick" : ""}${
+          r.paretoTier ? ` · Pareto ${esc(r.paretoTier)}` : ""}${
           r.defence && r.defence.benchmark
             ? (r.defence.benchmark.pass ? " · T15 PASS" : " · T15 fail") : ""}</span>
       </button>`).join("");

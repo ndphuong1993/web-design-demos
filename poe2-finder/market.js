@@ -306,6 +306,18 @@
       ${warnings.length ? `<div class="market-warnings" role="alert">${
         warnings.map(w => `<p class="note">${esc(w)}</p>`).join("")}</div>` : ""}
       ${budgetHTML(m.budget)}${ratesHTML(m.rates)}
+      ${row && row.paretoTier ? `<p class="note">Pareto tier:
+        <b>${esc(row.paretoTier)}</b>${row.marketUtility
+          ? ` · marginal utility ${esc(row.marketUtility.utility)}
+            · ${esc(row.marketUtility.utilityPerDivine)}
+            utility/divine (reported, not optimised raw)
+            · feasibility ${row.marketUtility.feasible
+              ? "pass" : "FAIL — labelled infeasible"}` : ""}
+        </p>` : ""}
+      ${row && arr(row.marketAugments).length
+        ? `<h3>Augments / sockets</h3>${arr(row.marketAugments)
+            .map(a => `<p class="note">${esc(a)}</p>`).join("")}`
+        : ""}
       ${marketItems.length ? `<h3>Real listings in this build</h3>${
         marketItems.map(itemRow).join("")}`
         : `<p class="note">No market listings in this row — see warnings above; prices stay unknown, never estimated.</p>`}
