@@ -11,7 +11,52 @@
    session.js. */
 (function () {
   const KEY = "poe2-finder-history-v1";
+  /* Display ID counter (Owner 2026-12-26): entries carry a short
+     quotable hid "H-123" so he can say "check history H-123".
+     The counter only ever increases and lives in its own key, so
+     deleting entries (or the cap trimming them) never reuses a
+     number. If the counter key is lost, it resumes above the
+     highest hid still present. */
+  const SEQ_KEY = "poe2-finder-history-seq-v1";
   const CAP = 20;
+  const HID_RE = /^H-([1-9][0-9]*)$/;
+  const hidNum = e => {
+    const m = e && typeof e.hid === "string"
+      ? HID_RE.exec(e.hid) : null;
+    return m ? Number(m[1]) : 0;
+  };
+  function readSeq(storage, list) {
+    let stored = 0;
+    try {
+      const v = Number(storage && storage.getItem(SEQ_KEY));
+      if (Number.isSafeInteger(v) && v > 0) stored = v;
+    } catch (e) { /* private mode */ }
+    const aboveMax = (list || []).reduce(
+      (m, e) => Math.max(m, hidNum(e)), 0) + 1;
+    return Math.max(stored, aboveMax, 1);
+  }
+  function writeSeq(storage, next) {
+    try { storage.setItem(SEQ_KEY, String(next)); }
+    catch (e) { /* in-memory only; resume-above-max still safe */ }
+  }
+  /* Allocate the next display ID and persist the counter past it. */
+  function nextHid(storage, list) {
+    const n = readSeq(storage, list);
+    writeSeq(storage, n + 1);
+    return "H-" + n;
+  }
+  /* Migration: entries stored before hids existed get numbers
+     oldest-first so numbering follows time; entries that already
+     have a valid hid keep it. Returns a new list. */
+  function ensureHids(list, storage) {
+    const out = (list || []).map(e => Object.assign({}, e));
+    let next = readSeq(storage, out);
+    const missing = out.filter(e => !hidNum(e))
+      .sort((a, b) => a.createdAt - b.createdAt);
+    for (const e of missing) e.hid = "H-" + (next++);
+    writeSeq(storage, next);
+    return out;
+  }
   const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
     c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -119,6 +164,7 @@
       if (!sess) continue;
       sess.pending = null;
       out.push({ id: e.id.slice(0, 100), kind: e.kind,
+        ...(hidNum(e) ? { hid: e.hid } : {}),
         createdAt: e.createdAt,
         summary: typeof e.summary === "string"
           ? e.summary.slice(0, 400)
@@ -174,19 +220,21 @@
            ? ` · ${fmtNum(entry.top.totalEHP)} EHP` : "")
       : entry.kind === "draft" ? "Draft — not generated yet"
       : "No stored result";
+    const hid = hidNum(entry) ? entry.hid : null;
     return `<div class="history-item${entry.id === activeId
         ? " active" : ""}">
       <button type="button" class="history-open"
         data-history-id="${esc(entry.id)}"
         ${entry.id === activeId ? 'aria-current="true"' : ""}
-        aria-label="Restore finder from ${esc(when)}">
+        aria-label="Restore finder ${hid ? esc(hid) + " " : ""}from ${esc(when)}">
+        ${hid ? `<span class="history-hid">${esc(hid)}</span>` : ""}
         <span class="history-when">${esc(when)}</span>
         <span class="history-summary">${esc(entry.summary)}</span>
         <span class="history-top">${esc(top)}</span>
       </button>
       <button type="button" class="history-delete"
         data-history-delete="${esc(entry.id)}"
-        aria-label="Delete this finder from history">×</button>
+        aria-label="Delete finder ${hid ? esc(hid) + " " : ""}from history">×</button>
     </div>`;
   }
   function runEntryId(jobId) {
@@ -204,10 +252,10 @@
       session, session.lastResult && session.lastResult.response,
       at, "migrated-" + at);
   }
-  const api = { KEY, CAP, blankSession, isBlank, summarize,
-    makeEntry, addEntry, removeEntry, validateHistory,
+  const api = { KEY, SEQ_KEY, CAP, blankSession, isBlank,
+    summarize, makeEntry, addEntry, removeEntry, validateHistory,
     loadHistory, saveHistoryTo, entryHTML, formatVietnamDateTime,
-    runEntryId,
+    runEntryId, nextHid, ensureHids,
     migrationEntry };
   if (typeof module !== "undefined" && module.exports)
     module.exports = api;
@@ -222,8 +270,19 @@
   function ensureLoaded() {
     if (loaded) return;
     loaded = true;
-    try { entries = loadHistory(window.localStorage, dataLists()); }
-    catch (e) { entries = []; }
+    try {
+      const raw = loadHistory(window.localStorage, dataLists());
+      entries = ensureHids(raw, window.localStorage);
+      if (entries.some((e, i) => e.hid !== raw[i].hid)) persist();
+    } catch (e) { entries = []; }
+  }
+  /* Stamp a fresh display ID unless this exact entry (same job
+     replay) already has one — replays never burn a number. */
+  function stampHid(entry) {
+    const existing = entries.find(e => e.id === entry.id);
+    entry.hid = existing && hidNum(existing) ? existing.hid
+      : nextHid(window.localStorage, entries);
+    return entry;
   }
   const dataLists = () => {
     const d = window.POE2_DATA || {};
@@ -263,8 +322,8 @@
           s2.presetId, s2.buildMode, s2.budgetCaps]) === sig)
         return;
     }
-    entries = addEntry(entries,
-      makeEntry("draft", snap, null, Date.now()));
+    entries = addEntry(entries, stampHid(
+      makeEntry("draft", snap, null, Date.now())));
     persist();
   }
   /* Every completed Generate records exactly one entry; dedupe
@@ -273,8 +332,8 @@
   function recordRun(session, response, jobId) {
     if (!session) return;
     ensureLoaded();
-    const entry = makeEntry("run", session, response, Date.now(),
-      runEntryId(jobId));
+    const entry = stampHid(makeEntry("run", session, response,
+      Date.now(), runEntryId(jobId)));
     entries = addEntry(entries, entry);
     activeId = entry.id;
     persist(); renderHistory();
@@ -292,7 +351,7 @@
       e.session.budgetCaps,
       e.session.lastResult && e.session.lastResult.calculatedAt]);
     if (entries.some(e => sig(e) === sig(entry))) return null;
-    entries = addEntry(entries, entry);
+    entries = addEntry(entries, stampHid(entry));
     persist(); renderHistory();
     return entry;
   }
