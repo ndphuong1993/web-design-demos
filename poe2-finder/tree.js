@@ -96,15 +96,17 @@ window.POE2_TREE = (() => {
     return `<div class="tree-ws">
       <span class="ws-tabs tree-tabs" role="group"
         aria-label="Passive tree weapon-set view">
-        ${btn("combined", "Combined")}${btn("set1", "Set 1")}${btn("set2", "Set 2")}
+        ${btn("combined", "Combined")}${btn("set1", "Set 1")}${btn("set2", "Set 2")}${(pts.weaponSetCount || 2) > 2 ? btn("set3", "Set 3") : ""}
       </span>
       <span class="note">${esc(pts.regularUsed)} paid · global ${
         esc(pts.globalUsed ?? ta.global.length)} · Set 1 ${
-        esc(used[0])}/${esc(max)} · Set 2 ${esc(used[1])}/${esc(max)}
-        · shared ${esc(pts.weaponSetShared ?? 0)}${
-        !used[0] && !used[1] ? " · global-only" : ""}${
+        esc(used[0])}/${esc(max)} · Set 2 ${esc(used[1])}/${esc(max)}${
         (pts.weaponSetCount || 2) > 2
-          ? " · Set 3 unlocked — not modelled" : ""}</span></div>`;
+          ? ` · Set 3 ${esc(used[2] || 0)}/${esc(max)}` : ""}
+        · shared ${esc(pts.weaponSetShared ?? 0)}${
+        !used[0] && !used[1] && !used[2] ? " · global-only" : ""}${
+        (pts.weaponSetCount || 2) > 2
+          ? " · Set 3 modelled" : ""}</span></div>`;
   }
   function cardHTML(row, ctx) {
     const esc = ctx.esc, pts = (row && row.points) || {};
@@ -188,7 +190,8 @@ window.POE2_TREE = (() => {
     const only = (ids, other) => pick(new Set((ids || [])
       .filter(id => !(other || []).includes(id))), "okns");
     const diff = section("Only in Set 1", only(ta.set1, ta.set2))
-      + section("Only in Set 2", only(ta.set2, ta.set1));
+      + section("Only in Set 2", only(ta.set2, ta.set1))
+      + section("Only in Set 3", only(ta.set3, ta.set1));
     return diff + section("Jewel sockets", sockets)
       + section("Keystones", keystones)
       + section("Notables", notables)
@@ -293,7 +296,8 @@ window.POE2_TREE = (() => {
       this.alloc = new Set(row.allocatedNodeIds || []);
       const ta = row.treeAlloc || {};
       this.wsSets = { global: new Set(ta.global || []),
-        set1: new Set(ta.set1 || []), set2: new Set(ta.set2 || []) };
+        set1: new Set(ta.set1 || []), set2: new Set(ta.set2 || []),
+        set3: new Set(ta.set3 || []) };
       this.view = ctx.treeSetView || "combined";
       this.ascAlloc = new Set(row.allocatedAscendancyNodeIds || []);
       this.roots = new Set(rootIds(row, TD));
@@ -346,7 +350,7 @@ window.POE2_TREE = (() => {
     }
     modeColor(id, asc) {
       if (asc || ((this.wsSets.set1.has(id)
-          || this.wsSets.set2.has(id))
+          || this.wsSets.set2.has(id) || this.wsSets.set3.has(id))
           && !this.wsSets.global.has(id)))
         return this.pal.cyan;
       return this.pal.gold;

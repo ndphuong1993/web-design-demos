@@ -591,7 +591,7 @@ html[data-theme="light"] .support-stat{color:#2456a6}
 .ws-not-stored{border:1px dashed var(--border);padding:8px}
 @media(max-width:760px){.ws-tabs{display:flex}.tree-tabs{display:inline-flex}
 .ws-pair-cards{grid-template-columns:1fr}
-.ws-pair[data-view="set1"] [data-ws-card="2"],.ws-pair[data-view="set2"] [data-ws-card="1"]{display:none}}
+.ws-pair[data-view="set1"] [data-ws-card="2"],.ws-pair[data-view="set1"] [data-ws-card="3"],.ws-pair[data-view="set2"] [data-ws-card="1"],.ws-pair[data-view="set2"] [data-ws-card="3"],.ws-pair[data-view="set3"] [data-ws-card="1"],.ws-pair[data-view="set3"] [data-ws-card="2"]{display:none}}
 .build-actions{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-top:14px}
 .ba-btns{display:flex;gap:8px;flex-wrap:wrap}.ba-btns button{min-height:48px;font-weight:600}.ba-btns .ba-open{margin-left:0}
 .ba-btns button:disabled{opacity:.45;cursor:not-allowed}.ba-status{margin-top:8px;font-size:13.5px;overflow-wrap:anywhere}

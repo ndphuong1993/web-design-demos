@@ -114,9 +114,9 @@
       + `Weapon-set data not stored in this result — re-run `
       + `Generate to see Set 1 / Set 2. Nothing is guessed from `
       + `the old row.</p>`;
-    const v = ["set1", "set2", "both"].includes(view)
+    const v = ["set1", "set2", "set3", "both"].includes(view)
       ? view : "both";
-    const tabs = [["set1", "Set 1"], ["set2", "Set 2"],
+    const tabs = [["set1", "Set 1"], ["set2", "Set 2"], ["set3", "Set 3"],
       ["both", "Both"]].map(([id, label]) =>
       `<button type="button" data-ws-view="${id}" role="tab"
         aria-selected="${v === id}">${label}</button>`).join("");
