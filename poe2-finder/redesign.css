@@ -186,3 +186,5 @@ html[data-theme="light"] .slot .sicon.item-art{background:radial-gradient(120% 1
 .item-tooltip .tier-row{display:flex;justify-content:space-between;gap:10px;text-align:left}
 .item-tooltip-close{position:absolute;top:4px;right:6px;width:40px;height:40px;border:0;background:transparent;color:#e8ebee;font-size:24px;cursor:pointer;z-index:3}
 @media(max-width:700px){.item-tooltip{padding:12px}.secondary-slots .slot{min-height:84px}}
+
+.config-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.config-chip{border:1px solid var(--border);background:var(--surface-alt);color:var(--muted);border-radius:999px;padding:3px 9px;font-size:.78rem}

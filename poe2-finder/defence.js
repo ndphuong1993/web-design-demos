@@ -73,7 +73,22 @@
     ].join("");
   }
 
-  const api = { presetLineHTML, defenceHTML };
+  function configChipsHTML(row) {
+    const chips = arr(row && row.configChips);
+    if (!chips.length) return `<div class="config-chips"><span class="config-chip">Config assumptions not in this row — re-run Generate</span></div>`;
+    return `<div class="config-chips" aria-label="Config assumptions">${chips.map(c =>
+      `<span class="config-chip">${esc(c.label || c)}</span>`).join("")}</div>`;
+  }
+  function maxHitHTML(row) {
+    const m = (row && row.maxHit) || {};
+    const kv = (k, v) => `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`;
+    if (!row.maxHit) return kv("Max hit taken", "not in this row (re-run Generate)");
+    return kv("Max hit taken Phys / Ele / Chaos",
+      `<b>${num(m.physical)}</b> / <b>${num(m.elemental)}</b> / <b>${num(m.chaos)}</b>`)
+      + kv("Max hit Fire / Cold / Lightning",
+      `${num(m.fire)} / ${num(m.cold)} / ${num(m.lightning)}`);
+  }
+  const api = { presetLineHTML, defenceHTML, configChipsHTML, maxHitHTML };
   if (typeof module !== "undefined" && module.exports)
     module.exports = api;
   if (typeof window !== "undefined") window.POE2_DEFENCE = api;

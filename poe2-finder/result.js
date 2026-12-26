@@ -1,7 +1,5 @@
 "use strict";
-/* UAT2 result sheet rendering: hero, stats, skill groups, item
-   cards, How to play, Details, alternatives. Display fields may
-   be absent on old rows: shown as not-in-data, never invented. */
+/* Result sheet: hero/stats/skills/items. Old rows: not-in-data. */
 (function () {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
     c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -14,8 +12,8 @@
   const WS = (typeof window !== "undefined" && window.POE2_WEAPONSETS) || (typeof require !== "undefined" ? require("./weaponsets.js") : null);
   const MECH = (typeof window !== "undefined" && window.POE2_MECHANIC) || (typeof require !== "undefined" ? require("./mechanic.js") : null);
   const MKT = (typeof window !== "undefined" && window.POE2_MARKET) || (typeof require !== "undefined" ? require("./market.js") : null); /* market listing line */
-  const presetLineHTML = DEF ? DEF.presetLineHTML : () => "";
-  const defenceHTML = DEF ? DEF.defenceHTML : () => "";
+  const presetLineHTML = DEF ? DEF.presetLineHTML : () => "", defenceHTML = DEF ? DEF.defenceHTML : () => "";
+  const configChipsHTML = DEF ? DEF.configChipsHTML : () => "", maxHitHTML = DEF ? DEF.maxHitHTML : () => "";
   const mainSkillOf = (row, resp, ctx) =>
     (resp && resp.input && resp.input.main) || (ctx && ctx.main)
     || (arr(row && row.skillGroups)[0] || {}).name
@@ -67,6 +65,7 @@
       <div class="hero-main"><div class="buildname">${esc(main)}</div>
       <div class="sub">${esc(sub)}${row.rank ? ` · Rank #${esc(row.rank)}` : ""}</div>${MECH ? MECH.badgeHTML(row) : ""}</div>
       <div class="stat-chips">
+        ${chip(esc(main) + " DPS", num(row.mainSkillDPS ?? (arr(row.skillDPS).find(x=>x&&x.name===main)||{}).dps ?? row.totalDPS))}
         ${chip("FullDPS", num(row.fullDPS))}
         ${chip("EHP", num(row.totalEHP))}
         ${chip("Life", num(row.life))}
@@ -75,7 +74,7 @@
       ${window.POE2_SUPPORT_WARNINGS
         ? window.POE2_SUPPORT_WARNINGS.estimateHTML(
             row.pureBrutalityEstimate) : ""}
-      ${MECH ? MECH.cardHTML(row) : ""}${presetLineHTML(row, resp)}
+      ${MECH ? MECH.cardHTML(row) : ""}${configChipsHTML(row)}${presetLineHTML(row, resp)}
       ${qbtn("tipDps", "What FullDPS means")}
       ${tipHTML("tipDps", `FullDPS is PoB's roll-up over all skill
         groups, counting loop/herald skills as if they hit
@@ -102,7 +101,8 @@
       <span class="v">${v}</span></div>`;
     return `<div class="compact-stats">
       ${kv(`FullDPS (${enemyLabelOf(row, resp, ctx)})`, num(row.fullDPS))}
-      ${kv("Main skill DPS", num(mainDps))}
+      ${kv("Main skill DPS", num(row.mainSkillDPS ?? mainDps))}
+      ${maxHitHTML(row)}
       ${kv("Effective HP", num(row.totalEHP))}
       ${kv("Life", num(row.life))}
       ${defenceHTML(row)}

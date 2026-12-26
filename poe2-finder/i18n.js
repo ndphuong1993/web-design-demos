@@ -69,7 +69,7 @@ var dict={
 "cost unknown — not reported":"chi phí không rõ — chưa được báo",
 "trade price pending":"giá trade đang chờ","not priced yet":"chưa định giá",
 "Strength":"Sức mạnh","Dexterity":"Khéo léo","Intelligence":"Trí tuệ",
-"reserved":"đã giữ","free":"còn trống","Cost":"Chi phí"};
+"reserved":"đã giữ","free":"còn trống","Cost":"Chi phí","Main skill DPS":"DPS kỹ năng chính","Max hit taken":"Đòn lớn nhất chịu được","Max hit taken Phys / Ele / Chaos":"Đòn lớn nhất Vật lý / Nguyên tố / Hỗn mang","Max hit Fire / Cold / Lightning":"Đòn lớn nhất Lửa / Băng / Sét","Enemy: mapping":"Quái: mapping","Enemy: pinnacle":"Quái: pinnacle","Enemy: map boss":"Quái: boss map","Max Frenzy Charges":"Frenzy Charge tối đa","Parried recently":"Vừa Parried","Enemy Bleeding":"Quái đang chảy máu","Loop DPS continuous — upper bound":"DPS vòng lặp liên tục — giới hạn trên","Config assumptions not in this row — re-run Generate":"Giả định config chưa có trong hàng này — Generate lại"};
 var lang=defaultLang;
 try{lang=localStorage.getItem('poe2-finder-lang')||defaultLang}catch(e){}
 if(lang!=='vi')lang='en';
