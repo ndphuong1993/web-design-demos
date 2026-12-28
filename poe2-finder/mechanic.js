@@ -7,14 +7,18 @@
    stay unknown, never invented. Legacy synergy ids (giants-blood
    alone) do not trigger the Greentusk loop card. */
 (function () {
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
-    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const arr = v => Array.isArray(v) ? v : [];
   const GB_ID = "giants-blood+greentusk-loop";
   const GB_LOOP = [
     "Engage in Weapon Set 2 to build Frenzy Charges.",
     "Swap to Weapon Set 1 — Eviscerate spends the charges.",
     "Swap back to Set 2 and Engage again."];
+  const POLL_MS = 2500, MAX_POLLS = 120;
+  const seedReqByArch = new Map();
+  const boundRoots = typeof WeakSet !== "undefined" ? new WeakSet() : null;
+  let docBound = false;
 
   function of(row) {
     if (!row) return null;
@@ -123,42 +127,38 @@
   const SET1_LINE = "Weapon Set 1 — Giant's Blood dual two-handed";
   const SET2_LINE = "Weapon Set 2 — Greentusk ×2 (Engage SET2 only)";
   function setsHTML(m) {
-    if (!isGB(m)) return "";
-    return `<div class="mechanic-sets">
+    if (isGB(m)) return `<div class="mechanic-sets">
       <div class="mechanic-set mechanic-set1"><strong>${SET1_LINE}</strong>
         <span>two two-handed weapons (Weapon 1 + Weapon 2)</span></div>
       <div class="mechanic-set mechanic-set2"><strong>${SET2_LINE}</strong>
         <span>Engage — SET2 only: granted by Greentusk, usable only
         while Set 2 is active</span></div></div>`;
+    const ks = arr(m && m.keystones).map(k => typeof k === "string" ? k : (k && k.name) || "").filter(Boolean);
+    return ks.length ? `<div class="mechanic-keystones"><span class="k">Keystones:</span> ${
+      ks.map(n => `<span class="mechanic-ks-chip">${esc(n)}</span>`).join("")}</div>` : "";
   }
   function loopHTML(m) {
     const steps = loopSteps(m);
-    if (!steps.length) return "";
-    return `<div class="mechanic-loop"><strong>Loop steps</strong>
-      <ol class="steps" data-no-i18n>${steps.map(s =>
-        `<li>${esc(s)}</li>`).join("")}</ol></div>`;
+    return steps.length ? `<div class="mechanic-loop"><strong>Loop steps</strong>
+      <ol class="steps" data-no-i18n>${steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div>` : "";
   }
   function factsHTML(m, row) {
-    const fact = (k, v) => `<div class="mechanic-fact">
-      <span class="k">${k}</span><span class="v">${esc(v)}</span></div>`;
-    return `<div class="mechanic-facts">
-      ${fact("Spirit", spiritText(m, row))}
-      ${fact("Attribute requirements", attrText(m))}
-      ${fact("Cost", costText(m, row))}
-      ${fact("Comparability", comparabilityText(m))}</div>`;
+    const fact = (k, v) => `<div class="mechanic-fact"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`;
+    return `<div class="mechanic-facts">${fact("Spirit", spiritText(m, row))}${fact("Attribute requirements", attrText(m))}${fact("Cost", costText(m, row))}${fact("Comparability", comparabilityText(m))}</div>`;
   }
   function cardHTML(row) {
     const m = of(row);
     if (!m) return "";
+    if (m.id && row && row.calcRequest && typeof row.calcRequest === "object") seedReqByArch.set(m.id, row.calcRequest);
     const how = howOf(m);
-    return `<section class="mechanic-card" data-mechanic-id="${
-        esc(m.id || "")}" aria-label="Mechanic archetype">
-      <div class="mechanic-head"><strong>Mechanic archetype</strong>
-        <span data-no-i18n>${esc(labelOf(m))}</span>
-        <span class="mechanic-id">${esc(m.id || "")}</span></div>
-      ${setsHTML(m)}${loopHTML(m)}
-      ${how.mechanic ? `<p class="mechanic-how" data-no-i18n>${esc(how.mechanic)}</p>` : ""}
-      ${factsHTML(m, row)}</section>`;
+    const exploreBar = m.id ? `<div class="mechanic-explore-bar" data-explore-for="${esc(m.id)}">`
+      + `<button type="button" class="mechanic-explore-btn" data-mechanic-id="${esc(m.id)}">Explore Mechanic Variants</button>`
+      + `<span class="mechanic-explore-status" aria-live="polite"></span></div>`
+      + `<div class="mechanic-variants-host" data-variants-for="${esc(m.id)}"></div>` : "";
+    return `<section class="mechanic-card" data-mechanic-id="${esc(m.id || "")}" aria-label="Mechanic archetype">`
+      + `<div class="mechanic-head"><strong>Mechanic archetype</strong><span data-no-i18n>${esc(labelOf(m))}</span>`
+      + `<span class="mechanic-id">${esc(m.id || "")}</span></div>${setsHTML(m)}${loopHTML(m)}`
+      + `${how.mechanic ? `<p class="mechanic-how" data-no-i18n>${esc(how.mechanic)}</p>` : ""}${factsHTML(m, row)}${exploreBar}</section>`;
   }
   function equipmentHTML(row) {
     const m = of(row);
@@ -199,10 +199,19 @@
   }
   function engageBadgeHTML(row, groupName) {
     const m = of(row);
-    if (!isGB(m) || groupName !== "Engage") return "";
+    if (!m) return "";
+    if (isGB(m)) {
+      if (groupName !== "Engage") return "";
+      return `<span class="mechanic-engage-badge" tabindex="0"
+        title="Engage is granted by Greentusk and only works in Weapon Set 2"
+        aria-label="Engage: SET2 only, mechanic loop step">SET2 ONLY · loop</span>`;
+    }
+    const loop = m.skillGroupSets && m.skillGroupSets.loop;
+    if (!loop || !loop.skill || groupName !== loop.skill) return "";
+    const setNum = loop.set != null ? loop.set : 2;
     return `<span class="mechanic-engage-badge" tabindex="0"
-      title="Engage is granted by Greentusk and only works in Weapon Set 2"
-      aria-label="Engage: SET2 only, mechanic loop step">SET2 ONLY · loop</span>`;
+      title="${esc(groupName)} only works in Weapon Set ${esc(setNum)}"
+      aria-label="${esc(groupName)}: SET${esc(setNum)} only, mechanic loop step">SET${esc(setNum)} ONLY · loop</span>`;
   }
   /* How-to-play body fragment; "" when no mechanic data. */
   function howToPlayHTML(row) {
@@ -230,8 +239,143 @@
       + `Spirit ${esc(spiritText(m, row))} · attributes `
       + `${esc(attrText(m))} · ${esc(costText(m, row))}</span></div>`;
   }
+  const isNum = v => v !== null && v !== undefined && v !== "" && Number.isFinite(+v);
+  const fmtNum = v => isNum(v) ? Math.round(+v).toLocaleString() : "—";
+  function deltaSpan(val, seedVal, pctOverride) {
+    let pct = isNum(pctOverride) ? +pctOverride : null;
+    if (pct === null && isNum(val) && isNum(seedVal) && +seedVal > 0)
+      pct = ((+val - +seedVal) / +seedVal) * 100;
+    if (pct === null || !Number.isFinite(pct)) return "";
+    const cls = pct > 0.05 ? "mv-pos" : (pct < -0.05 ? "mv-neg" : "mv-zero");
+    return ` <span class="mv-delta ${cls}">${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%</span>`;
+  }
+  function gatePillHTML(v) {
+    const inactive = arr(v.inactiveSlots).filter(Boolean);
+    const spiritBad = isNum(v.spiritUnreserved) && +v.spiritUnreserved < 0, gateBad = v.gatePass === false;
+    if (!gateBad && !spiritBad && !inactive.length) return `<span class="mv-pill pass">Feasible</span>`;
+    const r = [];
+    if (gateBad) r.push("Resist gate");
+    if (spiritBad) r.push("Spirit < 0");
+    if (inactive.length) r.push("Inactive slot: " + inactive.join(", "));
+    return `<span class="mv-pill fail">${esc(r.join(" · "))}</span>`;
+  }
+  function variantsTableHTML(result) {
+    const variants = arr(result && result.variants).slice(0, 8);
+    if (!variants.length) return `<p class="note">No mechanic variants returned by the calc.</p>`;
+    const seed = (result && result.seed) || {};
+    const metric = (val, sval, pct) => isNum(val) ? `${fmtNum(val)}${deltaSpan(val, sval, pct)}` : "—";
+    const rows = variants.map(v => {
+      const explain = v.explain ? esc(v.explain) : "", tags = arr(v.noveltyTags).filter(Boolean);
+      return `<tr><td><strong title="${explain}">${esc(v.label || v.id || "Variant")}</strong>${explain ? `<div class="mv-explain">${explain}</div>` : ""}</td>`
+        + `<td class="num">${metric(v.fullDPS, seed.fullDPS, v.dpsDeltaPct)}</td><td class="num">${metric(v.totalEHP, seed.totalEHP, v.ehpDeltaPct)}</td>`
+        + `<td class="num">${fmtNum(v.spiritUnreserved)}</td><td>${gatePillHTML(v)}</td>`
+        + `<td>${tags.length ? tags.map(t => `<span class="mv-tag">${esc(t)}</span>`).join("") : "—"}</td></tr>`;
+    }).join("");
+    return `<div class="tablewrap"><table class="mechanic-variants-table"><thead><tr><th>Variant</th>`
+      + `<th class="num">Full DPS</th><th class="num">Total EHP</th><th class="num">Free Spirit</th>`
+      + `<th>Constraints</th><th>Novelty</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  function closestWithClass(el, cls) {
+    for (let cur = el; cur; cur = cur.parentElement) if (cur.classList && cur.classList.contains(cls)) return cur;
+    return null;
+  }
+  function sleepAbortable(ms, signal) {
+    if (signal && signal.aborted) return Promise.reject(new Error("Cancelled"));
+    return new Promise((res, rej) => {
+      const tid = setTimeout(() => { if (signal) signal.removeEventListener("abort", onA); res(); }, ms);
+      const onA = () => { clearTimeout(tid); rej(new Error("Cancelled")); };
+      if (signal) signal.addEventListener("abort", onA, { once: true });
+    });
+  }
+  function defaultLeague() {
+    const el = typeof document !== "undefined" ? document.getElementById("league") : null;
+    if (el && el.value) return el.value;
+    return (typeof window !== "undefined" && window.POE2_VERSION && window.POE2_VERSION.getLeagueContext)
+      ? window.POE2_VERSION.getLeagueContext().league : "Conquerors of Wraeclast";
+  }
+  async function runExplore(card, btn, opts) {
+    const archId = (btn.dataset && btn.dataset.mechanicId) || (card.dataset && card.dataset.mechanicId) || "";
+    const bar = card.querySelector(".mechanic-explore-bar"), statusEl = bar && bar.querySelector(".mechanic-explore-status");
+    const host = card.querySelector(".mechanic-variants-host");
+    const rawEnd = opts.endpoint || (typeof window !== "undefined" && window.POE2_CALC && window.POE2_CALC.endpoint) || "";
+    const fetchImpl = opts.fetchFn || (typeof fetch === "function" ? fetch : null);
+    if (!rawEnd || !fetchImpl) { if (statusEl) statusEl.textContent = "Calc service not connected."; return; }
+    const base = String(rawEnd).replace(/\/$/, "");
+    const sessHdrs = () => (typeof window !== "undefined" && window.POE2SessionHeaders) ? window.POE2SessionHeaders() : {};
+    const jsonHdrs = () => (typeof window !== "undefined" && window.POE2JsonHeaders) ? window.POE2JsonHeaders() : { "Content-Type": "application/json" };
+    const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+    let cancelled = false, jobId = null, cancelBtn = bar && bar.querySelector(".mechanic-explore-cancel");
+    btn.disabled = true;
+    if (bar && !cancelBtn && typeof document !== "undefined" && document.createElement) {
+      cancelBtn = document.createElement("button"); cancelBtn.type = "button";
+      cancelBtn.className = "mechanic-explore-cancel"; cancelBtn.textContent = "Cancel"; bar.appendChild(cancelBtn);
+    }
+    const finish = (msg, isErr) => {
+      btn.disabled = false;
+      if (cancelBtn) { cancelBtn.remove(); cancelBtn = null; }
+      if (statusEl) { statusEl.textContent = msg; statusEl.classList.toggle("err", !!isErr); }
+    };
+    if (cancelBtn) cancelBtn.onclick = () => {
+      if (cancelled) return; cancelled = true;
+      if (ac) ac.abort(); finish("Cancelled", false);
+      if (jobId) fetchImpl(`${base}/public/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST", headers: jsonHdrs() }).catch(() => {});
+    };
+    if (statusEl) { statusEl.textContent = "Queued…"; statusEl.classList.remove("err"); }
+    const seedReq = (opts.getSeedCalcRequest && opts.getSeedCalcRequest(archId)) || seedReqByArch.get(archId);
+    const body = { archetypeId: archId, league: (opts.getLeague && opts.getLeague()) || defaultLeague(), maxVariants: 12 };
+    if (seedReq && typeof seedReq === "object") body.seedCalcRequest = seedReq;
+    try {
+      const r = await fetchImpl(`${base}/public/mechanic-search/async`,
+        { method: "POST", headers: jsonHdrs(), body: JSON.stringify(body), signal: ac ? ac.signal : undefined });
+      const d = await r.json().catch(() => ({}));
+      if (cancelled) return;
+      if (!r.ok || !d.jobId) return finish(d.error || ("HTTP " + r.status), true);
+      jobId = d.jobId;
+      for (let i = 0, pollMs = opts.pollMs != null ? opts.pollMs : POLL_MS; i < MAX_POLLS && !cancelled; i++) {
+        const pr = await fetchImpl(`${base}/public/jobs/${encodeURIComponent(jobId)}`,
+          { headers: sessHdrs(), signal: ac ? ac.signal : undefined });
+        const snap = await pr.json().catch(() => ({}));
+        if (cancelled) return;
+        if (!pr.ok) return finish(snap.error || ("HTTP " + pr.status), true);
+        const st = snap.state || snap.status;
+        if (st === "done") {
+          if (host) host.innerHTML = variantsTableHTML(snap.result);
+          const cnt = arr(snap.result && snap.result.variants).slice(0, 8).length;
+          return finish(`Done (${cnt} variant${cnt === 1 ? "" : "s"})`, false);
+        }
+        if (st === "cancelled" || st === "canceled") return finish("Cancelled", false);
+        if (st === "error" || st === "failed") return finish(snap.error || "Variant search failed", true);
+        if (statusEl) {
+          const p = snap.progress && typeof snap.progress === "object" ? snap.progress : {};
+          const ev = snap.evaluated != null ? snap.evaluated : p.evaluated;
+          const tot = snap.total != null ? snap.total : p.total;
+          statusEl.textContent = st === "queued"
+            ? (snap.queuePosition > 0 ? `Queued (position ${snap.queuePosition})…` : "Queued…")
+            : (ev != null && tot != null ? `Evaluating variant ${ev}/${tot}…` : (snap.message || "Evaluating variants…"));
+        }
+        await sleepAbortable(pollMs, ac ? ac.signal : null);
+      }
+      if (!cancelled) finish("Variant search timed out", true);
+    } catch (err) {
+      if (!cancelled) finish((err && err.message) || "Variant search failed", true);
+    }
+  }
+  function bindVariantExplorer(rootEl, getLeagueOrOpts) {
+    if (!rootEl || !rootEl.addEventListener || (boundRoots && boundRoots.has(rootEl))) return;
+    if (boundRoots) boundRoots.add(rootEl);
+    const opts = typeof getLeagueOrOpts === "function" ? { getLeague: getLeagueOrOpts } : (getLeagueOrOpts || {});
+    rootEl.addEventListener("click", ev => {
+      if (ev.__poe2ExploreHandled) return;
+      const btn = closestWithClass(ev.target, "mechanic-explore-btn");
+      if (!btn) return;
+      ev.__poe2ExploreHandled = true;
+      const card = closestWithClass(btn, "mechanic-card");
+      if (card && !btn.disabled) runExplore(card, btn, opts);
+    });
+  }
+  if (typeof document !== "undefined" && document.addEventListener && !docBound) { docBound = true; bindVariantExplorer(document); }
   const api = { of, isGB, badgeHTML, cardHTML, equipmentHTML,
-    detailsLineHTML,
+    detailsLineHTML, variantsTableHTML, bindVariantExplorer,
     setNoteHTML, stripLabelHTML, skillsHTML, engageBadgeHTML,
     howToPlayHTML, loopSteps, spiritText, attrText, costText,
     comparabilityText };

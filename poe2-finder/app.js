@@ -560,6 +560,57 @@ function renderPresetCards() {
     state.presetId, { level: state.level, league: state.league })
     + " · Selection ≠ execution.";
 }
+let leagueRatesById = Object.create(null);
+function syncLeagueContext() {
+  const entry = leagueRatesById[state.league] || null;
+  const rates = entry && entry.rates ? entry.rates : null;
+  if (window.POE2_VERSION && typeof window.POE2_VERSION.setLeagueContext === "function")
+    window.POE2_VERSION.setLeagueContext(state.league, rates);
+  const hint = $("#leagueFxHint");
+  if (hint) {
+    if (rates && Number.isFinite(+rates.exaltedPerDivine) && +rates.exaltedPerDivine > 0) {
+      const ex = Math.round(+rates.exaltedPerDivine);
+      const ch = Number.isFinite(+rates.chaosPerDivine) && +rates.chaosPerDivine > 0
+        ? ` · ${Math.round(+rates.chaosPerDivine)} chaos` : "";
+      const note = rates.fxFallbackLeague
+        ? " · HC softcore FX fallback"
+        : (rates.stale ? " · stale FX" : "");
+      hint.textContent = `1 div ≈ ${ex} ex${ch}${note}`;
+      hint.classList.toggle("stale", !!(rates.stale || rates.fxFallbackLeague));
+    } else {
+      hint.textContent = "";
+      hint.classList.remove("stale");
+    }
+  }
+  if (window.POE2_VERSION) {
+    const vf = $("#versionFooter");
+    if (vf) vf.innerHTML = window.POE2_VERSION.footerHTML();
+    else document.querySelectorAll(".version-box").forEach(box => {
+      if (box.parentElement) box.parentElement.innerHTML = window.POE2_VERSION.footerHTML();
+    });
+  }
+}
+async function loadPublicLeagues() {
+  const cfg = window.POE2_CALC || {};
+  if (!cfg.endpoint || typeof fetch !== "function") return;
+  try {
+    const base = String(cfg.endpoint).replace(/\/$/, "");
+    const headers = typeof window.POE2SessionHeaders === "function"
+      ? window.POE2SessionHeaders() : {};
+    const res = await fetch(`${base}/public/leagues`, { headers });
+    if (!res || !res.ok) return;
+    const data = await res.json();
+    if (!data || !data.ok || !Array.isArray(data.leagues)) return;
+    const next = Object.create(null);
+    for (const lg of data.leagues) {
+      if (lg && typeof lg.id === "string" && lg.id) next[lg.id] = lg;
+    }
+    leagueRatesById = next;
+    syncLeagueContext();
+    if (state.selectedRow && typeof renderResultSheet === "function")
+      renderResultSheet();
+  } catch (e) {}
+}
 function renderAll() { if (window.isGenerating && window.isGenerating()) return; /* progress owns the sheet; no stale repaint */
   if (!state.topItems && state.selectedRow) {
     /* A pin/selection change invalidated the calculated sheet:
@@ -571,13 +622,14 @@ function renderAll() { if (window.isGenerating && window.isGenerating()) return;
     if (out && /Results ready|Restored from your last/.test(out.innerHTML))
       out.innerHTML = "";
   }
+  syncLeagueContext();
   renderHero(); renderMarketControls(); renderPresetCards(); renderPlaceholders(); renderGenBar();
   renderDoll(); renderStats(); renderSkills(); renderTree();
   renderResultSheet();
   if (window.POE2_RESULT) window.POE2_RESULT.wireTips(document);
   persistSession();
 }
-$("#league").onchange = e => { state.league = e.target.value; renderHero(); renderPresetCards(); renderGenBar(); persistSession(); };
+$("#league").onchange = e => { state.league = e.target.value; syncLeagueContext(); renderHero(); renderPresetCards(); renderGenBar(); if (state.selectedRow && typeof renderResultSheet === "function") renderResultSheet(); persistSession(); };
 $("#level").onchange = e => { state.level = Math.min(100, Math.max(1, +e.target.value||90)); renderHero(); renderPresetCards(); renderStats(); persistSession(); };
 $("#generate").onclick = generate;
 $("#loadExample").onclick = loadExample;
@@ -591,6 +643,7 @@ $("#themeToggle").onclick = e => {
 };
 restoreSession();
 renderAll(); renderRef();
+loadPublicLeagues();
 initSessionUI();
 if (window.POE2_HISTORY) window.POE2_HISTORY.initHistoryUI();
-if (typeof module !== "undefined") module.exports = { state, filterOptions, blockers, pinnedList, openList, pinnedPayload, pinLocalError, parsePinnedLocal };
+if (typeof module !== "undefined") module.exports = { state, filterOptions, blockers, pinnedList, openList, pinnedPayload, pinLocalError, parsePinnedLocal, syncLeagueContext, loadPublicLeagues };

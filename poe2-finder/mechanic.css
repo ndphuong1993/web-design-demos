@@ -44,6 +44,40 @@
   color:var(--ws2);vertical-align:middle;white-space:nowrap}
 .mechanic-engage-badge:focus-visible{outline:3px solid var(--focus);
   outline-offset:2px}
+.mechanic-keystones{display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  margin-top:10px;font-size:12.5px}
+.mechanic-keystones .k{color:var(--dim);font-weight:600}
+.mechanic-ks-chip{display:inline-block;padding:2px 8px;border:1px solid var(--unique);
+  border-radius:999px;background:var(--surface);color:var(--unique);font-weight:600}
+.mechanic-explore-bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;
+  margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.mechanic-explore-btn,.mechanic-explore-cancel{min-height:36px;padding:6px 12px;
+  border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}
+.mechanic-explore-btn{border:1px solid var(--unique);background:var(--surface);
+  color:var(--unique)}
+.mechanic-explore-btn:hover:not(:disabled){background:var(--accent-soft)}
+.mechanic-explore-btn:disabled{opacity:.6;cursor:default}
+.mechanic-explore-cancel{border:1px solid var(--bad);background:transparent;
+  color:var(--bad)}
+.mechanic-explore-status{font-size:12.5px;color:var(--dim)}
+.mechanic-explore-status.err{color:var(--bad);font-weight:600}
+.mechanic-variants-host{margin-top:8px}
+.mechanic-variants-table{width:100%;border-collapse:collapse;font-size:13px;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.mechanic-variants-table th,.mechanic-variants-table td{padding:7px 10px;
+  border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.mechanic-variants-table th.num,.mechanic-variants-table td.num{text-align:right}
+.mv-explain{font-size:11.5px;color:var(--dim);margin-top:2px;max-width:340px}
+.mv-delta{font-size:11.5px;font-weight:700;margin-left:4px}
+.mv-delta.mv-pos{color:var(--good)}
+.mv-delta.mv-neg{color:var(--bad)}
+.mv-delta.mv-zero{color:var(--dim)}
+.mv-pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;
+  font-weight:700;border:1px solid var(--border);white-space:nowrap}
+.mv-pill.pass{color:var(--good);border-color:var(--good)}
+.mv-pill.fail{color:var(--bad);border-color:var(--bad)}
+.mv-tag{display:inline-block;margin:0 4px 2px 0;padding:1px 7px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface-alt);font-size:11.5px}
 @media(max-width:760px){
   .mechanic-sets,.mechanic-facts{grid-template-columns:1fr}
   .mechanic-fact{flex-direction:column;gap:0}
