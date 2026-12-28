@@ -13,8 +13,24 @@
    trimmed; still over cap = no link, honest message. */
 (function () {
   const MAX_HASH = 12000;
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
-    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const isHttpUrl = u => typeof u === "string" && /^https?:\/\//i.test(u.trim());
+  function sanitizeRowUrls(row) {
+    if (!row || typeof row !== "object") return;
+    const clean = it => {
+      if (!it || typeof it !== "object") return;
+      if ("tradeUrl" in it && !isHttpUrl(it.tradeUrl)) delete it.tradeUrl;
+      if (it.listing && typeof it.listing === "object"
+          && "tradeUrl" in it.listing && !isHttpUrl(it.listing.tradeUrl))
+        delete it.listing.tradeUrl;
+      if (it.market && typeof it.market === "object"
+          && "tradeUrl" in it.market && !isHttpUrl(it.market.tradeUrl))
+        delete it.market.tradeUrl;
+    };
+    if (Array.isArray(row.items)) row.items.forEach(clean);
+    if (Array.isArray(row.jewels)) row.jewels.forEach(clean);
+  }
   const clone = x => JSON.parse(JSON.stringify(x == null ? null : x));
   /* Shared Vietnam date/time formatter (datetime.js SSOT). */
   function formatVietnamDateTime(epochMs) {
@@ -126,6 +142,7 @@
         || !payload.selections || typeof payload.selections !== "object"
         || !payload.row || typeof payload.row !== "object")
       throw new Error("shared link data is corrupt (bad snapshot)");
+    sanitizeRowUrls(payload.row);
     return payload;
   }
   /* Build the share URL, trimming heavy fields until it fits.
@@ -206,6 +223,7 @@
     state.weaponSetView = v.weaponSetView;
     state.treeSetView = v.treeSetView;
     const row = payload.row;
+    sanitizeRowUrls(row);
     state.resultResp = { results: [row], excluded: [], failures: [],
       notes: payload.notes || [], input: payload.input || null,
       mode: payload.mode || v.buildMode,

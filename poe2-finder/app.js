@@ -51,7 +51,9 @@ const ALL_SLOTS = ["Weapon 1","Weapon 2","Weapon 1 Swap","Weapon 2 Swap",
   "Belt","Flask 1","Flask 2","Charm 1","Charm 2","Charm 3","Jewel 1"];
 const RESIST_SLOTS = ["Helmet","Body Armour","Gloves","Boots","Amulet","Ring 1","Ring 2","Belt"];
 const $ = (s,r=document) => r.querySelector(s);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => (typeof u === "string" && /^https?:\/\//i.test(u.trim())) ? u.trim() : "";
+window.esc = esc; window.safeUrl = safeUrl;
 function icon(cat, name, size) {
   const f = name && D.icons[cat] && D.icons[cat][name];
   const src = f && window.POE2_ICONS && window.POE2_ICONS[f];
@@ -181,6 +183,7 @@ function renderPlaceholders() {
     const k = b.dataset.key;
     state.mode[k] = b.dataset.mode;
     if (k === "class" && b.dataset.mode === "open") state.mode.ascendancy = "open";
+    if (k === "tier" && b.dataset.mode === "pin" && !state.sel.tier) state.sel.tier = templateWeapon()[2][0][0];
     if (k === "resist" && b.dataset.mode === "pin" && state.sel.resist === "vary") state.sel.resist = "on";
     if (k === "resist" && b.dataset.mode === "open") state.sel.resist = "vary";
     renderAll();
@@ -253,7 +256,7 @@ function renderGenBar() {
     + chip("Tree", false)
     + chip("Resist gear", state.mode.resist==="pin")
     + chip(state.pinnedItems["Weapon 1"] ? "Weapon pinned"
-        : "Weapon tier "+(state.mode.tier==="pin"?state.sel.tier:"Floor"),
+        : "Weapon tier "+(state.mode.tier==="pin"?(state.sel.tier||templateWeapon()[2][0][0]):"Floor"),
         !!state.pinnedItems["Weapon 1"] || state.mode.tier==="pin")
     + chip(state.buildMode==="market"?"Market-first":state.buildMode==="generated"?"Generated target (reference)":"Build source not chosen", !!state.buildMode) + chip(window.POE2_MARKET.budgetSummary(state.budgetCaps), state.budgetCaps.totalDivine!==null||state.budgetCaps.perSlotEnabled)
     + chip(state.presetId?"Preset: "+window.POE2_PRESET.byId(state.presetId).name:"Preset not chosen", !!state.presetId)
@@ -506,9 +509,11 @@ async function generate() { if (window.isGenerating && window.isGenerating()) re
   beginGenerate(payload);
   /* Progress + Cancel: wipes old result, locks Finder controls
      immediately; restored on done/error/cancel. */
-  window.POE2_GEN_PROGRESS.begin({ endpoint: cfg.endpoint, mode: state.buildMode });
+  const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+  window.POE2_GEN_PROGRESS.begin({ endpoint: cfg.endpoint, mode: state.buildMode, onCancel: ac ? () => ac.abort() : null });
   try {
     const d = await window.POE2_ASYNC_GEN.runAsyncGenerate(cfg.endpoint, payload, {
+      signal: ac ? ac.signal : undefined,
       onJob: jobId => { setGenerateJob(jobId); window.POE2_GEN_PROGRESS.setJob(jobId); },
       onProgress: (text, snap, meta) => window.POE2_GEN_PROGRESS.update(snap, text, meta) });
     window.POE2_GEN_PROGRESS.finish(); endGenerate(d);

@@ -18,8 +18,11 @@
    The budget state is shared with the Closest panel (closest.js
    shows it read-only) so there is one budget UI, in Finder. */
 (function () {
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
-    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const safeUrl = u => (typeof window !== "undefined" && window.safeUrl)
+    ? window.safeUrl(u)
+    : (typeof u === "string" && /^https?:\/\//i.test(u.trim()) ? u.trim() : "");
   const arr = v => Array.isArray(v) ? v : [];
   const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
   const fin = v => (v === null || v === undefined || v === ""
@@ -188,7 +191,7 @@
       return `<div class="ic-price market-listing">Real market listing: ${price}${equiv}${
         l.age ? ` · listed ${esc(l.age)}` : ""}${
         l.maySell ? " · may sell — the listing can sell or change price before you buy it" : ""}</div>${
-        l.tradeUrl ? `<div class="trade-link"><a href="${esc(l.tradeUrl)}"
+        safeUrl(l.tradeUrl) ? `<div class="trade-link"><a href="${esc(safeUrl(l.tradeUrl))}"
           target="_blank" rel="noopener">Open listing on trade</a></div>` : ""}`;
     }
     if (opts.generatedLabel && isGeneratedSlot(item && item.slot))
@@ -287,7 +290,7 @@
           ? ` ≈ ${fmtDiv(l.divineEquiv)} divine-equiv` : ""}${
         l.age ? ` · listed ${esc(l.age)}` : ""}${
         l.maySell ? " · may sell" : ""}${
-        l.tradeUrl ? ` · <a href="${esc(l.tradeUrl)}" target="_blank"
+        safeUrl(l.tradeUrl) ? ` · <a href="${esc(safeUrl(l.tradeUrl))}" target="_blank"
           rel="noopener">Open listing on trade</a>` : ""}</span></div>`;
     };
     const otherRow = item => `<div class="kv market-item">

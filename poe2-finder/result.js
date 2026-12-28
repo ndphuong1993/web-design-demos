@@ -1,8 +1,8 @@
 "use strict";
 /* Result sheet: hero/stats/skills/items. Old rows: not-in-data. */
 (function () {
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
-    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const safeUrl = u => (typeof window !== "undefined" && window.safeUrl) ? window.safeUrl(u) : (typeof u === "string" && /^https?:\/\//i.test(u.trim()) ? u.trim() : "");
   const num = v => (v === null || v === undefined || !Number.isFinite(+v))
     ? "—" : Math.round(+v).toLocaleString();
   const arr = v => Array.isArray(v) ? v : [];
@@ -168,8 +168,7 @@
             <span class="socket-ring">${icon("supports", s, 30)}</span>
             <span>${esc(s)}${lvl}</span>${window.POE2_SUPPORT_WARNINGS ? window.POE2_SUPPORT_WARNINGS.badgeHTML(s) : ""}</button>`;
         }).join("");
-        const dim = view && view !== "both" && WS
-          && !WS.badgeOf(g).sets.includes(view === "set1" ? 1 : 2);
+        const dim = view && view !== "both" && WS && !WS.badgeOf(g).sets.includes(view === "set1" ? 1 : view === "set3" ? 3 : 2);
         return `<div class="group result-group${dim ? " ws-dim" : ""}">
           <div class="gmain">${icon("skills", g.name, 44)}
             <div><div class="gname">${esc(g.name)} ${WS ? WS.badgeHTML(g) : ""} ${MECH ? MECH.engageBadgeHTML(row, g.name) : ""}</div>
@@ -303,7 +302,7 @@
       ${item.augmentNote ? `<div class="mod-note augment-note">${esc(item.augmentNote)}</div>` : ""}
       ${arr(item.augmentWarnings).length ? `<div class="mod-note augment-warning" role="alert">Augment legality warning: ${esc(item.augmentWarnings.join("; "))} — calculated as supplied, not altered.</div>` : ""}
       ${item.modNote ? `<div class="mod-note">${esc(item.modNote)}</div>` : ""}
-      ${item.tradeUrl ? `<div class="trade-link"><a href="${esc(item.tradeUrl)}" target="_blank" rel="noopener">${esc(item.tradeLabel || "Find similar on trade")}</a></div>` : ""}
+      ${safeUrl(item.tradeUrl) ? `<div class="trade-link"><a href="${esc(safeUrl(item.tradeUrl))}" target="_blank" rel="noopener">${esc(item.tradeLabel || "Find similar on trade")}</a></div>` : ""}
       ${item.effectsInactive ? `<div class="effects-inactive">Effects inactive in this calculation — this item's effects are not counted in the numbers above.</div>` : ""}
       ${MKT ? MKT.itemListingHTML(item, opts) : ""}${priceLineHTML(opts.price)}
       ${footer ? `<hr><div class="ic-footer">${esc(footer)}</div>` : ""}
@@ -495,7 +494,7 @@
     if (MECH) body += MECH.detailsLineHTML(row);
     if (WS) body += WS.modelTableHTML(row);
     body += line("TotalDPS (main skill)", num(row.totalDPS));
-    body += line("Energy Shield / recovery", "— not reported");
+    body += line("Energy Shield / recovery", `${num(row.energyShield)} ES · ${esc((row.recovery && row.recovery.summary) || "no recovery layer modelled")}`);
     body += line("Cost", "trade site instant-buyout, priced async "
       + "after Generate — see Trade prices panel (archetype rares "
       + "are targets matched by base + key mods, not listings)");

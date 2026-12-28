@@ -22,8 +22,11 @@
    Selection != execution: editing caps only re-annotates; nothing
    searches until "Find closest real items" is clicked. */
 (function () {
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
-    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const safeUrl = u => (typeof window !== "undefined" && window.safeUrl)
+    ? window.safeUrl(u)
+    : (typeof u === "string" && /^https?:\/\//i.test(u.trim()) ? u.trim() : "");
   const arr = v => Array.isArray(v) ? v : [];
   const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
   const fin = v => (v === null || v === undefined || v === ""
@@ -284,8 +287,8 @@
           ? ": " + esc(why) : ""}. Price unknown — never
         estimated.${sample ? ` Sample: ${esc(sample)}.` : ""}</p>
         ${r.maySellNote ? `<p class="note">${esc(r.maySellNote)}</p>` : ""}
-        ${r.tradeUrl ? `<div class="trade-link"><a href="${
-          esc(r.tradeUrl)}" target="_blank" rel="noopener">Open trade search</a></div>` : ""}</div>`;
+        ${safeUrl(r.tradeUrl) ? `<div class="trade-link"><a href="${
+          esc(safeUrl(r.tradeUrl))}" target="_blank" rel="noopener">Open trade search</a></div>` : ""}</div>`;
     }
     else {
       const l = r.listing, p = l.price || {};
@@ -324,8 +327,8 @@
           ? "Sample listing — may have sold by the time you open it."
           : "Sample listing."}${r.fetchedAt
           ? ` Fetched ${esc(r.fetchedAt)}.` : ""}</p>
-        ${(r.tradeUrl || l.tradeUrl) ? `<div class="trade-link"><a href="${
-          esc(r.tradeUrl || l.tradeUrl)}" target="_blank"
+        ${(safeUrl(r.tradeUrl) || safeUrl(l.tradeUrl)) ? `<div class="trade-link"><a href="${
+          esc(safeUrl(r.tradeUrl) || safeUrl(l.tradeUrl))}" target="_blank"
           rel="noopener">Open on trade</a></div>` : ""}</div>`;
     }
     return `<article class="closest-card" data-closest-slot="${

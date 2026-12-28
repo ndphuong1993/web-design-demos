@@ -23,8 +23,11 @@
         + "Số liệu giữ nguyên, không vá tay.",
     },
   }];
-  const esc = s => String(s == null ? "" : s).replace(/[&<>\"]/g,
-    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>\"']/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const safeUrl = u => (typeof window !== "undefined" && window.safeUrl)
+    ? window.safeUrl(u)
+    : (typeof u === "string" && /^https?:\/\//i.test(u.trim()) ? u.trim() : "");
   function currentVersion() {
     return (typeof window !== "undefined" && window.POE2_VERSION
       && window.POE2_VERSION.FACTS
@@ -63,9 +66,10 @@
     const w = warningFor(name, version);
     if (!w) return "";
     const l = langOf(lang);
+    const issueUrl = safeUrl(w.issue);
     return `<p class="support-warning" role="note">⚠ `
-      + `${esc(w.text[l])} <a href="${esc(w.issue)}" `
-      + `target="_blank" rel="noopener noreferrer">PoB #3014</a></p>`;
+      + `${esc(w.text[l])}${issueUrl ? ` <a href="${esc(issueUrl)}" `
+      + `target="_blank" rel="noopener noreferrer">PoB #3014</a>` : ""}</p>`;
   }
   /* Estimated DPS if PoB fixed (Owner 2026-12-24): backend recalc
      same build with equivalent custom modifier; display only. */

@@ -13,6 +13,40 @@
     window.POE2JsonHeaders) ? window.POE2JsonHeaders()
     : { "Content-Type": "application/json" };
   const MAX_POLLS = 200; /* ~10 min ceiling, then honest timeout */
+  const esc = s => (typeof window !== "undefined" && window.esc)
+    ? window.esc(s)
+    : String(s == null ? "" : s).replace(/[&<>"']/g,
+        c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function cancelledError(msg) {
+    const e = new Error(msg || "Generate cancelled");
+    e.cancelled = true; e.code = "cancelled";
+    return e;
+  }
+  function abortableSleep(ms, signal, sleepFn) {
+    if (signal && signal.aborted) return Promise.reject(cancelledError());
+    if (sleepFn) {
+      if (!signal) return sleepFn(ms);
+      return new Promise((resolve, reject) => {
+        const onAbort = () => reject(cancelledError());
+        signal.addEventListener("abort", onAbort, { once: true });
+        Promise.resolve(sleepFn(ms)).then(
+          v => { signal.removeEventListener("abort", onAbort); resolve(v); },
+          err => { signal.removeEventListener("abort", onAbort); reject(err); }
+        );
+      });
+    }
+    return new Promise((resolve, reject) => {
+      const tid = setTimeout(() => {
+        if (signal) signal.removeEventListener("abort", onAbort);
+        resolve();
+      }, ms);
+      const onAbort = () => {
+        clearTimeout(tid);
+        reject(cancelledError());
+      };
+      if (signal) signal.addEventListener("abort", onAbort, { once: true });
+    });
+  }
 
   function progressText(snap, startedAt, now, mode) {
     const elapsed = Math.max(0, Math.round(
@@ -37,9 +71,10 @@
   /* hooks: {onJob(jobId), onProgress(text, snap), fetchFn, sleepFn} */
   async function pollJob(base, jobId, startedAt, hooks) {
     const fetchFn = hooks.fetchFn || fetch;
-    const sleepFn = hooks.sleepFn
-      || (ms => new Promise(res => setTimeout(res, ms)));
+    const sleepFn = hooks.sleepFn;
+    const signal = hooks.signal;
     for (let i = 0; i < MAX_POLLS; i++) {
+      if (signal && signal.aborted) throw cancelledError();
       const r = await fetchFn(
         `${base}/public/generate/jobs/${encodeURIComponent(jobId)}`);
       const d = await jsonOrEmpty(r);
@@ -55,14 +90,11 @@
       if (hooks.onProgress)
         hooks.onProgress(progressText(d, startedAt, null, hooks.mode), d);
       if (state === "done") return d.result;
-      if (state === "cancelled" || state === "canceled") {
-        const e = new Error(d.error || "Generate cancelled");
-        e.cancelled = true; e.code = "cancelled";
-        throw e;
-      }
+      if (state === "cancelled" || state === "canceled")
+        throw cancelledError(d.error || "Generate cancelled");
       if (state === "error" || state === "failed")
         throw new Error(d.error || `Generate ${state}`);
-      await sleepFn(POLL_MS);
+      await abortableSleep(POLL_MS, signal, sleepFn);
     }
     throw new Error(
       "Generate still not finished after ~10 minutes of polling; " +
@@ -77,12 +109,23 @@
      with retryAfterSeconds attached. */
   async function startGenerate(base, payload, hooks) {
     const fetchFn = hooks.fetchFn || fetch;
+    const signal = hooks && hooks.signal;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const r = await fetchFn(base + "/public/generate/async", {
+      if (signal && signal.aborted) throw cancelledError();
+      const opts = {
         method: "POST",
         headers: jsonHeaders(),
         body: JSON.stringify(payload),
-      });
+      };
+      if (signal) opts.signal = signal;
+      let r;
+      try {
+        r = await fetchFn(base + "/public/generate/async", opts);
+      } catch (err) {
+        if (signal && signal.aborted) throw cancelledError();
+        throw err;
+      }
+      if (signal && signal.aborted) throw cancelledError();
       const d = await jsonOrEmpty(r);
       if (r.status !== 429) return { r, d };
       const wait = Math.min(75, Math.max(1,
@@ -103,14 +146,15 @@
           `${label} hit — no job started. Retrying automatically ` +
           `in ${wait}s; your selections are kept.`, null,
           { kind: "rate-limit", label, wait });
-        await hooks.sleepFn(wait * 1000);
+        await abortableSleep(wait * 1000, signal, hooks.sleepFn);
       } else {
         for (let s = wait; s > 0; s--) {
+          if (signal && signal.aborted) throw cancelledError();
           if (hooks.onProgress) hooks.onProgress(
             `${label} hit — no job started. Retrying ` +
             `automatically in ${s}s; your selections are kept.`,
             null, { kind: "rate-limit", label, wait: s });
-          await new Promise(res => setTimeout(res, 1000));
+          await abortableSleep(1000, signal);
         }
       }
     }
@@ -182,7 +226,7 @@
             mode: pending.payload && pending.payload.mode,
             onProgress: (text, snap, meta) => {
               if (prog) window.POE2_GEN_PROGRESS.update(snap, text, meta);
-              else out.innerHTML = `<p class="note" role="status">${window.esc ? esc(text) : text}</p>`;
+              else out.innerHTML = `<p class="note" role="status">${esc(text)}</p>`;
             },
           });
         if (prog) window.POE2_GEN_PROGRESS.finish();
@@ -200,7 +244,7 @@
             No result was calculated and no numbers are shown; your
             selections and pins are kept exactly as they were.</div>`
           : `<div class="downbox" role="alert"><strong>Generate failed:</strong>
-          ${window.esc ? esc(e.message) : e.message}. No numbers shown rather than invented ones.</div>`;
+          ${esc(e && e.message || e)}. No numbers shown rather than invented ones.</div>`;
       }
     }
     window.resumeGenerateJob = resumeGenerateJob;

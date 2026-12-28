@@ -37,6 +37,14 @@ window.POE2_TREE = (() => {
   let loadPromise = null, data = null, iconImg = null;
   let openKey = null; /* row key whose tree is expanded (survives
                          re-renders of the sheet) */
+  const viewers = new Set();
+  function pruneViewers(host) {
+    for (const v of [...viewers]) {
+      if (!v.cv || !v.cv.isConnected || (host && v.host === host))
+        v.destroy();
+    }
+    if (host && host._poe2TreeViewer) host._poe2TreeViewer.destroy();
+  }
 
   const rowKey = row => row
     ? [row.ascendancy || "", (row.allocatedNodeIds || []).length,
@@ -199,6 +207,26 @@ window.POE2_TREE = (() => {
       || `<p class="note">No notables allocated.</p>`;
   }
 
+  function assetVersionQuery() {
+    const scripts = typeof document !== "undefined" ? document.scripts : null;
+    if (scripts) {
+      for (let i = 0; i < scripts.length; i++) {
+        const src = scripts[i].getAttribute
+          ? (scripts[i].getAttribute("src") || scripts[i].src || "")
+          : (scripts[i].src || "");
+        const m = /(?:^|\/)tree\.js(\?v=[^&#]+)/i.exec(src);
+        if (m) return m[1];
+      }
+    }
+    if (typeof window !== "undefined" && window.POE2_VERSION) {
+      const v = typeof window.POE2_VERSION === "string"
+        ? window.POE2_VERSION
+        : (window.POE2_VERSION.ASSET_V || window.POE2_VERSION.assetHash || "");
+      if (v) return "?v=" + encodeURIComponent(v);
+    }
+    return "";
+  }
+
   function loadData() {
     if (data) return Promise.resolve(data);
     if (!loadPromise) {
@@ -208,8 +236,9 @@ window.POE2_TREE = (() => {
         s.onerror = () => reject(new Error(src));
         document.head.appendChild(s);
       });
-      loadPromise = Promise.all([load("tree-data.js"),
-        load("tree-icons.js")]).then(() => {
+      const q = assetVersionQuery();
+      loadPromise = Promise.all([load("tree-data.js" + q),
+        load("tree-icons.js" + q)]).then(() => {
         data = window.POE2_TREE_DATA;
         iconImg = new Image();
         iconImg.src = window.POE2_TREE_ICONS;
@@ -220,6 +249,7 @@ window.POE2_TREE = (() => {
   }
 
   function wire(root, row, ctx) {
+    pruneViewers();
     root.querySelectorAll("[data-tree-set]").forEach(b =>
       b.onclick = () => ctx.onTreeSetView
         && ctx.onTreeSetView(b.dataset.treeSet));
@@ -233,6 +263,7 @@ window.POE2_TREE = (() => {
       btn.setAttribute("aria-expanded", String(open));
       btn.textContent = open ? "Close full tree" : "Open full tree";
       if (open) expand(host, row, ctx);
+      else if (host.__viewer) { host.__viewer.destroy(); host.__viewer = null; }
     };
     btn.onclick = () => setOpen(host.hidden);
     if (openKey === key) setOpen(true);
@@ -243,9 +274,13 @@ window.POE2_TREE = (() => {
       if (host.__viewer) host.__viewer.draw();
       return;
     }
+    if (host.__viewer) { host.__viewer.destroy(); host.__viewer = null; }
+    pruneViewers(host);
     host.innerHTML = `<p class="note" role="status">Loading passive
       tree data…</p>`;
     loadData().then(TD => {
+      if (!host.isConnected) return;
+      pruneViewers(host);
       host.dataset.ready = rowKey(row) + "|" + (ctx.treeSetView || "combined");
       host.innerHTML = `
       <div class="tree-tools">
@@ -290,9 +325,13 @@ window.POE2_TREE = (() => {
 
   class Viewer {
     constructor(host, row, TD, ctx) {
+      pruneViewers(host);
       this.host = host; this.row = row; this.TD = TD; this.ctx = ctx;
       this.cv = host.querySelector(".tree-canvas");
       this.tip = host.querySelector(".tree-tip");
+      this._ro = null; this._mo = null;
+      viewers.add(this);
+      if (this.host) this.host._poe2TreeViewer = this;
       this.alloc = new Set(row.allocatedNodeIds || []);
       const ta = row.treeAlloc || {};
       this.wsSets = { global: new Set(ta.global || []),
@@ -413,10 +452,23 @@ window.POE2_TREE = (() => {
         e.preventDefault();
         this.zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e);
       }, { passive: false });
-      new ResizeObserver(() => this.draw()).observe(cv.parentElement);
-      new MutationObserver(() => this.draw()).observe(
-        document.documentElement,
-        { attributes: true, attributeFilter: ["data-theme"] });
+      if (this._ro) { this._ro.disconnect(); this._ro = null; }
+      if (this._mo) { this._mo.disconnect(); this._mo = null; }
+      if (typeof ResizeObserver !== "undefined") {
+        this._ro = new ResizeObserver(() => {
+          if (!this.cv || !this.cv.isConnected) { this.destroy(); return; }
+          this.draw();
+        });
+        this._ro.observe(cv.parentElement);
+      }
+      if (typeof MutationObserver !== "undefined") {
+        this._mo = new MutationObserver(() => {
+          if (!this.cv || !this.cv.isConnected) { this.destroy(); return; }
+          this.draw();
+        });
+        this._mo.observe(document.documentElement,
+          { attributes: true, attributeFilter: ["data-theme"] });
+      }
       this.host.querySelectorAll("[data-tree-act]").forEach(b =>
         b.onclick = () => {
           const act = b.dataset.treeAct;
@@ -438,6 +490,13 @@ window.POE2_TREE = (() => {
         if (hit) { note.textContent = ""; this.jump(hit.id); }
         else note.textContent = "Not found: " + inp.value;
       });
+    }
+    destroy() {
+      if (this._ro) { this._ro.disconnect(); this._ro = null; }
+      if (this._mo) { this._mo.disconnect(); this._mo = null; }
+      if (this.host && this.host._poe2TreeViewer === this)
+        delete this.host._poe2TreeViewer;
+      viewers.delete(this);
     }
     bounds(set) {
       let a = [1e9, 1e9, -1e9, -1e9];

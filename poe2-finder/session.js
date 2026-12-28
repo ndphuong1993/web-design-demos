@@ -131,9 +131,9 @@
     s.catalogSlot = oneOf(raw.catalogSlot, ["all", "jewel"].concat(SLOTS),
       "all");
     s.weaponSetView = oneOf(raw.weaponSetView,
-      ["set1", "set2", "both"], d.weaponSetView);
+      ["set1", "set2", "set3", "both"], d.weaponSetView);
     s.treeSetView = oneOf(raw.treeSetView,
-      ["combined", "set1", "set2"], d.treeSetView);
+      ["combined", "set1", "set2", "set3"], d.treeSetView);
     s.selectedIndex = Number.isInteger(raw.selectedIndex)
       && raw.selectedIndex >= 0 && raw.selectedIndex <= 47
       ? raw.selectedIndex : 0;

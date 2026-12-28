@@ -18,7 +18,7 @@
   function normalize(row) {
     const ws = row && row.weaponSets;
     if (!ws || Array.isArray(ws) || !Array.isArray(ws.sets)
-        || ws.sets.length !== 2) return null;
+        || (ws.sets.length !== 2 && ws.sets.length !== 3)) return null;
     return ws;
   }
   const isStored = row => normalize(row) !== null;
@@ -105,8 +105,8 @@
           ? " · EHP " + num(s.ehp) : ""}</p>
     </article>`;
   }
-  /* Desktop: both pair cards visible. Mobile: Set1/Set2/Both
-     tabs filter the cards (CSS). view: set1|set2|both. */
+  /* Desktop: pair/trio cards visible. Mobile: Set1/Set2[/Set3]/All
+     tabs filter the cards (CSS). view: set1|set2|set3|both. */
   function pairCardsHTML(row, view) {
     const ws = normalize(row);
     if (!row) return "";
@@ -114,10 +114,15 @@
       + `Weapon-set data not stored in this result — re-run `
       + `Generate to see Set 1 / Set 2. Nothing is guessed from `
       + `the old row.</p>`;
-    const v = ["set1", "set2", "set3", "both"].includes(view)
-      ? view : "both";
-    const tabs = [["set1", "Set 1"], ["set2", "Set 2"], ["set3", "Set 3"],
-      ["both", "Both"]].map(([id, label]) =>
+    const hasSet3 = ws.sets.length >= 3;
+    const allowed = hasSet3 ? ["set1", "set2", "set3", "both"]
+      : ["set1", "set2", "both"];
+    const v = allowed.includes(view) ? view : "both";
+    const tabDefs = hasSet3
+      ? [["set1", "Set 1"], ["set2", "Set 2"], ["set3", "Set 3"],
+         ["both", "All"]]
+      : [["set1", "Set 1"], ["set2", "Set 2"], ["both", "Both"]];
+    const tabs = tabDefs.map(([id, label]) =>
       `<button type="button" data-ws-view="${id}" role="tab"
         aria-selected="${v === id}">${label}</button>`).join("");
     return `<div class="ws-pair" data-view="${v}">
@@ -127,7 +132,7 @@
       + `${esc(ws.source)} · main Set ${esc(ws.mainSet)}</span>
         <span class="ws-tabs" role="tablist"
           aria-label="Weapon set view">${tabs}</span></div>
-      <div class="ws-pair-cards">${ws.sets.map(s =>
+      <div class="ws-pair-cards${hasSet3 ? " ws-has-3" : ""}">${ws.sets.map(s =>
         setCardHTML(ws, s, row)).join("")}</div>
       <p class="note">${esc((ws.set3 || {}).label || "")}. `
       + `${esc(arr(ws.notes).join(" "))}</p>
@@ -139,9 +144,9 @@
   function modelTableHTML(row) {
     const ws = normalize(row);
     if (!ws) return `<p class="note">Weapon-set model not `
-      + `stored in this result — re-run Generate. Set 3 modelled `
-      + `labelled unmodelled when unlocked; swap timing and `
-      + `uptime not modelled.</p>`;
+      + `stored in this result — re-run Generate. Set 3 (Manifold `
+      + `Master) is shown when unlocked; swap timing and uptime `
+      + `are not modelled.</p>`;
     const rows = arr(row.skillGroups).map(g => {
       const b = badgeOf(g);
       return `<div class="kv"><span class="k">${esc(g.name)} `

@@ -3,7 +3,15 @@
    viewport-clamped. Click still selects the detail card below. */
 (function () {
   "use strict";
-  let tip = null, current = null, pinned = false;
+  let tip = null, current = null, currentSlot = null, pinned = false;
+  let liveRoot = null, liveEntries = null;
+  function findSlotButton(root, slot) {
+    if (!root || !slot) return null;
+    const btns = root.querySelectorAll("[data-slot]");
+    for (let i = 0; i < btns.length; i++)
+      if (btns[i].dataset && btns[i].dataset.slot === slot) return btns[i];
+    return null;
+  }
   function ensure() {
     if (tip) return tip;
     tip = document.createElement("div");
@@ -26,11 +34,22 @@
       if (!tip.hidden && !tip.contains(e.target)
           && !(current && current.contains(e.target))) hide(true);
     }, true);
-    window.addEventListener("resize", () => { if (current) place(current); });
-    window.addEventListener("scroll", () => { if (current && !tip.hidden) place(current); }, true);
+    window.addEventListener("resize", () => {
+      if (current && !tip.hidden) {
+        if (!current.isConnected) hide(true);
+        else place(current);
+      }
+    });
+    window.addEventListener("scroll", () => {
+      if (current && !tip.hidden) {
+        if (!current.isConnected) hide(true);
+        else place(current);
+      }
+    }, true);
     return tip;
   }
   function place(anchor) {
+    if (!anchor || !anchor.isConnected) { hide(true); return; }
     const r = anchor.getBoundingClientRect();
     const w = Math.min(430, window.innerWidth * 0.94);
     tip.style.width = w + "px";
@@ -46,8 +65,10 @@
     tip.style.maxHeight = (window.innerHeight * 0.88) + "px";
   }
   function show(anchor, html) {
+    if (!anchor || !anchor.isConnected) { hide(true); return; }
     ensure();
     current = anchor;
+    currentSlot = anchor.dataset ? (anchor.dataset.slot || null) : null;
     tip.querySelector(".item-tooltip-body").innerHTML = html;
     anchor.setAttribute("aria-describedby", "itemTooltip");
     place(anchor);
@@ -56,11 +77,32 @@
     if (!tip || (pinned && !force)) return;
     tip.hidden = true;
     if (current) current.removeAttribute("aria-describedby");
-    current = null; pinned = false;
+    current = null; currentSlot = null; pinned = false;
   }
   /* entries: Map key -> {slotName, html} ; root: doll element */
   function wire(root, entries) {
     if (!root) return;
+    liveRoot = root; liveEntries = entries;
+    if (pinned && currentSlot) {
+      const nextBtn = findSlotButton(root, currentSlot);
+      const nextEntry = entries && entries.get(currentSlot);
+      if (nextBtn && nextBtn.isConnected && nextEntry && nextEntry.html) {
+        ensure();
+        current = nextBtn;
+        nextBtn.setAttribute("aria-describedby", "itemTooltip");
+        tip.querySelector(".item-tooltip-body").innerHTML = nextEntry.html;
+        place(nextBtn);
+        if (typeof requestAnimationFrame === "function")
+          requestAnimationFrame(() => {
+            if (current === nextBtn && nextBtn.isConnected && tip && !tip.hidden)
+              place(nextBtn);
+          });
+      } else {
+        hide(true);
+      }
+    } else if (current && !current.isConnected) {
+      hide(true);
+    }
     root.querySelectorAll("[data-slot]").forEach(b => {
       const e = entries.get(b.dataset.slot);
       if (!e) return;
@@ -69,9 +111,13 @@
       b.addEventListener("focus", () => show(b, e.html));
       b.addEventListener("blur", () => hide());
       b.addEventListener("click", () => {
-        /* tap/click: tooltip right here, no scroll-down needed */
-        if (current === b && !tip.hidden && pinned) { hide(true); return; }
-        pinned = true; show(b, e.html);
+        /* tap/click: rebind if renderDoll detached b before this listener ran */
+        const slot = b.dataset.slot;
+        const target = b.isConnected ? b : findSlotButton(liveRoot, slot);
+        const liveEntry = (liveEntries && liveEntries.get(slot)) || e;
+        if (currentSlot === slot && tip && !tip.hidden && pinned) { hide(true); return; }
+        if (!target || !target.isConnected || !liveEntry) { hide(true); return; }
+        pinned = true; show(target, liveEntry.html);
       });
     });
   }

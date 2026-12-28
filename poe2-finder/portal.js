@@ -7,8 +7,11 @@
    Import pins class/ascendancy/skill (+ unambiguous catalog uniques)
    into the finder; selection != execution, nothing auto-generates. */
 (function () {
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
-    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const safeUrl = u => (typeof window !== "undefined" && window.safeUrl)
+    ? window.safeUrl(u)
+    : (typeof u === "string" && /^https?:\/\//i.test(u.trim()) ? u.trim() : "");
 
   function haystack(b) {
     return [b.title, b.author, b.source, b.class, b.ascendancy,
@@ -114,9 +117,12 @@
       ? esc(b.keyUniques.join(" · ")) : "unknown / none required";
     const supports = b.supports && b.supports.length
       ? esc(b.supports.join(" · ")) : "unknown — see source guide";
-    const extra = (b.extraSources || []).map(s =>
-      ` · <a href="${esc(s.url)}" target="_blank" rel="noopener">`
-      + `${esc(s.source)} (same build)</a>`).join("");
+    const extra = (b.extraSources || []).map(s => {
+      const u = safeUrl(s && s.url);
+      return u
+        ? ` · <a href="${esc(u)}" target="_blank" rel="noopener">${esc(s.source)} (same build)</a>`
+        : ` · <span>${esc(s && s.source)} (same build)</span>`;
+    }).join("");
     const pob = { yes: "PoB link in guide", planner: "planner in guide",
       unknown: "PoB unknown", no: "no PoB seen" }[b.pob] || "PoB unknown";
     return `<article class="portal-card" data-portal-id="${esc(b.id)}">
@@ -146,7 +152,7 @@
         </dl>
       </details>
       <div class="portal-actions">
-        <a href="${esc(b.url)}" target="_blank" rel="noopener">Open source guide</a>${extra}
+        ${safeUrl(b.url) ? `<a href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener">Open source guide</a>` : `<span class="note">Source guide URL unavailable</span>`}${extra}
         <button type="button" class="outline" data-portal-import="${esc(b.id)}">Import to finder</button>
       </div>
     </article>`;

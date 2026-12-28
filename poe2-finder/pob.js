@@ -16,8 +16,11 @@
    ONLY on the Open click and is labelled third-party;
    Copy/Download never leave the page. */
 (function () {
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
-    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const safeUrl = u => (typeof window !== "undefined" && window.safeUrl)
+    ? window.safeUrl(u)
+    : (typeof u === "string" && /^https?:\/\//i.test(u.trim()) ? u.trim() : "");
 
   function parsePobCodesId(text) {
     const id = String(text == null ? "" : text).trim();
@@ -230,9 +233,11 @@
         throw e;
       }
       cached = opened.exported; cachedFor = row;
-      setStatus(`Uploaded to pob.codes — opening in PoB. If nothing `
-        + `happens, open <a href="${esc(opened.https)}" target="_blank" `
-        + `rel="noopener">${esc(opened.https)}</a> or use Copy PoB code.`);
+      const safeHttps = safeUrl(opened.https);
+      setStatus(`Uploaded to pob.codes — opening in PoB.` + (safeHttps
+        ? ` If nothing happens, open <a href="${esc(safeHttps)}" target="_blank" `
+          + `rel="noopener">${esc(safeHttps)}</a> or use Copy PoB code.`
+        : ` Use Copy PoB code.`));
     });
     const copyBtn = host.querySelector("[data-pob-copy]");
     if (copyBtn) copyBtn.onclick = run(async () => {

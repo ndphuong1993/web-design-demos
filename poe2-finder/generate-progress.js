@@ -184,6 +184,8 @@
     metaBits.push(t.elapsed(view.elapsedSec));
     const cancelling = !!opts.cancelling
       || view.stage === "cancelling";
+    const canCancel = !!(opts.jobId
+      || (opts.canCancel && opts.meta && opts.meta.kind === "rate-limit"));
     return `<section class="gen-progress" id="generateProgress"
       data-no-i18n aria-label="${esc(t.title)}">
       <div class="gen-progress-head">
@@ -211,9 +213,9 @@
         esc(t.cancelFailed(opts.cancelError))}</p>` : ""}
       <div class="gen-progress-actions">
         <button type="button" id="generateCancel"${
-          (!opts.jobId || cancelling) ? " disabled" : ""}>${
+          (!canCancel || cancelling) ? " disabled" : ""}>${
           esc(cancelling ? t.cancellingBtn : t.cancel)}</button>
-        ${!opts.jobId ? `<span class="note" data-gen-cancel-wait>${
+        ${!canCancel ? `<span class="note" data-gen-cancel-wait>${
           esc(t.cancelWait)}</span>` : ""}
       </div>
       <p class="note" data-gen-locked>${esc(t.locked)}</p>
@@ -264,7 +266,7 @@
   let active = false, jobId = null, endpoint = null, mode = null;
   let startedAt = 0, lastSnap = null, lastMeta = null;
   let cancelling = false, cancelError = null, prevStage = null;
-  let timer = null, observer = null;
+  let timer = null, observer = null, onCancel = null;
   const disabledByUs = new Set();
 
   const lang = () => (window.POE2_I18N
@@ -333,7 +335,7 @@
     if (v.stage !== "cancelling" && v.stage !== "starting")
       prevStage = v.stage;
     const opts = { lang: lang(), jobId, cancelling,
-      cancelError, meta: lastMeta, prevStage };
+      cancelError, meta: lastMeta, prevStage, canCancel: !!onCancel };
     if (!host.querySelector("#generateProgress")) {
       host.innerHTML = html(v, opts);
       const btn = host.querySelector("#generateCancel");
@@ -391,16 +393,18 @@
       if (cancelError) setText(err, t.cancelFailed(cancelError));
       else err.remove();
     }
+    const canCancel = !!(jobId
+      || (onCancel && lastMeta && lastMeta.kind === "rate-limit"));
     const btn = q("#generateCancel");
     if (btn) {
       const isCancelling = cancelling || v.stage === "cancelling";
-      btn.disabled = !jobId || isCancelling;
+      btn.disabled = !canCancel || isCancelling;
       setText(btn, isCancelling ? t.cancellingBtn : t.cancel);
       btn.onclick = cancelCurrent;
     }
     const wait = q("[data-gen-cancel-wait]");
     if (wait) {
-      if (jobId) wait.remove();
+      if (canCancel) wait.remove();
       else setText(wait, t.cancelWait);
     }
     setText(q("[data-gen-locked]"), t.locked);
@@ -419,6 +423,7 @@
       ? opts.startedAt : Date.now();
     lastSnap = opts.snap || null;
     lastMeta = opts.meta || null;
+    onCancel = typeof opts.onCancel === "function" ? opts.onCancel : null;
     cancelling = false; cancelError = null; prevStage = null;
     active = true;
     wipeResult();
@@ -455,13 +460,21 @@
       document.body.classList.remove("generating");
       setControlsDisabled(false);
       jobId = null; cancelling = false; cancelError = null;
-      lastSnap = null; lastMeta = null;
+      lastSnap = null; lastMeta = null; onCancel = null;
     }
     if (opts && opts.render && typeof renderAll === "function")
       renderAll();
   }
   async function cancelCurrent() {
-    if (!active || !jobId || cancelling) return;
+    if (!active || cancelling) return;
+    if (!jobId) {
+      if (onCancel && lastMeta && lastMeta.kind === "rate-limit") {
+        cancelling = true; cancelError = null;
+        paint();
+        try { onCancel(); } catch (e) { /* caller handles abort */ }
+      }
+      return;
+    }
     cancelling = true; cancelError = null;
     paint();
     try {

@@ -3,10 +3,10 @@
 Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
 (Phương accepted the licence risk for this public repo).
 
-- Pickers: 10 classes / 27 ascendancies / 568 skills / 658 supports, searchable,
+- Pickers: 10 classes / 27 ascendancies / 569 skills / 658 supports, searchable,
   Pin/Open per placeholder, "What Generate will do" summary.
 - Icons: 1,294 bundled webp images (classes 10/10, ascendancies 27/27, skills
-  560/568, supports 624/658, item bases/uniques 73 keyed by base/unique name;
+  560/569, supports 624/658, item bases/uniques 73 keyed by base/unique name;
   monogram fallbacks), embedded as base64 data
   modules (`icons-*.js`) because the push path is UTF-8-only. No hotlinking.
 - Reference table: precomputed measured tops for all 27 ascendancies
@@ -16,9 +16,9 @@ Static GitHub Pages build of the finder UI, deployed 2026-12-15 with icons
   format) — pinned items replace the template piece, calculated as
   pasted, mod legality not verified. Caps: 4 KB/item, 16 KB total on
   the public route.
-- Uniques catalog: 436 uniques from pinned Path of Building data
-  (`uniques-data.js`, generated — do not edit by hand), 436 pinnable
-  incl. 9 tree jewels into Jewel 1.
+- Uniques catalog: 499 uniques from pinned Path of Building data
+  (`uniques-data.js`, generated — do not edit by hand), 499 pinnable
+  incl. 10 tree jewels into Jewel 1.
   Search/filter by slot + name (incl. 12 charms, slot-specific
   life/mana flasks); pinning feeds the same pinned-items
   flow. Rolls use the mid-roll assumption (every range at its
@@ -91,7 +91,7 @@ tree.
 ## Generate / calc wiring
 
 Pages has no backend. Live Generate needs the hosted calc service
-(Oracle Always Free, capacity pending). Wiring is one config change in
+(Raspberry Pi 4 isolated netns calc service behind Tailscale Funnel). Wiring is one config change in
 `config.js`: set `POE2_CALC.endpoint` to the calc HTTPS URL.
 
 No API key is published: the page calls the calc's unauthenticated
