@@ -249,11 +249,12 @@
     const resolve = typeof globalThis !== "undefined"
       && globalThis.itemIconSrc;
     if (typeof resolve !== "function") return "";
-    const src = resolve(Object.assign(
-      { name, base, slot }, extra || {}), slot);
-    return src ? `<div class="ic-icon"><img src="${esc(src)}"
-      alt="" aria-hidden="true" loading="lazy" decoding="async"></div>`
-      : "";
+    const item = Object.assign({ name, base, slot }, extra || {});
+    const src = resolve(item, slot);
+    if (src) return `<div class="ic-icon"><img src="${esc(src)}"
+      alt="" aria-hidden="true" loading="lazy" decoding="async"></div>`;
+    return (typeof window !== "undefined" && window.POE2_ICON_LOADER)
+      ? window.POE2_ICON_LOADER.pendingItemHTML("itemcard", item, slot) : "";
   }
   function cardHTML(item, result, verdict, cap, status) {
     const slot = item.slot || "";

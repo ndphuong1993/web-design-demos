@@ -218,6 +218,8 @@ window.POE2_TREE = (() => {
         if (m) return m[1];
       }
     }
+    if (typeof window !== "undefined" && window.POE2_ASSET_V)
+      return "?v=" + encodeURIComponent(window.POE2_ASSET_V);
     if (typeof window !== "undefined" && window.POE2_VERSION) {
       const v = typeof window.POE2_VERSION === "string"
         ? window.POE2_VERSION

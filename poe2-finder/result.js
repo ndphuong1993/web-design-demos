@@ -130,7 +130,11 @@
         <div><div class="sc-name">${esc(name)}</div>
         <div class="gmeta">${meta || "level/quality not reported"}</div>
         </div></div>
-      <p class="support-desc">${info && info.description ? esc(info.description) : "Effect description not in pinned PoB data — unknown, not invented."}</p>
+      <p class="support-desc">${info && info.description ? esc(info.description)
+        : (typeof window !== "undefined" && !window.POE2_SUPPORT_INFO
+            && window.POE2_ICON_LOADER && !window.POE2_ICON_LOADER.failed("support-info"))
+          ? "Loading support description…"
+          : "Effect description not in pinned PoB data — unknown, not invented."}</p>
       ${arr(info && info.statLines).map(l => `<p class="support-stat">${esc(l)}</p>`).join("")}
       ${window.POE2_SUPPORT_WARNINGS ? window.POE2_SUPPORT_WARNINGS.cardHTML(name) : ""}
       ${info && info.source
@@ -200,10 +204,25 @@
             ? undefined : +b.dataset.level,
           quality: b.dataset.quality === ""
             ? undefined : +b.dataset.quality };
+        const infoMap = supportInfo || (typeof window !== "undefined" && window.POE2_SUPPORT_INFO) || null;
         host.innerHTML = supportCardHTML(b.dataset.support, gem,
-          iconFn, (supportInfo || {})[b.dataset.support]);
+          iconFn, infoMap ? infoMap[b.dataset.support] : undefined);
         root.querySelectorAll("[data-support]").forEach(x =>
           x.setAttribute("aria-expanded", String(x === b)));
+        if (!infoMap && typeof window !== "undefined" && window.POE2_ICON_LOADER
+            && !window.POE2_ICON_LOADER.failed("support-info")) {
+          window.POE2_ICON_LOADER.load("support-info").then(() => {
+            if (!host.isConnected || b.getAttribute("aria-expanded") !== "true") return;
+            const liveInfo = window.POE2_SUPPORT_INFO || {};
+            host.innerHTML = supportCardHTML(b.dataset.support, gem,
+              iconFn, liveInfo[b.dataset.support]);
+            if (window.POE2_ICON_LOADER) window.POE2_ICON_LOADER.hydrate(host);
+          }).catch(() => {
+            // Bundle failed: re-render so the card drops the loading placeholder.
+            if (!host.isConnected || b.getAttribute("aria-expanded") !== "true") return;
+            host.innerHTML = supportCardHTML(b.dataset.support, gem, iconFn, undefined);
+          });
+        }
       };
       b.addEventListener("mouseenter", show);
       b.addEventListener("focus", show);
@@ -307,8 +326,11 @@
       ${MKT ? MKT.itemListingHTML(item, opts) : ""}${priceLineHTML(opts.price)}
       ${footer ? `<hr><div class="ic-footer">${esc(footer)}</div>` : ""}
       ${absentTag}
-      ${opts.iconSrc ? `<div class="ic-icon"><img src="${opts.iconSrc}"
-        alt="" aria-hidden="true"></div>` : ""}
+      ${opts.iconSrc ? `<div class="ic-icon"><img src="${esc(opts.iconSrc)}"
+        alt="" aria-hidden="true"></div>`
+        : (typeof window !== "undefined" && window.POE2_ICON_LOADER
+            ? window.POE2_ICON_LOADER.pendingItemHTML("itemcard", item, slotName)
+            : "")}
     </div>`;
   }
   function barRow(name, dps, sharePct) {

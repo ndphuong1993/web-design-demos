@@ -279,7 +279,13 @@ function uniqueIconMaps() {
 }
 function itemIconSrc(item, slotName) {
   if (!item) return null;
-  const icons = window.POE2_ITEM_ICONS || {};
+  const icons = window.POE2_ITEM_ICONS;
+  if (!icons) {
+    if (typeof window !== "undefined" && window.POE2_ICON_LOADER
+        && !window.POE2_ICON_LOADER.failed("items"))
+      window.POE2_ICON_LOADER.load("items").catch(() => {});
+    return null;
+  }
   const exact = icons[item.iconKey] || icons[item.base]
     || icons[item.name] || icons[item.baseType];
   if (exact) return exact;
@@ -309,6 +315,9 @@ function slotIconHTML(key, slotName, item, img) {
   const src = itemIconSrc(item, slotName);
   if (src) return `<img class="sicon item-art" src="${src}" alt=""
     aria-hidden="true" loading="lazy" decoding="async">`;
+  const L = typeof window !== "undefined" && window.POE2_ICON_LOADER;
+  const pending = L && L.pendingItemHTML("slot", item, slotName);
+  if (pending) return pending;
   const mono = (item.base || item.name || slotName)
     .split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
   return `<span class="sicon mono item-mono" aria-hidden="true">${

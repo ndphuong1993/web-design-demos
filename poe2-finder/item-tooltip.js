@@ -70,6 +70,8 @@
     current = anchor;
     currentSlot = anchor.dataset ? (anchor.dataset.slot || null) : null;
     tip.querySelector(".item-tooltip-body").innerHTML = html;
+    if (typeof window !== "undefined" && window.POE2_ICON_LOADER)
+      window.POE2_ICON_LOADER.hydrate(tip);
     anchor.setAttribute("aria-describedby", "itemTooltip");
     place(anchor);
   }
@@ -91,6 +93,8 @@
         current = nextBtn;
         nextBtn.setAttribute("aria-describedby", "itemTooltip");
         tip.querySelector(".item-tooltip-body").innerHTML = nextEntry.html;
+        if (typeof window !== "undefined" && window.POE2_ICON_LOADER)
+          window.POE2_ICON_LOADER.hydrate(tip);
         place(nextBtn);
         if (typeof requestAnimationFrame === "function")
           requestAnimationFrame(() => {

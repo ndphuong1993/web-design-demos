@@ -59,6 +59,11 @@ function icon(cat, name, size) {
   const src = f && window.POE2_ICONS && window.POE2_ICONS[f];
   if (src) return `<img class="gicon" src="${src}" alt="" aria-hidden="true" loading="lazy"
     decoding="async" width="${size}" height="${size}" style="width:${size}px;height:${size}px">`;
+  const L = window.POE2_ICON_LOADER;
+  if (f && L && !L.isLoaded(cat) && !L.failed(cat)) {
+    L.load(cat).catch(() => {});
+    return `<span class="gicon-placeholder" data-poe2-icon="gicon" data-poe2-cat="${esc(cat)}" data-poe2-name="${esc(name)}" data-poe2-size="${size}" aria-hidden="true" style="width:${size}px;height:${size}px"></span>`;
+  }
   const mono = !name ? "·" : name.split(/\s+/).length > 1
     ? name.split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()
     : name.slice(0,2).toUpperCase();
