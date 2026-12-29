@@ -12,6 +12,7 @@
   const WS = (typeof window !== "undefined" && window.POE2_WEAPONSETS) || (typeof require !== "undefined" ? require("./weaponsets.js") : null);
   const MECH = (typeof window !== "undefined" && window.POE2_MECHANIC) || (typeof require !== "undefined" ? require("./mechanic.js") : null);
   const MKT = (typeof window !== "undefined" && window.POE2_MARKET) || (typeof require !== "undefined" ? require("./market.js") : null); /* market listing line */
+  const OPT = (typeof window !== "undefined" && window.POE2_OPTIMIZER_UI) || (typeof require !== "undefined" ? require("./optimizer-ui.js") : null);
   const presetLineHTML = DEF ? DEF.presetLineHTML : () => "", defenceHTML = DEF ? DEF.defenceHTML : () => "";
   const configChipsHTML = DEF ? DEF.configChipsHTML : () => "", maxHitHTML = DEF ? DEF.maxHitHTML : () => "";
   const mainSkillOf = (row, resp, ctx) =>
@@ -63,7 +64,7 @@
     return `<section class="result-hero" aria-label="Selected build">
       <span class="hero-icon">${iconFn ? iconFn("skills", main, 64) : ""}</span>
       <div class="hero-main"><div class="buildname">${esc(main)}</div>
-      <div class="sub">${esc(sub)}${row.rank ? ` · Rank #${esc(row.rank)}` : ""}</div>${MECH ? MECH.badgeHTML(row) : ""}</div>
+      <div class="sub">${esc(sub)}${row.rank ? ` · Rank #${esc(row.rank)}` : ""}</div>${MECH ? MECH.badgeHTML(row) : ""}${OPT ? OPT.badgeHTML(row) : ""}</div>
       <div class="stat-chips">
         ${chip(esc(main) + " DPS", num(row.mainSkillDPS ?? (arr(row.skillDPS).find(x=>x&&x.name===main)||{}).dps ?? row.totalDPS))}
         ${chip("FullDPS", num(row.fullDPS))}
@@ -74,7 +75,7 @@
       ${window.POE2_SUPPORT_WARNINGS
         ? window.POE2_SUPPORT_WARNINGS.estimateHTML(
             row.pureBrutalityEstimate) : ""}
-      ${MECH ? MECH.cardHTML(row) : ""}${configChipsHTML(row)}${presetLineHTML(row, resp)}
+      ${MECH ? (MECH.cardHTML(row) || (MECH.dynamicCardHTML ? MECH.dynamicCardHTML(row, resp, ctx) : "")) : ""}${OPT ? OPT.cardHTML(row, resp) : ""}${configChipsHTML(row)}${presetLineHTML(row, resp)}
       ${qbtn("tipDps", "What FullDPS means")}
       ${tipHTML("tipDps", `FullDPS is PoB's roll-up over all skill
         groups, counting loop/herald skills as if they hit
@@ -136,6 +137,7 @@
           ? "Loading support description…"
           : "Effect description not in pinned PoB data — unknown, not invented."}</p>
       ${arr(info && info.statLines).map(l => `<p class="support-stat">${esc(l)}</p>`).join("")}
+      ${OPT ? OPT.supportCardGainHTML(gem) : ""}
       ${window.POE2_SUPPORT_WARNINGS ? window.POE2_SUPPORT_WARNINGS.cardHTML(name) : ""}
       ${info && info.source
         ? `<p class="note">Source: ${esc(info.source)}</p>` : ""}
@@ -163,14 +165,10 @@
           const sg = supGems[si] || {};
           const lvl = sg.level !== undefined
             ? ` ${esc(sg.level)}/${esc(sg.quality ?? 0)}` : "";
-          return `<button type="button" class="sup socketed"
-            data-support="${esc(s)}" data-group="${gi}"
-            data-level="${esc(sg.level ?? "")}"
-            data-quality="${esc(sg.quality ?? "")}"
-            aria-expanded="false"
-            title="${esc(s)} — tap for support info${window.POE2_SUPPORT_WARNINGS && window.POE2_SUPPORT_WARNINGS.text(s) ? " — " + esc(window.POE2_SUPPORT_WARNINGS.text(s)) : ""}">
-            <span class="socket-ring">${icon("supports", s, 30)}</span>
-            <span>${esc(s)}${lvl}</span>${window.POE2_SUPPORT_WARNINGS ? window.POE2_SUPPORT_WARNINGS.badgeHTML(s) : ""}</button>`;
+      return `<button type="button" class="sup socketed" data-support="${esc(s)}" data-group="${gi}"
+        data-level="${esc(sg.level ?? "")}" data-quality="${esc(sg.quality ?? "")}"${OPT ? OPT.supportGainAttrs(row, s) : ""}
+        aria-expanded="false" title="${esc(s)} — tap for support info${window.POE2_SUPPORT_WARNINGS && window.POE2_SUPPORT_WARNINGS.text(s) ? " — " + esc(window.POE2_SUPPORT_WARNINGS.text(s)) : ""}">
+        <span class="socket-ring">${icon("supports", s, 30)}</span><span>${esc(s)}${lvl}</span>${OPT ? OPT.supportGainPillHTML(row, s) : ""}${window.POE2_SUPPORT_WARNINGS ? window.POE2_SUPPORT_WARNINGS.badgeHTML(s) : ""}</button>`;
         }).join("");
         const dim = view && view !== "both" && WS && !WS.badgeOf(g).sets.includes(view === "set1" ? 1 : view === "set3" ? 3 : 2);
         return `<div class="group result-group${dim ? " ws-dim" : ""}">
@@ -200,10 +198,10 @@
         const host = root.querySelector(
           `[data-host="${b.dataset.group}"]`);
         if (!host) return;
-        const gem = { level: b.dataset.level === ""
-            ? undefined : +b.dataset.level,
-          quality: b.dataset.quality === ""
-            ? undefined : +b.dataset.quality };
+        const gem = { level: b.dataset.level === "" ? undefined : +b.dataset.level,
+          quality: b.dataset.quality === "" ? undefined : +b.dataset.quality,
+          dpsGainPct: b.dataset.gainDps === "" || b.dataset.gainDps === undefined ? undefined : +b.dataset.gainDps,
+          ehpGainPct: b.dataset.gainEhp === "" || b.dataset.gainEhp === undefined ? undefined : +b.dataset.gainEhp };
         const infoMap = supportInfo || (typeof window !== "undefined" && window.POE2_SUPPORT_INFO) || null;
         host.innerHTML = supportCardHTML(b.dataset.support, gem,
           iconFn, infoMap ? infoMap[b.dataset.support] : undefined);
@@ -572,7 +570,7 @@
       `<button type="button" class="alt-chip" data-alt="${i}"
         aria-pressed="${i === selectedIndex}" title="${esc(r.label || "")}">
         <b>#${esc(r.rank ?? i + 1)}</b>
-        <span class="alt-label">${esc(r.label || "")}</span>
+        <span class="alt-label">${r.isOptimized ? `<span class="opt-badge">OPTIMIZED</span> ` : ""}${esc(r.label || "")}</span>
         <span class="alt-nums">${num(r.fullDPS)} DPS · ${num(r.totalEHP)} EHP${
           r.presetPick ? " · preset pick" : ""}${
           r.paretoTier ? ` · Pareto ${esc(r.paretoTier)}` : ""}${
@@ -584,7 +582,7 @@
         <td class="num"><button type="button" class="alt-pick"
           data-alt="${i}" aria-pressed="${i === selectedIndex}">${
           esc(r.rank ?? i + 1)}</button></td>
-        <td>${esc(r.label || "")}</td>
+        <td>${r.isOptimized ? `<span class="opt-badge">OPTIMIZED</span> ` : ""}${esc(r.label || "")}</td>
         <td class="num">${num(r.fullDPS)}</td>
         <td class="num">${num(r.totalEHP)}</td>
         <td class="num">${num(r.life)}</td>

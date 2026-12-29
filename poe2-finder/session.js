@@ -46,7 +46,7 @@
       pinSlot: "Weapon 1", catalogOpen: false, catalogQuery: "",
       catalogSlot: "all", weaponSetView: "both",
       treeSetView: "combined", lastResult: null, pending: null,
-      selectedIndex: 0,
+      selectedIndex: 0, optimize: true,
       buildMode: null,
       budgetCaps: { totalDivine: null, perSlotEnabled: false,
         perSlot: {}, perSlotSelected: [] },
@@ -139,6 +139,7 @@
       ? raw.selectedIndex : 0;
     s.lastResult = validateLastResult(raw.lastResult);
     s.pending = validatePending(raw.pending);
+    s.optimize = raw.optimize === undefined ? d.optimize : raw.optimize !== false;
     s.buildMode = oneOf(raw.buildMode, ["market", "generated"],
       null);
     s.budgetCaps = validateBudgetCaps(raw.budgetCaps);
@@ -205,7 +206,7 @@
       pinnedItems: s.pinnedItems, pinnedMeta: s.pinnedMeta,
       pinSlot: s.pinSlot, weaponSetView: s.weaponSetView,
       treeSetView: s.treeSetView, pending: s.pending, lastResult: null,
-      selectedIndex: s.selectedIndex || 0,
+      selectedIndex: s.selectedIndex || 0, optimize: s.optimize !== false,
       buildMode: s.buildMode || null,
       budgetCaps: s.budgetCaps || { totalDivine: null,
         perSlotEnabled: false, perSlot: {}, perSlotSelected: [] } };
@@ -277,7 +278,7 @@
       pinnedItems: state.pinnedItems, pinnedMeta: state.pinnedMeta,
       pinSlot: state.pinSlot, catalogOpen: state.catalogOpen,
       catalogQuery: state.catalogQuery, catalogSlot: state.catalogSlot,
-      weaponSetView: state.weaponSetView,
+      weaponSetView: state.weaponSetView, optimize: state.optimize !== false,
       treeSetView: state.treeSetView, lastResult: current ? current.lastResult : null,
       pending: current ? current.pending : null,
       selectedIndex: state.selectedIndex || 0,
@@ -312,14 +313,12 @@
     state.weaponSetView = s.weaponSetView;
     state.treeSetView = s.treeSetView;
     state.buildMode = s.buildMode; state.budgetCaps = s.budgetCaps;
+    state.optimize = s.optimize !== false;
+    const optEl = document.querySelector("#optimizeToggle"); if (optEl) optEl.checked = state.optimize;
     document.documentElement.dataset.theme = s.theme;
     const toggle = document.querySelector("#themeToggle");
-    if (toggle)
-      toggle.textContent = s.theme === "dark" ? "Light theme" : "Dark theme";
-    const set = (id, v) => {
-      const el = document.querySelector(id);
-      if (el) el.value = v;
-    };
+    if (toggle) toggle.textContent = s.theme === "dark" ? "Light theme" : "Dark theme";
+    const set = (id, v) => { const el = document.querySelector(id); if (el) el.value = v; };
     set("#league", s.league); set("#level", s.level);
   }
 

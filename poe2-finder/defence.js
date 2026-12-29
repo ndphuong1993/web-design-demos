@@ -5,8 +5,8 @@
    mechanic defence tags, benchmark pass/fail. Defensive: old rows
    without defence fields show not-in-data, never invented. */
 (function () {
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
-    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+    c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const num = v => (v === null || v === undefined || !Number.isFinite(+v))
     ? "—" : Math.round(+v).toLocaleString();
   const arr = v => Array.isArray(v) ? v : [];
@@ -35,41 +35,37 @@
   }
   function defenceHTML(row) {
     const pool = row.effectivePool || {};
-    const hit = (row.maximumHitTaken || {}).lowest;
+    const mht = row.maximumHitTaken || {};
+    const hit = mht.lowest;
     const def = row.defence || {};
     const bench = def.benchmark || {};
+    const rec = row.recovery || {};
     const tags = arr(def.mechanicTags);
-    const kv = (k, v) => `<div class="kv"><span class="k">${esc(k)}</span>
-      <span class="v">${v}</span></div>`;
+    const kv = (k, v) => `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`;
     if (!row.effectivePool && !tags.length && !bench.label)
       return kv("Defence", "not in this row (re-run Generate)");
     const poolParts = [`life ${num(pool.life)}`];
     if (pool.energyShield) poolParts.push(`ES ${num(pool.energyShield)}`);
-    if (pool.manaBehindMoM)
-      poolParts.push(`mana behind MoM ${num(pool.manaBehindMoM)}`);
+    if (pool.manaBehindMoM) poolParts.push(`mana behind MoM ${num(pool.manaBehindMoM)}`);
+    const phys = mht.physical ?? (row.maxHit && row.maxHit.physical);
     return [
       kv("Effective pool", `<b>${num(pool.total)}</b> (${poolParts.join(" + ")})`),
-      kv("Energy Shield / Mana",
-         `${num(row.energyShield)} / ${num(row.mana)}`),
-      kv("Lowest max hit taken", hit
-         ? `${esc(hit.type)} <b>${num(hit.value)}</b>` : "—"),
-      kv("Recovery", esc((row.recovery || {}).summary
-         || "no recovery layer modelled")),
+      kv("Energy Shield / Mana", `${num(row.energyShield)} / ${num(row.mana)}`),
+      kv("Lowest max hit taken", hit ? `${esc(hit.type)} <b>${num(hit.value)}</b>` : "—"),
+      phys != null ? kv("Phys max hit / 2nd lowest", `<b>${num(phys)}</b> / ${num(mht.secondLowest)}`) : "",
+      kv("Recovery", esc(rec.summary || "no recovery layer modelled")),
+      rec.manaRegenPerSec != null ? kv("Mana regen", `${num(rec.manaRegenPerSec)}/s`) : "",
       kv("Armour / Evasion / Block / Deflect / Evade",
-         `${num(def.armour)} / ${num(def.evasion)} / ${
-           num(def.blockChance)}% / ${num(def.deflectChance)}% / ${
-           num(def.evadeChance)}%`),
+         `${num(def.armour)} / ${num(def.evasion)} / ${num(def.blockChance)}% / ${num(def.deflectChance)}% / ${num(def.evadeChance)}%`),
+      def.momSustainWarning ? `<div class="benchmark fail"><strong>MoM Sustain Warning:</strong> ${esc(def.momSustainWarning)}</div>` : "",
       `<div class="benchmark ${bench.pass ? "pass" : "fail"}">
          <strong>T15-ready benchmark: ${bench.pass ? "PASS" : "FAIL"}</strong>${
          bench.exception ? " (mechanic exception below 30,000 EHP)" : ""}
-         ${arr(bench.reasons).length
-           ? `<span class="note"> — ${esc(bench.reasons.join("; "))}</span>` : ""}
+         ${arr(bench.reasons).length ? `<span class="note"> — ${esc(bench.reasons.join("; "))}</span>` : ""}
        </div>`,
       tags.length ? `<div class="defence-tags">${tags.map(tag =>
-        `<span class="defence-tag" title="${esc(tag.reason || "")}">${
-          esc(tag.label)}</span>`).join("")}</div>
-        <p class="note">${tags.map(tag => esc(tag.reason || ""))
-          .join(" ")}</p>` : "",
+        `<span class="defence-tag" title="${esc(tag.reason || "")}">${esc(tag.label)}</span>`).join("")}</div>
+        <p class="note">${tags.map(tag => esc(tag.reason || "")).join(" ")}</p>` : "",
     ].join("");
   }
 

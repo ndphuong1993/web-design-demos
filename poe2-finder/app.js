@@ -31,7 +31,7 @@ function tierRoll() { const tiers = templateWeapon()[2];
   const t = state.mode.tier==="pin" ? state.sel.tier : "Floor";
   return (tiers.find(x=>x[0]===t)||tiers[0])[1]; }
 const state = {
-  league: LEAGUES[0], level: 90, presetId: null,
+  league: LEAGUES[0], level: 90, presetId: null, optimize: true,
   enemy: "mapping", preset: "balanced", gearTier: "floor", resistGate: false,
   sel: { class:null, ascendancy:null, main:null, second:null,
          tier:null, resist:"vary" },
@@ -510,6 +510,7 @@ async function generate() { if (window.isGenerating && window.isGenerating()) re
     level:state.level, ...window.POE2_PRESET.payload(state.presetId),
     mode:state.buildMode, budgetDivine:window.POE2_MARKET.budgetPayload(state.budgetCaps),
     resistGear: state.mode.resist==="pin" ? state.sel.resist==="on" : null,
+    optimize: state.optimize !== false,
     pinnedItems: pinnedPayload().length ? pinnedPayload() : undefined };
   beginGenerate(payload);
   /* Progress + Cancel: wipes old result, locks Finder controls
@@ -530,7 +531,7 @@ async function generate() { if (window.isGenerating && window.isGenerating()) re
   }
 }
 function loadExample() {
-  Object.assign(state, { league:LEAGUES[0], level:90, sockets:5, buildMode:"market", budgetCaps:window.POE2_MARKET.defaultCaps() }); window.POE2_PRESET.apply(state,"balanced");
+  Object.assign(state, { league:LEAGUES[0], level:90, sockets:5, optimize:true, buildMode:"market", budgetCaps:window.POE2_MARKET.defaultCaps() }); window.POE2_PRESET.apply(state,"balanced");
   state.sel = { class:"Sorceress", ascendancy:"Stormweaver", main:"Fireball", second:"Spark",
                 tier:"Floor", resist:"vary" };
   state.mode = { class:"pin", ascendancy:"pin", main:"pin", second:"pin", tier:"pin", resist:"open" };
@@ -631,9 +632,8 @@ function renderAll() { if (window.isGenerating && window.isGenerating()) return;
 }
 $("#league").onchange = e => { state.league = e.target.value; syncLeagueContext(); renderHero(); renderPresetCards(); renderGenBar(); if (state.selectedRow && typeof renderResultSheet === "function") renderResultSheet(); persistSession(); };
 $("#level").onchange = e => { state.level = Math.min(100, Math.max(1, +e.target.value||90)); renderHero(); renderPresetCards(); renderStats(); persistSession(); };
-$("#generate").onclick = generate;
-$("#loadExample").onclick = loadExample;
-$("#clearAll").onclick = clearAll;
+if ($("#optimizeToggle")) { $("#optimizeToggle").checked = state.optimize !== false; $("#optimizeToggle").onchange = e => { state.optimize = !!e.target.checked; renderGenBar(); persistSession(); }; }
+$("#generate").onclick = generate; $("#loadExample").onclick = loadExample; $("#clearAll").onclick = clearAll;
 document.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { state.sort = b.dataset.sort; renderRef(); persistSession(); });
 $("#themeToggle").onclick = e => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";

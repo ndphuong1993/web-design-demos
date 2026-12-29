@@ -160,58 +160,53 @@
       + `<span class="mechanic-id">${esc(m.id || "")}</span></div>${setsHTML(m)}${loopHTML(m)}`
       + `${how.mechanic ? `<p class="mechanic-how" data-no-i18n>${esc(how.mechanic)}</p>` : ""}${factsHTML(m, row)}${exploreBar}</section>`;
   }
+  function dynamicCardHTML(row, respOrState, ctx) {
+    if (!row || of(row)) return "";
+    const st = respOrState || {};
+    const cls = row.class || (row.calcRequest && row.calcRequest.class) || st.cls || (st.input && st.input.cls) || (st.sel && st.sel.class) || (ctx && ctx.className) || "";
+    const asc = row.ascendancy || (row.calcRequest && row.calcRequest.ascendancy) || st.ascendancy || (st.input && st.input.asc) || (st.sel && st.sel.ascendancy) || (ctx && ctx.ascendancy) || "";
+    const main = row.mainSkill || st.mainSkill || (st.input && st.input.main) || (st.sel && st.sel.main) || (ctx && ctx.main) || "";
+    const preset = (typeof st.preset === "string" ? st.preset : (st.preset && st.preset.name) || (st.input && st.input.preset)) || (ctx && ctx.preset) || "dps";
+    const league = st.league || (st.input && st.input.league) || "";
+    if (!cls || !main) return "";
+    if (row.calcRequest && typeof row.calcRequest === "object") seedReqByArch.set("auto", row.calcRequest);
+    return `<section class="mechanic-card" data-mechanic-id="auto" data-cls="${esc(cls)}" data-asc="${esc(asc)}" data-main-skill="${esc(main)}" data-preset="${esc(preset)}" data-league="${esc(league)}" aria-label="Dynamic Mechanic Explorer"><div class="mechanic-head"><strong>Dynamic Mechanic Explorer</strong><span class="mechanic-id">${esc(cls)}${asc ? " · " + esc(asc) : ""} · ${esc(main)}</span></div><div class="mechanic-explore-bar" data-explore-for="auto"><button type="button" class="mechanic-explore-btn" data-mechanic-id="auto">Explore Mechanic Variants</button><span class="mechanic-explore-status" aria-live="polite"></span></div><div class="mechanic-variants-host" data-variants-for="auto"></div></section>`;
+  }
   function equipmentHTML(row) {
     const m = of(row);
     if (!m) return "";
-    if (!isGB(m))
-      return `<div class="mechanic-equipment">${badgeHTML(row)}</div>`;
-    return `<div class="mechanic-equipment" role="note">
-      <strong>Mechanic archetype</strong>
-      <span>${SET1_LINE}</span><span>${SET2_LINE}</span></div>`;
+    if (!isGB(m)) return `<div class="mechanic-equipment">${badgeHTML(row)}</div>`;
+    return `<div class="mechanic-equipment" role="note"><strong>Mechanic archetype</strong><span>${SET1_LINE}</span><span>${SET2_LINE}</span></div>`;
   }
   function setNoteHTML(row, set) {
     const m = of(row);
-    if (!isGB(m)) return "";
-    return `<p class="note mechanic-set-note">${set === 1
-      ? SET1_LINE + " — two two-handed weapons"
-      : SET2_LINE + " — Engage SET2 only"}</p>`;
+    if (!m || !isGB(m)) return "";
+    return `<p class="note mechanic-set-note">${set === 1 ? SET1_LINE + " — two two-handed weapons" : SET2_LINE + " — Engage SET2 only"}</p>`;
   }
   function stripLabelHTML(row, set, fallback) {
     const m = of(row);
     if (!isGB(m)) return esc(fallback);
-    return esc(set === 1
-      ? SET1_LINE + " (Weapon 1 · Weapon 2) · Outside the doll: "
-        + "Ring 3 · passive-tree jewels"
-      : SET2_LINE + " — swap pair");
+    return esc(set === 1 ? SET1_LINE + " (Weapon 1 · Weapon 2) · Outside the doll: Ring 3 · passive-tree jewels" : SET2_LINE + " — swap pair");
   }
   function skillsHTML(row) {
     const m = of(row);
     if (!m) return "";
     const steps = loopSteps(m);
-    return `<div class="mechanic-skills" role="note">
-      ${badgeHTML(row)}
-      ${isGB(m) ? `<strong>Engage — SET2 only</strong>
-        <span>Engage works only in Weapon Set 2 (Greentusk ×2);
-        swap to Set 1 for the Giant's Blood two-handed pair.</span>`
-        : ""}
-      ${steps.length ? `<ol class="steps" data-no-i18n>${steps.map(s =>
-        `<li>${esc(s)}</li>`).join("")}</ol>` : ""}</div>`;
+    return `<div class="mechanic-skills" role="note">${badgeHTML(row)}`
+      + (isGB(m) ? `<strong>Engage — SET2 only</strong><span>Engage works only in Weapon Set 2 (Greentusk ×2); swap to Set 1 for the Giant's Blood two-handed pair.</span>` : "")
+      + (steps.length ? `<ol class="steps" data-no-i18n>${steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : "") + `</div>`;
   }
   function engageBadgeHTML(row, groupName) {
     const m = of(row);
     if (!m) return "";
     if (isGB(m)) {
       if (groupName !== "Engage") return "";
-      return `<span class="mechanic-engage-badge" tabindex="0"
-        title="Engage is granted by Greentusk and only works in Weapon Set 2"
-        aria-label="Engage: SET2 only, mechanic loop step">SET2 ONLY · loop</span>`;
+      return `<span class="mechanic-engage-badge" tabindex="0" title="Engage is granted by Greentusk and only works in Weapon Set 2" aria-label="Engage: SET2 only, mechanic loop step">SET2 ONLY · loop</span>`;
     }
     const loop = m.skillGroupSets && m.skillGroupSets.loop;
     if (!loop || !loop.skill || groupName !== loop.skill) return "";
     const setNum = loop.set != null ? loop.set : 2;
-    return `<span class="mechanic-engage-badge" tabindex="0"
-      title="${esc(groupName)} only works in Weapon Set ${esc(setNum)}"
-      aria-label="${esc(groupName)}: SET${esc(setNum)} only, mechanic loop step">SET${esc(setNum)} ONLY · loop</span>`;
+    return `<span class="mechanic-engage-badge" tabindex="0" title="${esc(groupName)} only works in Weapon Set ${esc(setNum)}" aria-label="${esc(groupName)}: SET${esc(setNum)} only, mechanic loop step">SET${esc(setNum)} ONLY · loop</span>`;
   }
   /* How-to-play body fragment; "" when no mechanic data. */
   function howToPlayHTML(row) {
@@ -322,7 +317,13 @@
     };
     if (statusEl) { statusEl.textContent = "Queued…"; statusEl.classList.remove("err"); }
     const seedReq = (opts.getSeedCalcRequest && opts.getSeedCalcRequest(archId)) || seedReqByArch.get(archId);
-    const body = { archetypeId: archId, league: (opts.getLeague && opts.getLeague()) || defaultLeague(), maxVariants: 12 };
+    const body = { archetypeId: archId, league: (opts.getLeague && opts.getLeague()) || (card.dataset && card.dataset.league) || defaultLeague(), maxVariants: 12 };
+    if (archId === "auto" && card.dataset) {
+      if (card.dataset.cls) body.class = card.dataset.cls;
+      body.ascendancy = card.dataset.asc || null;
+      if (card.dataset.mainSkill) body.mainSkill = card.dataset.mainSkill;
+      body.preset = card.dataset.preset || "dps";
+    }
     if (seedReq && typeof seedReq === "object") body.seedCalcRequest = seedReq;
     try {
       const r = await fetchImpl(`${base}/public/mechanic-search/async`,
@@ -374,7 +375,7 @@
     });
   }
   if (typeof document !== "undefined" && document.addEventListener && !docBound) { docBound = true; bindVariantExplorer(document); }
-  const api = { of, isGB, badgeHTML, cardHTML, equipmentHTML,
+  const api = { of, isGB, badgeHTML, cardHTML, dynamicCardHTML, equipmentHTML,
     detailsLineHTML, variantsTableHTML, bindVariantExplorer,
     setNoteHTML, stripLabelHTML, skillsHTML, engageBadgeHTML,
     howToPlayHTML, loopSteps, spiritText, attrText, costText,

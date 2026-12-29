@@ -17,15 +17,15 @@ html[data-theme="light"]{background:#e8ebee;color:#17202a;color-scheme:light}
    the recovery overlay can show instead of a blank page. */
 (function(){try{var s=JSON.parse(localStorage.getItem("poe2-finder-session-v1")||"null");
 if(s&&s.theme==="light")document.documentElement.dataset.theme="light";}catch(e){}
-window.POE2_ASSET_V="9c3b1c22c8";
+window.POE2_ASSET_V="c4ee0b0c68";
 window.addEventListener("error",function(e){
 if(e.target&&e.target!==window)return;
 window.__poe2EarlyError=e.message||"Unknown error";});})();
 </script>
-<link rel="stylesheet" href="styles.css?v=9c3b1c22c8">
-<link rel="stylesheet" href="portal.css?v=9c3b1c22c8">
-<link rel="stylesheet" href="redesign.css?v=9c3b1c22c8">
-<link rel="stylesheet" href="mechanic.css?v=9c3b1c22c8">
+<link rel="stylesheet" href="styles.css?v=c4ee0b0c68">
+<link rel="stylesheet" href="portal.css?v=c4ee0b0c68">
+<link rel="stylesheet" href="redesign.css?v=c4ee0b0c68">
+<link rel="stylesheet" href="mechanic.css?v=c4ee0b0c68">
 </head>
 <body>
 <div id="bootLoading" role="status">Loading POE2 Best Build Finder…</div>
@@ -88,6 +88,7 @@ No numbers are shown without it.</div></noscript>
     <label>Level
       <input id="level" type="number" min="1" max="100" value="90">
     </label>
+    <label class="check-inline" title="Run PoB2 marginal 658-gem support solver, dynamic 38-keystone probe, and 499-unique enabler discovery"><input type="checkbox" id="optimizeToggle" checked> Smart Optimizer</label>
     <span class="health" role="status"><span class="dot ok"></span>Live calc connected — Raspberry Pi (1 worker, serialised)</span>
   </div>
   <fieldset class="preset-field"><legend>Preset</legend>
@@ -246,38 +247,39 @@ No numbers are shown without it.</div></noscript>
 <button type="button" data-view-btn="result">Result</button>
 <button type="button" data-view-btn="portal">Portal</button>
 </nav>
-<script src="config.js?v=9c3b1c22c8"></script>
-<script src="data.js?v=9c3b1c22c8"></script>
-<script src="icons-classes.js?v=9c3b1c22c8"></script>
-<script src="icons-loader.js?v=9c3b1c22c8"></script>
-<script src="uniques-data.js?v=9c3b1c22c8"></script>
-<script src="items.js?v=9c3b1c22c8"></script>
-<script src="panels.js?v=9c3b1c22c8"></script>
-<script src="search.js?v=9c3b1c22c8"></script>
-<script src="defence.js?v=9c3b1c22c8"></script>
-<script src="version.js?v=9c3b1c22c8"></script>
-<script src="support-warnings.js?v=9c3b1c22c8"></script>
-<script src="augments.js?v=9c3b1c22c8"></script>
-<script src="mechanic.js?v=9c3b1c22c8"></script>
-<script src="weaponsets.js?v=9c3b1c22c8"></script>
-<script src="market.js?v=9c3b1c22c8"></script>
-<script src="result.js?v=9c3b1c22c8"></script>
-<script src="tree.js?v=9c3b1c22c8"></script>
-<script src="trade.js?v=9c3b1c22c8"></script>
-<script src="closest.js?v=9c3b1c22c8"></script>
-<script src="generate-progress.js?v=9c3b1c22c8"></script>
-<script src="generate-async.js?v=9c3b1c22c8"></script>
-<script src="preset.js?v=9c3b1c22c8"></script>
-<script src="pob.js?v=9c3b1c22c8"></script>
-<script src="datetime.js?v=9c3b1c22c8"></script>
-<script src="share.js?v=9c3b1c22c8"></script>
-<script src="portal-data.js?v=9c3b1c22c8"></script>
-<script src="portal.js?v=9c3b1c22c8"></script>
-<script src="session.js?v=9c3b1c22c8"></script>
-<script src="history.js?v=9c3b1c22c8"></script>
-<script src="item-tooltip.js?v=9c3b1c22c8"></script>
-<script src="app.js?v=9c3b1c22c8"></script>
-<script src="i18n.js?v=9c3b1c22c8"></script>
-<script src="shell.js?v=9c3b1c22c8"></script>
+<script src="config.js?v=c4ee0b0c68"></script>
+<script src="data.js?v=c4ee0b0c68"></script>
+<script src="icons-classes.js?v=c4ee0b0c68"></script>
+<script src="icons-loader.js?v=c4ee0b0c68"></script>
+<script src="uniques-data.js?v=c4ee0b0c68"></script>
+<script src="items.js?v=c4ee0b0c68"></script>
+<script src="panels.js?v=c4ee0b0c68"></script>
+<script src="search.js?v=c4ee0b0c68"></script>
+<script src="defence.js?v=c4ee0b0c68"></script>
+<script src="version.js?v=c4ee0b0c68"></script>
+<script src="support-warnings.js?v=c4ee0b0c68"></script>
+<script src="augments.js?v=c4ee0b0c68"></script>
+<script src="mechanic.js?v=c4ee0b0c68"></script>
+<script src="weaponsets.js?v=c4ee0b0c68"></script>
+<script src="optimizer-ui.js?v=c4ee0b0c68"></script>
+<script src="market.js?v=c4ee0b0c68"></script>
+<script src="result.js?v=c4ee0b0c68"></script>
+<script src="tree.js?v=c4ee0b0c68"></script>
+<script src="trade.js?v=c4ee0b0c68"></script>
+<script src="closest.js?v=c4ee0b0c68"></script>
+<script src="generate-progress.js?v=c4ee0b0c68"></script>
+<script src="generate-async.js?v=c4ee0b0c68"></script>
+<script src="preset.js?v=c4ee0b0c68"></script>
+<script src="pob.js?v=c4ee0b0c68"></script>
+<script src="datetime.js?v=c4ee0b0c68"></script>
+<script src="share.js?v=c4ee0b0c68"></script>
+<script src="portal-data.js?v=c4ee0b0c68"></script>
+<script src="portal.js?v=c4ee0b0c68"></script>
+<script src="session.js?v=c4ee0b0c68"></script>
+<script src="history.js?v=c4ee0b0c68"></script>
+<script src="item-tooltip.js?v=c4ee0b0c68"></script>
+<script src="app.js?v=c4ee0b0c68"></script>
+<script src="i18n.js?v=c4ee0b0c68"></script>
+<script src="shell.js?v=c4ee0b0c68"></script>
 </body>
 </html>

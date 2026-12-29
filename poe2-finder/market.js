@@ -27,8 +27,8 @@
   const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
   const fin = v => (v === null || v === undefined || v === ""
     || !Number.isFinite(+v)) ? null : +v;
-  const DEFAULT_MODE = "market";
-  const MODES = ["market", "generated"];
+  const DEFAULT_MODE = "market", MODES = ["market", "generated"];
+  const OPT = (typeof window !== "undefined" && window.POE2_OPTIMIZER_UI) || (typeof require !== "undefined" ? require("./optimizer-ui.js") : null);
   /* Main equipment slots a per-slot cap can target. Flask, charm
      and jewel pieces are generated, so they take no market cap. */
   const MAIN_SLOTS = ["Weapon 1", "Weapon 2", "Helmet",
@@ -310,7 +310,7 @@
         invented to fill the gap.</div>` : ""}
       ${warnings.length ? `<div class="market-warnings" role="alert">${
         warnings.map(w => `<p class="note">${esc(w)}</p>`).join("")}</div>` : ""}
-      ${budgetHTML(m.budget)}${ratesHTML(m.rates)}
+      ${budgetHTML(m.budget)}${ratesHTML(m.rates)}${OPT ? OPT.marketExtrasHTML(m) : ""}
       ${row && row.paretoTier ? `<p class="note">Pareto tier:
         <b>${esc(row.paretoTier)}</b>${row.marketUtility
           ? ` · marginal utility ${esc(row.marketUtility.utility)}

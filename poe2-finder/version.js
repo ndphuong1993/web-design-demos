@@ -6,6 +6,7 @@
    advance the live-patch claim without a new patch check and
    Phương's approval to update the PoB pin. */
 (function () {
+  const POE2_ASSET_V = "c4ee0b0c68";
   const FACTS = {
     patchBasis: "1.0 Conquerors",
     league: "Conquerors of Wraeclast",
@@ -71,9 +72,12 @@
     return `<div class="version-box"><h2>Version &amp; data basis</h2>`
       + rowsHTML(opts) + `</div>`;
   }
-  const api = { FACTS, setLeagueContext, getLeagueContext,
+  const api = { POE2_ASSET_V, FACTS, setLeagueContext, getLeagueContext,
     detailsHTML, footerHTML };
   if (typeof module !== "undefined" && module.exports)
     module.exports = api;
-  if (typeof window !== "undefined") window.POE2_VERSION = api;
+  if (typeof window !== "undefined") {
+    window.POE2_VERSION = api;
+    window.POE2_ASSET_V = window.POE2_ASSET_V || POE2_ASSET_V;
+  }
 })();
