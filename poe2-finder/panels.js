@@ -237,6 +237,17 @@ function renderResultSheet() {
     const h = $("#resultHero");
     if (h) h.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
+  const selLabBtn = hero.querySelector("[data-open-lab-selected]");
+  if (selLabBtn) selLabBtn.onclick = () => {
+    if (window.POE2_LAB && state.selectedRow)
+      window.POE2_LAB.openFromFinderRow(state.selectedRow);
+  };
+  exp.querySelectorAll("[data-open-lab]").forEach(b => b.onclick = () => {
+    const rows = (state.resultResp && state.resultResp.results) || [];
+    const targetRow = rows[+b.dataset.openLab];
+    if (window.POE2_LAB && targetRow)
+      window.POE2_LAB.openFromFinderRow(targetRow);
+  });
   R.wireTips(document);
 }
 /* Page hero (split from app.js, LOC). */

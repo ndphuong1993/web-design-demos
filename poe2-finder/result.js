@@ -71,6 +71,7 @@
         ${chip("EHP", num(row.totalEHP))}
         ${chip("Life", num(row.life))}
         ${chip("Spirit", num(spirit.reserved) + "/" + num(spirit.total))}
+        <button type="button" class="open-lab-btn" data-open-lab-selected${row.calcRequest ? "" : " disabled"} title="${row.calcRequest ? "Analyze and upgrade this build in PoB Doctor & Lab" : "Re-run Generate to enable Lab analysis"}">Open in Lab</button>
       </div>
       ${window.POE2_SUPPORT_WARNINGS
         ? window.POE2_SUPPORT_WARNINGS.estimateHTML(
@@ -567,7 +568,7 @@
     const rows = arr(resp && resp.results);
     if (!rows.length) return "";
     const slim = rows.slice(0, 5).map((r, i) =>
-      `<button type="button" class="alt-chip" data-alt="${i}"
+      `<div class="alt-chip-wrap"><button type="button" class="alt-chip" data-alt="${i}"
         aria-pressed="${i === selectedIndex}" title="${esc(r.label || "")}">
         <b>#${esc(r.rank ?? i + 1)}</b>
         <span class="alt-label">${r.isOptimized ? `<span class="opt-badge">OPTIMIZED</span> ` : ""}${esc(r.label || "")}</span>
@@ -576,7 +577,7 @@
           r.paretoTier ? ` · Pareto ${esc(r.paretoTier)}` : ""}${
           r.defence && r.defence.benchmark
             ? (r.defence.benchmark.pass ? " · T15 PASS" : " · T15 fail") : ""}</span>
-      </button>`).join("");
+      </button><button type="button" class="open-lab-btn" data-open-lab="${i}"${r && r.calcRequest ? "" : " disabled"}>Open in Lab</button></div>`).join("");
     const table = rows.map((r, i) =>
       `<tr class="${i === selectedIndex ? "sel" : ""}">
         <td class="num"><button type="button" class="alt-pick"
@@ -587,7 +588,8 @@
         <td class="num">${num(r.totalEHP)}</td>
         <td class="num">${num(r.life)}</td>
         <td class="num">${arr(r.resists).join("/")}</td>
-        <td>${esc((r.comparability || {}).model || "")}</td></tr>`).join("");
+        <td>${esc((r.comparability || {}).model || "")}</td>
+        <td><button type="button" class="open-lab-btn" data-open-lab="${i}"${r && r.calcRequest ? "" : " disabled"}>Open in Lab</button></td></tr>`).join("");
     return `<section class="panel alternatives" aria-label="Alternatives">
       <h2>Alternatives <span class="note">${rows.length} ranked
         candidates — selecting one re-renders the sheet above</span></h2>
@@ -597,7 +599,7 @@
         <div class="det-body"><div class="tablewrap"><table>
           <thead><tr><th>#</th><th>Build</th><th class="num">FullDPS</th>
           <th class="num">EHP</th><th class="num">Life</th>
-          <th class="num">Resists</th><th>Model</th></tr></thead>
+          <th class="num">Resists</th><th>Model</th><th>Lab</th></tr></thead>
           <tbody>${table}</tbody></table></div>
         <p class="note">Compare only within the same comparability
           model — see Details &amp; assumptions. Excluded candidates

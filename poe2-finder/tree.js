@@ -685,6 +685,9 @@ window.POE2_TREE = (() => {
           c.globalAlpha = .5; c.stroke(); c.globalAlpha = 1;
         }
       }
+      if (typeof window !== "undefined" && window.POE2_LAB_HEATMAP
+          && window.POE2_LAB_HEATMAP.drawOverlay)
+        window.POE2_LAB_HEATMAP.drawOverlay(c, this, r, nodeRadius);
       const vg = c.createRadialGradient(r.width / 2, r.height / 2,
         Math.min(r.width, r.height) * .42, r.width / 2, r.height / 2,
         Math.hypot(r.width, r.height) * .58);
@@ -758,5 +761,26 @@ window.POE2_TREE = (() => {
     }
   }
 
-  return { cardHTML, listHTML, wire, rootIds, nodeRadius };
+  function setHeatmapData(d) {
+    if (typeof window !== "undefined" && window.POE2_LAB_HEATMAP && window.POE2_LAB_HEATMAP.setData)
+      window.POE2_LAB_HEATMAP.setData(d);
+    for (const v of viewers) if (v.cv && v.cv.isConnected) v.draw();
+  }
+  function focusNode(nodeId, preferredHost) {
+    const id = +nodeId;
+    if (!Number.isFinite(id)) return false;
+    const list = [...viewers].filter(v => v.cv && v.cv.isConnected);
+    const v = (preferredHost && list.find(x => x.host === preferredHost)) || list[list.length - 1];
+    if (!v) return false;
+    v.jump(id);
+    return true;
+  }
+  function mountViewer(host, row, ctx) {
+    if (!host || !hasTree(row)) return;
+    host.hidden = false;
+    expand(host, row, ctx || { esc: s => String(s == null ? "" : s) });
+  }
+
+  return { cardHTML, listHTML, wire, rootIds, nodeRadius,
+    setHeatmapData, focusNode, mountViewer };
 })();

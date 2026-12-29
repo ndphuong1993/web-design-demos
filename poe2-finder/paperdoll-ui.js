@@ -1,0 +1,374 @@
+"use strict";
+/* Phase 5D: Solved-Exile Build Stats, Paper-Doll Gear Grid & Check-an-Item Tester */
+window.POE2_PAPERDOLL_UI = (() => {
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
+    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = v => (v === null || v === undefined || !Number.isFinite(+v))
+    ? "—" : Math.round(+v).toLocaleString();
+  const pct = (v, digits = 1) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return "—";
+    return `${n >= 0 ? "+" : ""}${n.toFixed(digits)}%`;
+  };
+  const arr = v => Array.isArray(v) ? v : [];
+
+  const DOLL_SLOTS = [
+    ["Weapon 1", "Weapon 1", "lp-weapon1"],
+    ["Helmet", "Helmet", "lp-helmet"],
+    ["Amulet", "Amulet", "lp-amulet"],
+    ["Weapon 2", "Weapon 2", "lp-weapon2"],
+    ["Ring 1", "Ring 1", "lp-ring1"],
+    ["Body Armour", "Body Armour", "lp-body"],
+    ["Ring 2", "Ring 2", "lp-ring2"],
+    ["Gloves", "Gloves", "lp-gloves"],
+    ["Boots", "Boots", "lp-boots"],
+    ["Belt", "Belt", "lp-belt"],
+  ];
+
+  const CHECK_SLOTS = [
+    "Auto-Detect", "Weapon 1", "Weapon 2", "Helmet", "Body Armour",
+    "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt",
+  ];
+
+  function customWarningHTML(audit) {
+    const warn = audit && audit.customModWarning;
+    if (!warn || !warn.flagged) return "";
+    const count = warn.lineCount || 0;
+    const rawPreview = warn.preview !== undefined ? warn.preview : (audit.inspector && audit.inspector.customModsText);
+    const preview = Array.isArray(rawPreview) ? rawPreview.join("\n") : String(rawPreview || "");
+    return `<div class="lab-custom-banner" role="alert">
+      <strong>Custom Modifiers Detected: ${esc(count)} custom mod lines active in this PoB</strong>
+      <span class="note">Anti-PoB-Warrior check: custom config modifiers alter DPS/EHP outside real gear &amp; passive rules.</span>
+      ${preview ? `<pre class="lab-custom-preview">${esc(preview)}</pre>` : ""}
+    </div>`;
+  }
+
+  function summaryBarHTML(audit) {
+    const s = (audit && audit.summary) || {};
+    const title = [s.className, s.ascendancyName].filter(Boolean).join(" / ") || "Imported Build";
+    const sub = [s.level ? `Level ${s.level}` : "", s.mainSkillLabel || ""].filter(Boolean).join(" · ");
+    const kpis = [
+      ["Full DPS", num(s.fullDPS)],
+      ["Effective HP", num(s.totalEHP)],
+      ["Phys Max Hit", num(s.physMaxHit)],
+      ["Ele Max Hit", num(s.eleMaxHit)],
+      ["Chaos Max Hit", num(s.chaosMaxHit)],
+    ];
+    return `<div class="lab-summary-bar">
+      <div class="lab-summary-title">
+        <h3>${esc(title)}</h3>
+        <div class="sub">${esc(sub || "PoB2 Doctor Snapshot")}</div>
+      </div>
+      <div class="lab-kpi-row">
+        ${kpis.map(([k, v]) => `<div class="lab-kpi"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}
+      </div>
+    </div>`;
+  }
+
+  function attrChipHTML(label, val, req) {
+    const v = Number(val) || 0, r = Number(req) || 0;
+    const diff = v - r;
+    const cls = diff >= 0 ? "ok" : "bad";
+    const txt = diff >= 0 ? `+${Math.round(diff)} surplus` : `${Math.round(diff)} deficit`;
+    return `<div class="lab-attr-chip">
+      <span class="k">${esc(label)}</span>
+      <span class="v">${num(v)} / ${num(r)}</span>
+      <span class="lab-badge ${cls}">${esc(txt)}</span>
+    </div>`;
+  }
+
+  function resistRowHTML(label, colorVar, data) {
+    const d = data || {};
+    const cur = Number(d.current), cap = Number(d.cap ?? 75);
+    const over = Number(d.overcap);
+    const uncapped = Number(d.uncapped);
+    const hasCur = Number.isFinite(cur);
+    const barPct = hasCur && cap > 0 ? Math.max(0, Math.min(100, (cur / cap) * 100)) : 0;
+    const overTxt = Number.isFinite(over)
+      ? ` (${over >= 0 ? "+" : ""}${Math.round(over)}%)` : "";
+    const bad = (hasCur && cur < cap) || (Number.isFinite(over) && over < 0);
+    const title = Number.isFinite(uncapped) ? `Uncapped: ${Math.round(uncapped)}%` : "";
+    return `<div class="lab-res-item" title="${esc(title)}">
+      <span style="color:var(${colorVar});font-weight:700">${esc(label)}</span>
+      <div class="lab-res-track"><div class="lab-res-fill"
+        style="width:${barPct.toFixed(1)}%;background:var(${colorVar})"></div></div>
+      <span class="lab-res-val ${bad ? "delta-neg" : ""}">${
+        hasCur ? `${Math.round(cur)}% / ${Math.round(cap)}%${esc(overTxt)}` : "—"}</span>
+    </div>`;
+  }
+
+  function statsSidebarHTML(audit) {
+    const ins = (audit && audit.inspector) || {};
+    const attr = ins.attributes || {};
+    const res = ins.overcapResists || {};
+    const sp = ins.spirit || {};
+    const mana = ins.mana || {};
+    const def = ins.defenceDetails || {};
+    const sum = (audit && audit.summary) || {};
+    const manaWarn = Number.isFinite(+mana.costPerSec) && Number.isFinite(+mana.regen)
+      && +mana.costPerSec > +mana.regen;
+    const spiritWarn = Number.isFinite(+sp.unreserved) && +sp.unreserved < 0;
+    const spPct = Number.isFinite(+sp.reservedPct)
+      ? `${Number(sp.reservedPct).toFixed(1)}% reserved`
+      : (sp.total ? `${((100 * (+sp.reserved || 0)) / +sp.total).toFixed(1)}% reserved` : "—");
+    return `<section class="panel" aria-label="Build Statistics">
+      <h2>Build Statistics <span class="note">Attributes · Overcap · Spirit &amp; Mana · Max Hit</span></h2>
+      <div class="body lab-stats-grid">
+        <div class="lab-stat-block">
+          <h3>Attributes (Actual / Required)</h3>
+          <div class="lab-attr-row">
+            ${attrChipHTML("STR", attr.str, attr.reqStr)}
+            ${attrChipHTML("DEX", attr.dex, attr.reqDex)}
+            ${attrChipHTML("INT", attr.int, attr.reqInt)}
+          </div>
+        </div>
+        <div class="lab-stat-block">
+          <h3>Overcap Resistances</h3>
+          <div class="lab-res-list">
+            ${resistRowHTML("Fire", "--fire", res.fire)}
+            ${resistRowHTML("Cold", "--cold", res.cold)}
+            ${resistRowHTML("Lightning", "--lightning", res.lightning)}
+            ${resistRowHTML("Chaos", "--chaos", res.chaos)}
+          </div>
+        </div>
+        <div class="lab-stat-block">
+          <h3>Spirit &amp; Mana Sustain</h3>
+          <div class="kv"><span class="k">Spirit Reservation</span>
+            <span class="v">${num(sp.reserved)} / ${num(sp.total)} · ${esc(spPct)}
+            ${spiritWarn ? `<span class="lab-badge bad">Over-reserved</span>` : ""}</span></div>
+          <div class="kv"><span class="k">Unreserved Spirit</span>
+            <span class="v">${num(sp.unreserved)}</span></div>
+          <div class="kv"><span class="k">Mana Pool (Unreserved / Total)</span>
+            <span class="v">${num(mana.unreserved)} / ${num(mana.total)}</span></div>
+          <div class="kv"><span class="k">Mana Cost/s vs Regen/s</span>
+            <span class="v">${Number.isFinite(+mana.costPerSec) ? (+mana.costPerSec).toFixed(1) : "—"}/s vs ${
+              Number.isFinite(+mana.regen) ? (+mana.regen).toFixed(1) : "—"}/s
+              ${manaWarn ? `<span class="lab-badge bad">Cost &gt; Regen</span>` : `<span class="lab-badge ok">Sustainable</span>`}</span></div>
+        </div>
+        <div class="lab-stat-block">
+          <h3>Max Hit &amp; Defence Breakdown</h3>
+          <div class="kv"><span class="k">Effective HP</span><span class="v">${num(def.ehp ?? sum.totalEHP)}</span></div>
+          <div class="kv"><span class="k">Physical Max Hit</span><span class="v">${num(def.physMaxHit ?? sum.physMaxHit)}</span></div>
+          <div class="kv"><span class="k">Elemental Max Hit (F/C/L)</span>
+            <span class="v">${num(def.eleMaxHit ?? sum.eleMaxHit)} (${num(def.fireMaxHit)}/${num(def.coldMaxHit)}/${num(def.lightningMaxHit)})</span></div>
+          <div class="kv"><span class="k">Chaos Max Hit</span><span class="v">${num(def.chaosMaxHit ?? sum.chaosMaxHit)}</span></div>
+          <div class="kv"><span class="k">Life / ES / Armour / Evasion</span>
+            <span class="v">${num(def.life)} / ${num(def.energyShield)} / ${num(def.armour)} / ${num(def.evasion)}</span></div>
+          <div class="kv"><span class="k">Block / Suppression</span>
+            <span class="v">${def.blockChance != null ? `${Math.round(+def.blockChance)}%` : "—"} / ${
+              def.spellSuppressionChance != null ? `${Math.round(+def.spellSuppressionChance)}%` : "—"}</span></div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function mergeSlotMap(audit) {
+    const map = Object.create(null);
+    const ins = (audit && audit.inspector) || {};
+    for (const it of arr(ins.equippedItems)) {
+      if (it && it.slot) map[it.slot] = Object.assign({ equipped: true }, it);
+    }
+    for (const sb of arr(audit && audit.slotBreakdown)) {
+      if (!sb || !sb.slot) continue;
+      map[sb.slot] = Object.assign({}, map[sb.slot] || {}, sb);
+    }
+    return map;
+  }
+
+  function deficitSummaryText(sb) {
+    if (!sb) return "";
+    const parts = [];
+    const rd = sb.resistDeficitOnRemove || {};
+    const names = { fire: "Fire Res", cold: "Cold Res", lightning: "Lightning Res", chaos: "Chaos Res" };
+    for (const [k, label] of Object.entries(names)) {
+      const v = Number(rd[k]);
+      if (Number.isFinite(v) && v > 0) parts.push(`Removing drops ${label} by -${Math.round(v)}% below cap`);
+    }
+    const ad = sb.attrDeficitOnRemove || {};
+    const anames = { str: "STR", dex: "DEX", int: "INT" };
+    for (const [k, label] of Object.entries(anames)) {
+      const v = Number(ad[k]);
+      if (Number.isFinite(v) && v > 0) parts.push(`Removing leaves -${Math.round(v)} ${label} deficit`);
+    }
+    return parts.join(" · ");
+  }
+
+  function slotButtonHTML(slotKey, label, posCls, entry, selectedSlot) {
+    const eq = entry && entry.equipped !== false && (entry.name || entry.itemName || entry.baseName || entry.rawText);
+    const rarity = eq ? String(entry.rarity || "normal").toLowerCase() : "empty";
+    const name = eq ? (entry.name || entry.itemName || entry.baseName || "Equipped") : "Empty";
+    const dpsPct = entry && Number.isFinite(+entry.dpsContributionPct)
+      ? `${(+entry.dpsContributionPct).toFixed(1)}% DPS` : "";
+    const ehpPct = entry && Number.isFinite(+entry.ehpContributionPct)
+      ? `${(+entry.ehpContributionPct).toFixed(1)}% EHP` : "";
+    const weak = !!(entry && entry.isWeakest);
+    return `<button type="button" class="lab-slot ${posCls} rarity-${esc(rarity)}${
+      eq ? "" : " slot-empty"}${weak ? " is-weakest" : ""}" data-lab-slot="${esc(slotKey)}"
+      aria-pressed="${selectedSlot === slotKey}" title="${esc(label + ": " + name)}">
+      <div class="lab-slot-head">
+        <span class="lab-slot-lb">${esc(label)}</span>
+        ${weak ? `<span class="lab-weak-tag">WEAKEST</span>` : ""}
+      </div>
+      <span class="lab-slot-nm">${esc(name)}</span>
+      <div class="lab-slot-contrib">
+        ${dpsPct ? `<span class="lab-contrib-pill">${esc(dpsPct)}</span>` : ""}
+        ${ehpPct ? `<span class="lab-contrib-pill">${esc(ehpPct)}</span>` : ""}
+      </div>
+    </button>`;
+  }
+
+  function formatLoadMap(obj, suffix, labels) {
+    if (obj == null) return "";
+    if (typeof obj !== "object") return String(obj);
+    const parts = [];
+    for (const [k, lb] of Object.entries(labels)) {
+      const v = Number(obj[k]);
+      if (Number.isFinite(v) && v > 0) parts.push(`+${Math.round(v)}${suffix} ${lb}`);
+    }
+    return parts.join(", ");
+  }
+
+  function slotDrawerHTML(slotKey, slotMap) {
+    if (!slotKey) return `<div class="lab-slot-drawer"><span class="note">Click any gear slot above to inspect modifiers, resist/attribute load, and pre-fill Check an Item.</span></div>`;
+    const entry = slotMap[slotKey] || {};
+    const title = entry.name || entry.itemName || entry.baseName || "Empty Slot";
+    const warnTxt = deficitSummaryText(entry);
+    const load = [];
+    const resStr = formatLoadMap(entry.slotResistLoad, "%", { fire: "Fire", cold: "Cold", lightning: "Light", chaos: "Chaos" });
+    const attrStr = formatLoadMap(entry.slotAttrLoad, "", { str: "STR", dex: "DEX", int: "INT" });
+    if (resStr) load.push(`Resist load: ${resStr}`);
+    if (attrStr) load.push(`Attr load: ${attrStr}`);
+    return `<div class="lab-slot-drawer">
+      <div class="lab-card-head">
+        <strong>${esc(slotKey)} — ${esc(title)}</strong>
+        ${entry.isWeakest ? `<span class="lab-badge bad">Weakest #${esc(entry.weakestRank || 1)}</span>` : ""}
+      </div>
+      ${warnTxt ? `<p class="delta-neg" style="margin:6px 0 0;font-weight:600">${esc(warnTxt)}</p>` : ""}
+      ${load.length ? `<p class="note" style="margin:4px 0 0">${esc(load.join(" · "))}</p>` : ""}
+      ${entry.rawText ? `<pre class="lab-raw-text">${esc(entry.rawText)}</pre>`
+        : `<p class="note" style="margin:6px 0 0">No item text stored for this slot.</p>`}
+    </div>`;
+  }
+
+  function paperDollHTML(audit, selectedSlot) {
+    const slotMap = mergeSlotMap(audit);
+    return `<section class="panel" aria-label="Paper-Doll Equipment Grid">
+      <h2>Paper-Doll Gear Grid <span class="note">Click a slot to inspect load &amp; pre-select Check an Item</span></h2>
+      <div class="body">
+        <div class="lab-doll-grid">
+          ${DOLL_SLOTS.map(([k, lb, cls]) => slotButtonHTML(k, lb, cls, slotMap[k], selectedSlot)).join("")}
+        </div>
+        ${slotDrawerHTML(selectedSlot, slotMap)}
+      </div>
+    </section>`;
+  }
+
+  function guessItemName(itemText) {
+    const lines = String(itemText || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+      .filter(s => !/^item class:/i.test(s) && !/^rarity:/i.test(s) && !/^--------/.test(s));
+    return lines[0] || "";
+  }
+
+  function checkResultHTML(res, itemText) {
+    if (!res) return "";
+    const d = res.diff || res.delta || {};
+    const sf = res.safety || {};
+    const safe = sf.safe !== false && sf.resistsCapped !== false && sf.attributesMet !== false;
+    const fmtDelta = (label, v, baseV, candV) => {
+      const n = Number(v);
+      const cls = !Number.isFinite(n) ? "" : (n >= 0 ? "delta-pos" : "delta-neg");
+      const sub = (baseV != null && candV != null) ? `${num(baseV)} → ${num(candV)}` : "";
+      return `<div class="lab-delta-card">
+        <span>${esc(label)}</span>
+        <b class="${cls}">${esc(pct(n))}</b>
+        ${sub ? `<span>${esc(sub)}</span>` : ""}
+      </div>`;
+    };
+    const b = res.before || res.baseline || {}, c = res.after || res.candidate || {};
+    const dpsPct = d.dpsDiffPct ?? d.dpsPct;
+    const ehpPct = d.ehpDiffPct ?? d.ehpPct;
+    const physPct = d.physMaxHitDiffPct ?? d.physMaxHitPct;
+    const elePct = d.eleMaxHitDiffPct ?? d.eleMaxHitPct;
+    const chaosPct = d.chaosMaxHitDiffPct ?? d.chaosMaxHitPct;
+    const itemName = res.itemName || guessItemName(itemText) || "Candidate Item";
+    const deficits = [];
+    if (sf.resistDeficits && typeof sf.resistDeficits === "object") {
+      for (const [k, v] of Object.entries(sf.resistDeficits))
+        if (Number(v) > 0) deficits.push(`${k}: -${Math.round(+v)}%`);
+    }
+    if (sf.attrDeficits && typeof sf.attrDeficits === "object") {
+      for (const [k, v] of Object.entries(sf.attrDeficits))
+        if (Number(v) > 0) deficits.push(`${k.toUpperCase()}: -${Math.round(+v)}`);
+    }
+    const warnings = arr(sf.warnings);
+    return `<div class="lab-check-result">
+      <div class="lab-card-head">
+        <strong>${esc(itemName)} (${esc(res.slot || "Detected")})</strong>
+        <span class="lab-badge ${safe ? "ok" : "bad"}">${
+          safe ? "SAFE TO EQUIP" : "BREAKS RESIST / ATTR CAP"}</span>
+      </div>
+      <div class="lab-delta-grid">
+        ${fmtDelta("Full DPS", dpsPct, b.fullDPS, c.fullDPS)}
+        ${fmtDelta("Effective HP", ehpPct, b.totalEHP, c.totalEHP)}
+        ${fmtDelta("Phys Max Hit", physPct, b.physMaxHit, c.physMaxHit)}
+        ${fmtDelta("Ele Max Hit", elePct, b.eleMaxHit, c.eleMaxHit)}
+        ${fmtDelta("Chaos Max Hit", chaosPct, b.chaosMaxHit, c.chaosMaxHit)}
+      </div>
+      ${deficits.length ? `<div class="delta-neg" style="font-size:12.5px;font-weight:700">Deficits: ${esc(deficits.join(" · "))}</div>` : ""}
+      ${warnings.length ? `<div class="note">${warnings.map(w => esc(w)).join(" · ")}</div>` : ""}
+    </div>`;
+  }
+
+  function itemCheckerHTML(checkerState) {
+    const cs = checkerState || {};
+    return `<section class="panel" id="labItemChecker" aria-label="Check an Item">
+      <h2>Check an Item (Paste Ctrl+C) <span class="note">Instant swap simulation + safety gate</span></h2>
+      <div class="body lab-checker-form">
+        <div class="lab-checker-controls">
+          <label class="lab-field-label" for="labCheckSlot">Slot</label>
+          <select id="labCheckSlot" aria-label="Target item slot">
+            ${CHECK_SLOTS.map(s => `<option value="${esc(s)}" ${
+              (cs.slot || "Auto-Detect") === s ? "selected" : ""}>${esc(s)}</option>`).join("")}
+          </select>
+          <button type="button" class="generate" id="labCheckBtn" ${cs.busy ? "disabled" : ""}>
+            ${cs.busy ? "Testing Swap…" : "Test Item Swap"}</button>
+          <button type="button" id="labCheckClear" ${cs.busy ? "disabled" : ""}>Clear</button>
+        </div>
+        <textarea id="labCheckText" class="lab-checker-text" aria-label="Candidate item text"
+          placeholder="Paste in-game or PoE2 Trade item text (Ctrl+V)...">${esc(cs.itemText || "")}</textarea>
+        ${cs.error ? `<div class="lab-status is-error" role="alert">${esc(cs.error)}</div>` : ""}
+        ${checkResultHTML(cs.result, cs.itemText)}
+      </div>
+    </section>`;
+  }
+
+  function selectSlot(slot, checkerState) {
+    if (CHECK_SLOTS.includes(slot) && checkerState) checkerState.slot = slot;
+  }
+
+  function wire(root, ctx) {
+    if (!root) return;
+    root.querySelectorAll("[data-lab-slot]").forEach(btn => {
+      btn.onclick = () => ctx.onSelectSlot && ctx.onSelectSlot(btn.dataset.labSlot);
+    });
+    const slotSel = root.querySelector("#labCheckSlot");
+    const txt = root.querySelector("#labCheckText");
+    const goBtn = root.querySelector("#labCheckBtn");
+    const clrBtn = root.querySelector("#labCheckClear");
+    if (slotSel) slotSel.onchange = () => ctx.onCheckSlotChange && ctx.onCheckSlotChange(slotSel.value);
+    if (txt) txt.oninput = () => ctx.onCheckTextChange && ctx.onCheckTextChange(txt.value);
+    if (goBtn) goBtn.onclick = () => ctx.onRunCheck && ctx.onRunCheck();
+    if (clrBtn) clrBtn.onclick = () => ctx.onClearCheck && ctx.onClearCheck();
+  }
+
+  return {
+    customWarningHTML,
+    summaryBarHTML,
+    statsSidebarHTML,
+    paperDollHTML,
+    itemCheckerHTML,
+    selectSlot,
+    wire,
+    deficitSummaryText,
+  };
+})();
