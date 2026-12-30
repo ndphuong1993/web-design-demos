@@ -47,7 +47,7 @@
     const btn = document.getElementById("wbRosterBtn");
     if (!btn) return;
     const count = readRoster().length;
-    btn.innerHTML = count > 0 ? `My Characters <span class="wb-roster-badge">${count}</span>` : "My Characters";
+    btn.innerHTML = count > 0 ? `Characters <span class="wb-roster-badge">${count}</span>` : "Characters";
   }
 
   function showToast(html, opts) {
@@ -142,7 +142,7 @@
     const st = getState();
     const pobCode = String(o.pobCode || row.pobCode || "").trim();
     if (pobCode && !row.pobCode) row.pobCode = pobCode;
-    if (o.label && !row.characterName) row.characterName = o.label;
+    if (o.label && (o.forceLabel || !row.characterName)) row.characterName = o.label;
     if (row.isImported == null) row.isImported = true;
     if (!Array.isArray(row.items)) row.items = [];
     for (const extra of [...arr(row.flasks), ...arr(row.charms)]) {
@@ -216,6 +216,9 @@
 
   async function resolveAndInspect(inputText, label, opts) {
     const o = opts || {};
+    const customLabel = String(label || "").trim();
+    const passLabel = customLabel || undefined;
+    const forceLabel = o.forceLabel !== false;
     const info = detectInputKind(inputText);
     const api = window.POE2_API;
     if (!api || typeof api.inspectPobBuild !== "function") throw new Error("POE2_API.inspectPobBuild is unavailable.");
@@ -224,35 +227,38 @@
     let payload = {};
     if (info.kind === "pobcodes") {
       const raw = await fetchPobCodesRaw(info.id);
-      payload = raw ? { pobCode: raw, label } : { shareUrl: info.shareUrl, label };
+      payload = raw ? { pobCode: raw, label: passLabel } : { shareUrl: info.shareUrl, label: passLabel };
     } else if (info.kind === "url") {
-      payload = { shareUrl: info.shareUrl, label };
+      payload = { shareUrl: info.shareUrl, label: passLabel };
     } else if (info.kind === "code") {
-      payload = { pobCode: info.pobCode, label };
+      payload = { pobCode: info.pobCode, label: passLabel };
     } else {
       throw new Error("Unrecognized input. Paste a pobb.in / pob.codes / Maxroll link or raw PoB2 code.");
     }
     const res = await api.inspectPobBuild(payload);
     if (!res || !res.row) throw new Error("Backend returned no build row for this PoB2 input.");
+    if (customLabel && forceLabel) res.row.characterName = customLabel;
     const pobCode = String(res.pobCode || payload.pobCode || res.row.pobCode || "").trim();
-    hydrateRow(res.row, { pobCode, label, inspector: res.inspector, calcsBreakdown: res.calcsBreakdown, activeConfig: res.activeConfig, keepTab: o.keepTab });
-    if (o.save !== false && pobCode) upsertRosterRecord(makeSlimRecord(res.row, pobCode, label || res.row.characterName, info.kind === "pobcodes" ? info.id : ""));
+    hydrateRow(res.row, { pobCode, label: passLabel, forceLabel, inspector: res.inspector, calcsBreakdown: res.calcsBreakdown, activeConfig: res.activeConfig, keepTab: o.keepTab });
+    if (o.save !== false && pobCode) upsertRosterRecord(makeSlimRecord(res.row, pobCode, (forceLabel && customLabel) ? customLabel : (res.row.characterName || customLabel), info.kind === "pobcodes" ? info.id : ""));
     return res;
   }
 
   async function importBuild(opts) {
     const o = opts || {};
     const raw = o.input != null ? o.input : impState.input;
-    const label = o.label != null ? o.label : impState.label;
+    const lblEl = document.getElementById("wbImportLabel");
+    const customLabel = String(o.label != null ? o.label : ((lblEl ? lblEl.value : impState.label) || "")).trim();
     const save = o.save != null ? o.save : impState.save;
+    impState.label = customLabel;
     if (impState.busy) return null;
     impState.busy = true; impState.kind = "busy"; impState.status = "Inspecting build with PoB2 engine…";
     renderImportModal();
     try {
-      const res = await resolveAndInspect(raw, label, { save });
+      const res = await resolveAndInspect(raw, customLabel, { save, forceLabel: true });
       impState.kind = "ok"; impState.status = `Imported ${res.row.characterName || res.row.ascendancy || "build"}!`;
       closeImport();
-      showToast(`Imported <b>${esc(res.row.characterName || res.row.ascendancy || label || "Build")}</b> · ${num(res.row.fullDPS)} DPS · ${num(res.row.totalEHP)} EHP`, { kind: "pos" });
+      showToast(`Imported <b>${esc(res.row.characterName || res.row.ascendancy || customLabel || "Build")}</b> · ${num(res.row.fullDPS)} DPS · ${num(res.row.totalEHP)} EHP`, { kind: "pos" });
       return res;
     } catch (e) {
       impState.kind = "error"; impState.status = (e && e.message) || String(e);
@@ -380,13 +386,13 @@
     closeRoster();
     const cached = hydratedCache.get(ch.pobCode);
     if (cached && cached.row) {
-      hydrateRow(cached.row, { pobCode: ch.pobCode, label: ch.label, inspector: cached.inspector, calcsBreakdown: cached.calcsBreakdown, activeConfig: cached.activeConfig });
+      hydrateRow(cached.row, { pobCode: ch.pobCode, label: ch.label, forceLabel: true, inspector: cached.inspector, calcsBreakdown: cached.calcsBreakdown, activeConfig: cached.activeConfig });
       showToast(`Loaded <b>${esc(ch.label)}</b> (cached · 0ms).`, { kind: "pos", duration: 3200 });
       return;
     }
     showToast(`Hydrating <b>${esc(ch.label)}</b>…`, { duration: 15000 });
     try {
-      await resolveAndInspect(ch.pobCode, ch.label, { save: false });
+      await resolveAndInspect(ch.pobCode, ch.label, { save: false, forceLabel: true });
       showToast(`Loaded <b>${esc(ch.label)}</b> across all 9 tabs.`, { kind: "pos" });
     } catch (e) { showToast(`Failed to load ${esc(ch.label)}: ${esc((e && e.message) || e)}`, { kind: "err" }); }
   }
@@ -450,11 +456,13 @@
     if (!window.POE2_API || typeof window.POE2_API.swapPobItem !== "function") { showToast("swapPobItem API unavailable.", { kind: "err" }); return null; }
     if (btn) { btn.disabled = true; btn.textContent = "Equipping…"; }
     try {
+      const prevName = (row && row.characterName) ? String(row.characterName).trim() : "";
       const slot = (slotEl && slotEl.value) || "Auto-Detect";
       const payload = Object.assign({ itemText, slot }, pobCode ? { pobCode } : { calcRequest });
       const res = await window.POE2_API.swapPobItem(payload);
       if (!res || !res.row) throw new Error("Calc returned no updated build row.");
-      hydrateRow(res.row, { pobCode: res.pobCode || pobCode, inspector: res.inspector, calcsBreakdown: res.calcsBreakdown, activeConfig: res.activeConfig, keepTab: true });
+      if (prevName) res.row.characterName = prevName;
+      hydrateRow(res.row, { pobCode: res.pobCode || pobCode, label: prevName || undefined, forceLabel: !!prevName, inspector: res.inspector, calcsBreakdown: res.calcsBreakdown, activeConfig: res.activeConfig, keepTab: true });
       const d = res.delta || {};
       const msg = `Equipped on <b>${esc(res.slot || slot)}</b>: ${pct(d.fullDPSPct)} DPS · ${pct(d.totalEHPPct)} EHP — Save as Snapshot?`;
       showToast(msg, {
@@ -532,7 +540,7 @@
     if (m) {
       const id = m[1];
       showToast(`Loading shared build #pob=${esc(id)}…`, { duration: 15000 });
-      resolveAndInspect(`https://pob.codes/b/${id}`, `Shared #pob=${id}`, { save: false })
+      resolveAndInspect(`https://pob.codes/b/${id}`, `Shared #pob=${id}`, { save: false, forceLabel: false })
         .then(res => showToast(`Loaded shared build <b>${esc(res.row.characterName || res.row.ascendancy || id)}</b>.`, { kind: "pos" }))
         .catch(err => showToast(`Could not load #pob=${esc(id)}: ${esc((err && err.message) || err)}`, { kind: "err" }));
     }

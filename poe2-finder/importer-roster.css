@@ -2,6 +2,26 @@
 
 [hidden] { display: none !important; }
 
+/* Phase 8F Topbar Polish: crisp single-row layout at 1280px & 1440px */
+#wbQuickLabBtn { display: none !important; }
+.wb-topbar { height: auto; min-height: 46px; gap: 6px; padding: 5px 10px; }
+.wb-topbar-actions { gap: 4px; flex-wrap: nowrap; min-width: 0; }
+.wb-topbar button { min-height: 28px; padding: 3px 8px; font-size: 12px; white-space: nowrap; }
+.wb-topbar .wb-theme-seg button { padding: 3px 7px; }
+.wb-health-badge { white-space: nowrap; flex-shrink: 0; }
+.wb-cand-strip { flex: 0 1 auto; min-width: 0; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+#wbBuildTrigger { max-width: 220px; min-width: 0; flex: 0 1 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1480px) { .wb-topbar kbd { display: none; } }
+@media (max-width: 1380px) {
+  .wb-brand-tag { display: none; }
+  #wbBuildTrigger { max-width: 190px; flex-basis: 190px; }
+  .wb-health-badge { padding: 3px 7px; font-size: 11px; }
+}
+@media (max-width: 1099px) {
+  .wb-topbar { height: auto; min-height: 46px; flex-wrap: wrap; }
+  .wb-topbar-actions { flex-wrap: wrap; }
+}
+
 .wb-top-import, .wb-top-roster { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; white-space: nowrap; }
 .wb-top-import { font-weight: 700; }
 .wb-top-roster, .wb-top-share { font-weight: 600; font-size: 12px; white-space: nowrap; }

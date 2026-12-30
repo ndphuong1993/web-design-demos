@@ -115,10 +115,16 @@
       const curTab = window.POE2_SHELL ? window.POE2_SHELL.getView() : "overview";
       let label = "Configure Build Finder";
       if (curTab === "lab" && labSum) label = `Lv.${labSum.level || 90} ${labSum.ascendancyName || labSum.className || "Lab"} · ${labSum.mainSkillLabel || "PoB Audit"}`;
-      else if (row && st && row.isImported) label = `Lv.${row.level || st.level || 90} ${row.characterName || row.ascendancy || row.className || "Imported"} · ${row.mainSkill || (arr(row.skillGroups)[0] || {}).name || "PoB2"}`.replace(/\s+/g, " ").trim();
+      else if (row && st && row.isImported) {
+        const cn = String(row.characterName || "").trim();
+        const lv = row.level || st.level || 90;
+        if (cn) label = /^lv\./i.test(cn) ? cn : `${cn} · Lv.${lv}`;
+        else label = `Lv.${lv} ${row.ascendancy || row.className || "Imported"} · ${row.mainSkill || (arr(row.skillGroups)[0] || {}).name || "PoB2"}`.replace(/\s+/g, " ").trim();
+      }
       else if (row && st) label = `Lv.${st.level || 90} ${(st.sel && (st.sel.ascendancy || st.sel.class)) || row.ascendancy || ""} · ${(st.sel && st.sel.main) || (arr(row.skillGroups)[0] || {}).name || "Build"}`.replace(/\s+/g, " ").trim();
       else if (st && st.sel && (st.sel.class || st.sel.main)) label = `Lv.${st.level || 90} ${[st.sel.class, st.sel.ascendancy, st.sel.main].filter(Boolean).join(" · ")}`;
       trig.textContent = label;
+      trig.title = label;
     }
     const strip = document.getElementById("wbCandidateStrip");
     if (strip) {
