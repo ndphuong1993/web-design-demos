@@ -1,0 +1,590 @@
+/* Solved-Exile Dual-Theme 3-Column Workbench Stylesheet (Deliverable 2)
+   Obsidian Forge (dark default) & Alabaster Ledger (light), WCAG AA >= 4.5:1.
+   Overrides legacy styles.css / redesign.css / lab.css cleanly. */
+
+:root,
+html[data-theme="dark"] {
+  --poe-paper: #0b0f17; --poe-paper-1: #101622; --poe-paper-2: #161e2e; --poe-paper-3: #1d273b;
+  --poe-well: #080b12; --poe-slot-well: #0d121c;
+  --poe-ink: #ecf0f6; --poe-ink-2: #a9b5c6; --poe-rule: #212c3f;
+  --poe-accent: #d8a648; --poe-on-accent: #140f04; --poe-accent-soft: rgba(216, 166, 72, 0.16);
+  --poe-good: #58cf8a; --poe-bad: #f07d72;
+  --poe-rare: #e6c665; --poe-unique: #e49252; --poe-magic: #7eb0f2;
+  --poe-fire: #f08a6a; --poe-cold: #7ab8ec; --poe-lightning: #e6c665; --poe-chaos: #c99ae0;
+  --poe-life: #c94848; --poe-es: #58a6df; --poe-mana: #3e78d4; --poe-spirit: #d8a648;
+  /* Legacy token synchronization */
+  --bg: var(--poe-paper); --surface: var(--poe-paper-1); --surface-alt: var(--poe-paper-2);
+  --head: var(--poe-paper-2); --text: var(--poe-ink); --dim: var(--poe-ink-2);
+  --border: var(--poe-rule); --accent: var(--poe-accent); --on-accent: var(--poe-on-accent);
+  --accent-soft: var(--poe-accent-soft); --good: var(--poe-good); --bad: var(--poe-bad);
+  --rare: var(--poe-rare); --magic: var(--poe-magic); --unique: var(--poe-unique);
+  --fire: var(--poe-fire); --cold: var(--poe-cold); --lightning: var(--poe-lightning);
+  --chaos: var(--poe-chaos); --slot-bg: var(--poe-slot-well); --focus: var(--poe-accent);
+  --gold: var(--poe-accent); --gold-2: #ebd08b; --gold-dim: #8f6b29;
+  --shell-bg: var(--poe-paper); --rail: var(--poe-paper-1); --panel2: var(--poe-paper-1);
+  --line2: var(--poe-rule); --ink: var(--poe-ink); --mut: var(--poe-ink-2);
+  --tree-bg-core: #141c2b; --tree-bg-mid: #0d121c; --tree-bg-edge: #06080e;
+  --tree-vignette: rgba(0, 0, 0, 0.55); --tree-edge: #2f3d54; --tree-gold: #d8a648;
+  --tree-gold-bright: #f4d68c; --tree-cyan: #57d7e8; --tree-ring: #475873;
+  --tree-node-bg: #0b0f17; --tree-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="light"] {
+  --poe-paper: #f2efe9; --poe-paper-1: #faf8f4; --poe-paper-2: #efeae0; --poe-paper-3: #e4ddd0;
+  --poe-well: #e6e0d4; --poe-slot-well: #dfd8ca;
+  --poe-ink: #171c24; --poe-ink-2: #485364; --poe-rule: #d6cfc2;
+  --poe-accent: #9a6410; --poe-on-accent: #ffffff; --poe-accent-soft: rgba(154, 100, 16, 0.14);
+  --poe-good: #126e39; --poe-bad: #b42318;
+  --poe-rare: #805600; --poe-unique: #963c0e; --poe-magic: #1c53a3;
+  --poe-fire: #b03a1e; --poe-cold: #1d5fa8; --poe-lightning: #805600; --poe-chaos: #6d2a8a;
+  --poe-life: #b42318; --poe-es: #1d5fa8; --poe-mana: #1c53a3; --poe-spirit: #9a6410;
+  /* Legacy token synchronization */
+  --bg: var(--poe-paper); --surface: var(--poe-paper-1); --surface-alt: var(--poe-paper-2);
+  --head: var(--poe-paper-2); --text: var(--poe-ink); --dim: var(--poe-ink-2);
+  --border: var(--poe-rule); --accent: var(--poe-accent); --on-accent: var(--poe-on-accent);
+  --accent-soft: var(--poe-accent-soft); --good: var(--poe-good); --bad: var(--poe-bad);
+  --rare: var(--poe-rare); --magic: var(--poe-magic); --unique: var(--poe-unique);
+  --fire: var(--poe-fire); --cold: var(--poe-cold); --lightning: var(--poe-lightning);
+  --chaos: var(--poe-chaos); --slot-bg: var(--poe-slot-well); --focus: var(--poe-accent);
+  --gold: var(--poe-accent); --gold-2: #7a4e08; --gold-dim: #b58d4a;
+  --shell-bg: var(--poe-paper); --rail: var(--poe-paper-1); --panel2: var(--poe-paper-1);
+  --line2: var(--poe-rule); --ink: var(--poe-ink); --mut: var(--poe-ink-2);
+  --tree-bg-core: #fbf8f1; --tree-bg-mid: #efe9dc; --tree-bg-edge: #dfd6c3;
+  --tree-vignette: rgba(88, 70, 36, 0.16); --tree-edge: #b0a388; --tree-gold: #9a6410;
+  --tree-gold-bright: #c48822; --tree-cyan: #0b6f8a; --tree-ring: #96896d;
+  --tree-node-bg: #faf8f4; --tree-shadow: 0 10px 26px rgba(68, 54, 28, 0.14);
+}
+
+/* 1. Reset clunky Muse defaults into crisp IDE workbench ergonomics */
+body {
+  background: var(--poe-paper);
+  color: var(--poe-ink);
+  font: 13.5px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+button, select, input, textarea {
+  min-height: 32px;
+  border-radius: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--poe-rule);
+  background: var(--poe-paper-2);
+  color: var(--poe-ink);
+  font-size: 13px;
+}
+
+input[type="checkbox"], input[type="radio"] {
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--poe-accent);
+}
+
+button:hover:not(:disabled) { border-color: var(--poe-accent); }
+@media (pointer: coarse) { button, select, input { min-height: 40px; } }
+
+.panel, .controls, .genbar, .hero {
+  background: var(--poe-paper-1);
+  border: 1px solid var(--poe-rule);
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.panel > h2 {
+  margin: 0;
+  padding: 9px 14px;
+  background: var(--poe-paper-2);
+  border-bottom: 1px solid var(--poe-rule);
+  border-radius: 8px 8px 0 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: var(--poe-ink);
+}
+
+.panel .body { padding: 12px 14px; }
+
+/* CRITICAL FIX: Prevent pixelated WebP/PNG item artwork */
+.slot .sicon,
+.slot .item-art,
+.lab-slot .item-art,
+.ic-icon img,
+.poe-rune-art {
+  image-rendering: auto !important;
+  object-fit: contain;
+  background: transparent;
+}
+
+/* 2. 3-Column Solved-Exile Workbench Shell */
+.wb-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--poe-paper);
+  color: var(--poe-ink);
+}
+
+.wb-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 48px;
+  padding: 6px 14px;
+  background: var(--poe-paper-1);
+  border-bottom: 1px solid var(--poe-rule);
+}
+
+.wb-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  color: var(--poe-ink);
+  white-space: nowrap;
+}
+
+.wb-brand-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--poe-accent-soft);
+  color: var(--poe-accent);
+  border: 1px solid var(--poe-rule);
+}
+
+.wb-topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wb-btn-primary,
+.generate {
+  background: var(--poe-accent);
+  color: var(--poe-on-accent);
+  border-color: var(--poe-accent);
+  font-weight: 700;
+  box-shadow: none;
+}
+.wb-btn-primary:hover:not(:disabled),
+.generate:hover:not(:disabled) { filter: brightness(1.07); }
+
+.wb-tabbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px;
+  min-height: 38px;
+  background: var(--poe-paper-1);
+  border-bottom: 1px solid var(--poe-rule);
+  overflow-x: auto;
+}
+
+.wb-tab {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--poe-ink-2);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 8px 12px;
+  min-height: 36px;
+  white-space: nowrap;
+}
+.wb-tab:hover { color: var(--poe-ink); background: var(--poe-paper-2); }
+.wb-tab[aria-selected="true"],
+.wb-tab[aria-current="page"] { color: var(--poe-accent); }
+.wb-tab[aria-selected="true"]::after,
+.wb-tab[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 8px; right: 8px; bottom: 0;
+  height: 2px;
+  background: var(--poe-accent);
+  border-radius: 2px 2px 0 0;
+}
+
+.wb-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr) 320px;
+}
+
+.wb-left-rail,
+.wb-center-stage,
+.wb-right-rail {
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wb-left-rail { background: var(--poe-paper-1); border-right: 1px solid var(--poe-rule); }
+.wb-center-stage { background: var(--poe-paper); }
+.wb-right-rail { background: var(--poe-paper-1); border-left: 1px solid var(--poe-rule); }
+
+@media (min-width: 1120px) {
+  .wb-app { height: 100vh; overflow: hidden; }
+  .wb-left-rail, .wb-center-stage, .wb-right-rail {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--poe-rule) transparent;
+  }
+}
+
+@media (max-width: 1119px) and (min-width: 768px) {
+  .wb-app { height: 100vh; overflow: hidden; }
+  .wb-grid { grid-template-columns: 232px minmax(0, 1fr); }
+  .wb-left-rail, .wb-center-stage { overflow-y: auto; overscroll-behavior: contain; }
+  .wb-right-rail {
+    position: fixed;
+    top: 86px; right: 0; bottom: 0;
+    width: min(360px, 92vw);
+    z-index: 70;
+    overflow-y: auto;
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45);
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+  }
+  .wb-right-rail.is-open { transform: translateX(0); }
+}
+
+@media (max-width: 767px) {
+  .wb-app { height: auto; overflow: visible; }
+  .wb-grid { display: flex; flex-direction: column; padding-bottom: 64px; }
+  .wb-left-rail, .wb-right-rail { border: 0; border-top: 1px solid var(--poe-rule); }
+  .wb-tabbar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 60;
+    height: 52px;
+    padding: 0 6px;
+    justify-content: space-around;
+    border-top: 1px solid var(--poe-rule);
+    border-bottom: 0;
+  }
+}
+
+/* 3. Telemetry Left Rail & Contextual Right Inspector */
+.wb-rail-section {
+  background: var(--poe-paper-2);
+  border: 1px solid var(--poe-rule);
+  border-radius: 6px;
+  padding: 9px 10px;
+}
+
+.wb-rail-title {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--poe-ink-2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.wb-metric-hero { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.wb-metric-hero b { font-size: 20px; font-weight: 800; color: var(--poe-accent); font-variant-numeric: tabular-nums; }
+
+.wb-vitals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wb-vital-card {
+  background: var(--poe-paper-1);
+  border: 1px solid var(--poe-rule);
+  border-radius: 5px;
+  padding: 6px 7px;
+}
+.wb-vital-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--poe-ink-2); margin-bottom: 4px; }
+.wb-vital-head b { color: var(--poe-ink); font-variant-numeric: tabular-nums; }
+.wb-vital-bar { height: 5px; border-radius: 999px; background: var(--poe-well); overflow: hidden; }
+.wb-vital-fill { height: 100%; border-radius: 999px; }
+.wb-vital-fill.is-life { background: var(--poe-life); }
+.wb-vital-fill.is-es { background: var(--poe-es); }
+.wb-vital-fill.is-mana { background: var(--poe-mana); }
+.wb-vital-fill.is-spirit { background: var(--poe-spirit); }
+
+.wb-kv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--poe-rule);
+}
+.wb-kv-row:last-child { border-bottom: 0; }
+.wb-kv-row .k { color: var(--poe-ink-2); }
+.wb-kv-row .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.wb-res-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.wb-res-pill {
+  text-align: center;
+  padding: 4px 2px;
+  border-radius: 5px;
+  background: var(--poe-paper-1);
+  border: 1px solid var(--poe-rule);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-attr-triad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+.wb-inspector-card {
+  background: var(--poe-paper-2);
+  border: 1px solid var(--poe-rule);
+  border-radius: 6px;
+  padding: 12px;
+}
+
+/* 4. Solved-Exile Authentic Paper-Doll Grid & Socket Overlays */
+.doll,
+.lab-doll-grid {
+  background: radial-gradient(ellipse 56% 64% at 50% 45%, rgba(216, 166, 72, 0.08), var(--poe-well) 74%);
+  border: 1px solid var(--poe-rule);
+  border-radius: 8px;
+  padding: 12px;
+  gap: 6px;
+}
+
+html[data-theme="light"] .doll,
+html[data-theme="light"] .lab-doll-grid {
+  background: radial-gradient(ellipse 56% 64% at 50% 45%, rgba(154, 100, 16, 0.07), var(--poe-well) 74%);
+}
+
+.slot,
+.lab-slot {
+  position: relative;
+  background: var(--poe-slot-well);
+  border: 1px solid var(--poe-rule);
+  border-radius: 6px;
+  padding: 4px;
+  overflow: hidden;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.slot:hover, .lab-slot:hover { border-color: var(--poe-accent); }
+.slot.rarity-unique, .lab-slot.rarity-unique {
+  border-color: var(--poe-unique);
+  box-shadow: inset 0 0 14px rgba(228, 146, 82, 0.12);
+}
+.slot.rarity-rare, .lab-slot.rarity-rare {
+  border-color: var(--poe-rare);
+  box-shadow: inset 0 0 12px rgba(230, 198, 101, 0.10);
+}
+.slot.rarity-magic, .lab-slot.rarity-magic {
+  border-color: var(--poe-magic);
+  box-shadow: inset 0 0 12px rgba(126, 176, 242, 0.10);
+}
+.slot[aria-pressed="true"], .lab-slot[aria-pressed="true"] {
+  outline: 2px solid var(--poe-accent);
+  outline-offset: -2px;
+}
+.slot.slot-empty, .lab-slot.slot-empty { border-style: dashed; opacity: 0.65; }
+
+.slot .sicon.item-art,
+.lab-slot .item-art {
+  position: relative;
+  inset: auto;
+  width: 88%;
+  height: 88%;
+  max-width: 88%;
+  max-height: 88%;
+  margin: auto;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  z-index: 1;
+}
+
+.slot .sicon.item-silhouette,
+.lab-slot .item-silhouette {
+  width: 54%;
+  height: 54%;
+  color: var(--poe-ink-2);
+  opacity: 0.5;
+  filter: none;
+}
+
+.slot .sicon.slot-empty-icon {
+  position: relative;
+  inset: auto;
+  width: 66%;
+  height: 66%;
+  margin: auto;
+  border-radius: 5px;
+  border: 1px dashed var(--poe-rule);
+  background: rgba(0, 0, 0, 0.12);
+}
+
+/* Hide cluttered inline text overlays on equipped primary slots */
+.doll > .slot:not(.slot-empty) .lb,
+.doll > .slot:not(.slot-empty) .nm,
+.lab-doll-grid .lab-slot:not(.slot-empty) .lab-slot-lb,
+.lab-doll-grid .lab-slot:not(.slot-empty) .lab-slot-nm {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+.doll > .slot:not(.slot-empty):hover .lb,
+.doll > .slot:not(.slot-empty):focus-visible .lb,
+.lab-doll-grid .lab-slot:not(.slot-empty):hover .lab-slot-lb {
+  opacity: 0.92;
+}
+
+.doll > .slot:not(.slot-empty) .sock-dots { display: none; }
+
+/* Doctor Lens overlay: hidden by default, shown when [data-doctor-lens="on"] */
+.lab-slot-contrib, .lab-weak-tag, .wb-lens-badge { display: none; }
+
+[data-doctor-lens="on"] .lab-slot-contrib,
+[data-doctor-lens="on"] .wb-lens-badge {
+  display: flex;
+  position: absolute;
+  top: 4px; left: 4px;
+  z-index: 3;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+[data-doctor-lens="on"] .lab-weak-tag {
+  display: inline-block;
+  position: absolute;
+  bottom: 4px; left: 4px;
+  top: auto; right: auto;
+  z-index: 3;
+}
+
+/* Solved-Exile Socketed Rune / Soul Core Overlay */
+.poe-socket-cluster {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  z-index: 3;
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100% - 8px);
+  pointer-events: none;
+}
+
+.poe-socket-cell {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: radial-gradient(circle at 50% 42%, #2c3547, #0b0e14 82%);
+  border: 1px solid rgba(216, 166, 72, 0.58);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+html[data-theme="light"] .poe-socket-cell {
+  background: radial-gradient(circle at 50% 42%, #3a4457, #1c222d 82%);
+}
+
+.poe-socket-cell.is-empty { border-color: var(--poe-rule); opacity: 0.78; }
+.poe-rune-art { width: 18px; height: 18px; display: block; }
+.poe-rune-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe49c, var(--poe-accent));
+  box-shadow: 0 0 6px var(--poe-accent);
+}
+.poe-rune-ring {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #96a4b8;
+  opacity: 0.7;
+}
+
+/* 5. Topbar Controls, Right Rail Tabs, Item Card Top Art & Lab Market Art */
+.wb-build-trigger {
+  background: var(--poe-paper-2);
+  border: 1px solid var(--poe-rule);
+  font-weight: 600;
+  font-size: 12.5px;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-cand-strip { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.wb-cand-chip { padding: 3px 8px; min-height: 28px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wb-cand-chip[aria-pressed="true"] { background: var(--poe-accent); color: var(--poe-on-accent); border-color: var(--poe-accent); }
+.wb-health-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  background: var(--poe-paper-2); border: 1px solid var(--poe-rule); color: var(--poe-ink-2);
+}
+.wb-health-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--poe-good); }
+.wb-theme-seg, .wb-lens-seg {
+  display: inline-flex; border: 1px solid var(--poe-rule); border-radius: 6px; overflow: hidden; background: var(--poe-paper-2);
+}
+.wb-theme-seg button, .wb-lens-seg button {
+  border: 0; border-radius: 0; min-height: 28px; padding: 3px 9px; font-size: 12px; font-weight: 600;
+  background: transparent; color: var(--poe-ink-2);
+}
+.wb-theme-seg button[aria-pressed="true"], .wb-lens-seg button[aria-pressed="true"] {
+  background: var(--poe-accent); color: var(--poe-on-accent);
+}
+.wb-fx-mirror { margin-left: auto; font-size: 11.5px; color: var(--poe-ink-2); white-space: nowrap; }
+.wb-fx-mirror.stale { color: var(--poe-unique); }
+.wb-rail-tabs {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  padding: 3px; border-radius: 6px; background: var(--poe-paper-2); border: 1px solid var(--poe-rule);
+}
+.wb-rail-tab { border: 0; border-radius: 4px; min-height: 30px; padding: 4px 6px; font-size: 12px; font-weight: 600; background: transparent; color: var(--poe-ink-2); }
+.wb-rail-tab[aria-selected="true"] { background: var(--poe-paper-3); color: var(--poe-accent); }
+.wb-rail-close { display: none; }
+.wb-rail-toggle { display: none; }
+@media (max-width: 1119px) { .wb-rail-toggle, .wb-rail-close { display: inline-flex; align-items: center; } }
+@media (max-width: 767px) { .wb-rail-close { display: none; } }
+.wb-subpane[hidden], [data-wb-rail-pane][hidden] { display: none !important; }
+.wb-lens-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.wb-lab-finder-cta {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 9px 12px; margin-bottom: 10px; border-radius: 8px;
+  border: 1px solid var(--poe-accent); background: var(--poe-accent-soft);
+}
+.ic-icon-top {
+  display: flex; align-items: center; justify-content: center; position: relative;
+  min-height: 68px; margin: 0 auto 8px; width: 92px; padding: 6px;
+  border-radius: 8px; background: var(--poe-slot-well); border: 1px solid var(--poe-rule);
+}
+.ic-icon.ic-icon-top img { background: transparent; border: 0; border-radius: 0; padding: 0; }
+.ic-icon-top .item-art { max-width: 72px; max-height: 72px; width: auto; height: auto; }
+.ic-icon.ic-icon-top .poe-rune-art { max-width: 18px; max-height: 18px; width: 18px; height: 18px; }
+.lab-slot:not(.slot-empty) .lab-slot-head,
+.lab-slot:not(.slot-empty) .lab-slot-nm { position: absolute; left: 3px; right: 3px; pointer-events: none; z-index: 2; }
+.lab-slot:not(.slot-empty) .lab-slot-head { top: 3px; }
+.lab-slot:not(.slot-empty) .lab-slot-nm { bottom: 3px; }
+.lab-mkt-cand-row { display: flex; gap: 10px; align-items: flex-start; }
+.lab-mkt-art {
+  flex: 0 0 56px; width: 56px; height: 56px; display: grid; place-items: center;
+  border-radius: 6px; border: 1px solid var(--poe-rule); background: var(--poe-slot-well); overflow: hidden;
+}
+.lab-mkt-art .item-art { max-width: 48px; max-height: 48px; }
+.lab-mkt-cand-main { flex: 1 1 0; min-width: 0; display: grid; gap: 5px; }
+.wb-check-form { display: grid; gap: 8px; }
+.wb-check-form textarea { min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; resize: vertical; }
+.wb-raw-stats summary { cursor: pointer; font-size: 11.5px; color: var(--poe-ink-2); padding: 4px 2px; }
+.wb-compact-hero { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 10px; }
+.wb-compact-hero .portrait { width: 44px; height: 44px; font-size: 18px; }
+.wb-compact-hero .portrait img { width: 44px; height: 44px; }
+.wb-app .view { animation: none; }
+#langToggleMobile, .mobile-finder-bar { display: none !important; }

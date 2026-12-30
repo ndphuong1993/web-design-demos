@@ -7,8 +7,8 @@
 <meta name="description" content="Path of Exile 2 build finder: pin what you have, leave the rest open. Unofficial fan tool.">
 <style>
 /* Pre-paint theme: first paint is never white, even before styles.css. */
-html{background:#0d1117;color:#e8edf2;color-scheme:dark}
-html[data-theme="light"]{background:#e8ebee;color:#17202a;color-scheme:light}
+html{background:#0b0f17;color:#ecf0f6;color-scheme:dark}
+html[data-theme="light"]{background:#f2efe9;color:#171c24;color-scheme:light}
 #bootLoading{max-width:1280px;margin:0 auto;padding:24px 16px;
   font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:inherit}
 </style>
@@ -17,284 +17,326 @@ html[data-theme="light"]{background:#e8ebee;color:#17202a;color-scheme:light}
    the recovery overlay can show instead of a blank page. */
 (function(){try{var s=JSON.parse(localStorage.getItem("poe2-finder-session-v1")||"null");
 if(s&&s.theme==="light")document.documentElement.dataset.theme="light";}catch(e){}
-window.POE2_ASSET_V="662fa26be5";
+window.POE2_ASSET_V="b18cdad7b5";
 window.addEventListener("error",function(e){
 if(e.target&&e.target!==window)return;
 window.__poe2EarlyError=e.message||"Unknown error";});})();
 </script>
-<link rel="stylesheet" href="styles.css?v=662fa26be5">
-<link rel="stylesheet" href="portal.css?v=662fa26be5">
-<link rel="stylesheet" href="redesign.css?v=662fa26be5">
-<link rel="stylesheet" href="mechanic.css?v=662fa26be5">
-<link rel="stylesheet" href="lab.css?v=662fa26be5">
+<link rel="stylesheet" href="styles.css?v=b18cdad7b5">
+<link rel="stylesheet" href="portal.css?v=b18cdad7b5">
+<link rel="stylesheet" href="redesign.css?v=b18cdad7b5">
+<link rel="stylesheet" href="mechanic.css?v=b18cdad7b5">
+<link rel="stylesheet" href="lab.css?v=b18cdad7b5">
+<link rel="stylesheet" href="workbench.css?v=b18cdad7b5">
 </head>
 <body>
 <div id="bootLoading" role="status">Loading POE2 Best Build Finder…</div>
-<noscript><div id="bootLoading">This finder needs JavaScript to run.
-No numbers are shown without it.</div></noscript>
+<noscript><div class="boot-noscript" style="max-width:1280px;margin:0 auto;padding:24px 16px">This finder needs JavaScript to run. No numbers are shown without it.</div></noscript>
 <button id="langToggleMobile" type="button">VI · Tiếng Việt</button>
-<div class="shell">
-<aside class="sidebar" aria-label="Main">
-  <div class="brand" data-no-i18n>POE2 Best<br>Build Finder<small>Unofficial fan tool</small></div>
-  <nav class="side-nav">
-    <button type="button" data-view-btn="finder" aria-current="page">◆ Finder</button>
-    <button type="button" data-view-btn="result">◆ Result</button>
-    <button type="button" data-view-btn="lab">◆ PoB Doctor &amp; Lab</button>
-    <button type="button" data-view-btn="portal">◆ Build portal</button>
-  </nav>
-  <button type="button" id="newFinder" class="new-finder">+ New finder</button>
-  <div class="finder-history-wrap">
-    <div class="finder-history-title">Finder history</div>
-    <div id="finderHistory" class="finder-history" aria-label="Finder history"></div>
-  </div>
-  <div class="side-foot">
-    <button id="langToggle" type="button">VI · Tiếng Việt</button>
-  </div>
-</aside>
-<main class="main">
-<div class="wrap">
-<div class="workspace-switcher" role="group" aria-label="Workspace mode">
-  <button type="button" class="ws-mode-pill" data-workspace-tab="finder" aria-pressed="true">Build Finder <span class="pill-tag">Zero -&gt; Build</span></button>
-  <button type="button" class="ws-mode-pill" data-workspace-tab="lab" aria-pressed="false">PoB Doctor &amp; Lab <span class="pill-tag">Import / Upgrade</span></button>
-</div>
-<header class="hero">
-  <div class="portrait" id="portrait" aria-hidden="true"></div>
-  <div class="titleblock">
-    <h1 data-no-i18n>POE2 Best Build Finder</h1>
-    <div class="sub" id="heroSub"></div>
-  </div>
-  <dl class="meta" id="heroMeta"></dl>
-  <button type="button" class="qbtn" data-tip="tipTop"
-    aria-expanded="false" aria-label="About this finder">?</button>
-  <button id="themeToggle" type="button">Light theme</button>
-  <div class="tip" id="tipTop" hidden>Pin what you have, leave the rest
-  open, then Generate. Explanations live behind <b>?</b> buttons and
-  expandable sections — the default view shows the build, not
-  paragraphs. Nothing calculates until Generate is clicked.</div>
-</header>
 
-<div class="view" id="view-finder">
-<details class="history-mobile" id="historyMobile">
-  <summary>Finder history</summary>
-  <button type="button" id="newFinderMobile" class="new-finder">+ New finder</button>
-  <div id="historyMobileList" class="finder-history" aria-label="Finder history"></div>
-</details>
-<section class="controls" aria-label="Build controls">
-  <div id="marketControls"></div>
-  <div class="controlrow">
-    <label>League
-      <select id="league">
-        <option>Conquerors of Wraeclast</option>
-        <option>HC Conquerors of Wraeclast</option>
-        <option>Standard</option>
-        <option>Hardcore</option>
-      </select>
-    </label>
-    <span class="league-fx-hint" id="leagueFxHint" aria-live="polite"></span>
-    <label>Level
-      <input id="level" type="number" min="1" max="100" value="90">
-    </label>
-    <label class="check-inline" title="Run PoB2 marginal 658-gem support solver, dynamic 38-keystone probe, and 499-unique enabler discovery"><input type="checkbox" id="optimizeToggle" checked> Smart Optimizer</label>
-    <span class="health" role="status"><span class="dot ok"></span>Live calc connected — Raspberry Pi (1 worker, serialised)</span>
-  </div>
-  <fieldset class="preset-field"><legend>Preset</legend>
-    <div class="preset-cards" id="presetCards" role="group" aria-label="Build preset"></div>
-    <p class="note preset-summary" id="presetSummary"></p>
-  </fieldset>
-  <div class="alert" role="status">
-    <strong>Live Generate runs on a Raspberry Pi 4 (1 worker).</strong>
-    <span>Market-first cold Generate can take ~3 minutes (real listing pools, slot by slot); generated-target cold runs take 1–2 minutes. Requests queue one at a time; warm repeats are faster.
-    No numbers are invented here — the measured reference table below is real precomputed data, clearly labelled.</span>
-  </div>
-  <div class="placeholders" id="placeholders"></div>
-  <div class="examplebar">
-    <button id="loadExample" class="outline" type="button">Start from measured example (Sorceress / Stormweaver / Fireball + Spark pinned, supports open)</button>
-    <button id="clearAll" class="ghost" type="button">Clear all — everything open</button>
-    <span class="note" id="coverageNote"></span>
-  </div>
-</section>
-
-<div id="sessionBanner" aria-live="polite"></div>
-
-<section class="genbar" aria-label="What Generate will do">
-  <div class="genrow">
-    <strong>What Generate will do</strong>
-    <span id="chips"></span>
-    <button id="generate" class="generate" type="button">Generate</button>
-  </div>
-  <p class="summary" id="summary"></p>
-  <p class="blockers" id="blockers" role="alert"></p>
-    <p class="note">Selection ≠ execution: changing pickers or pins only updates this summary. Nothing calculates
-  until Generate is clicked. Numbers are Path of Building model numbers; DPS and EHP do not depend on league,
-  only the cost labels do.</p>
-</section>
-
-</div>
-<div class="view" id="view-result" hidden>
-<div id="generateResult" aria-live="polite"></div>
-<div id="resultHero"></div>
-<div class="sheet-grid">
-  <section class="panel" aria-label="Equipment">
-    <h2>Equipment <span class="note">tap a slot for its card</span>
-      <button type="button" class="qbtn" data-tip="tipItems"
-        aria-expanded="false" aria-label="About these items">?</button></h2>
-    <div class="body">
-      <div class="tip" id="tipItems" hidden>Market-first items are
-      real trade listings (sample — price, age and may-sell risk on
-      the card; flask/charm/jewel pieces are generated and labelled).
-      Generated-target items are legal bases you could find or craft
-      toward — not listings. Tap any slot for full modifiers. Ring 3, passive-tree
-      jewels and the weapon-swap set sit in the strip under the doll.</div>
-      <div id="weaponSets" aria-live="polite"></div>
-      <div class="doll" id="doll"></div>
-      <div class="itemcard" id="itemcard" aria-live="polite"></div>
-      <details class="sheet-details honesty-details">
-      <summary>About these items / gear models</summary>
-      <div class="det-body">
-      <p class="note">Before Generate the doll is empty (only items you pin yourself show). After Generate — melee attack skills get the physical-melee or elemental-melee archetype gear target (elemental adds on gloves/rings), bow/crossbow/spear projectile skills get the projectile archetype gear target (evasion set, quiver/buckler offhand where the weapon allows) and spell skills get the spell archetype gear target (ES/life/mana set, wand+focus or staff; +spell levels, Spirit on the amulet) and chaos/DoT spell skills get the chaos archetype gear target (chaos-damage rings, Herald of Chayula + Despair curse; DoT DPS is PoB's damage-over-time model, labelled per row) and main-viable minion skills get the minion archetype gear target (sceptre+focus, +minion levels, Spirit for reservations, Pain Offering + curse; minion DPS is PoB's minion model, labelled per row; offering/companion minions are supporting groups, not build mains) and main-viable totem/trap skills get the totem/trap archetype gear target (totem/trap DPS is PoB's totem/trap model at modelled count, labelled per row; hazard/socketed-skill totems are supporting groups, not build mains) and main-viable ranged attack skills get the ranged-attack archetype gear target (granted-only concoction/surge skills are supporting groups, not build mains), each a legal rare set, not a market item, trade-priced async after Generate, with family skill groups/herald (plus curse for spells and melee) and jewels where a socket is within 4 points. Lightning Arrow, Galvanic Rounds, Lightning Spear, Fireball, Comet, Arc, Ice Strike, Sunder, Viper Strike, Cyclone, Essence Drain, Hexblast, Unearth, Skeletal Frost Mage, Ancestral Warrior Totem, Artillery Ballista and Molten Blast are curated flagships with synergy candidates (spell flagships add a Cast on Elemental Ailment trigger group; Spirit reservation shown per row). Utility skills (heralds, auras, buffs, marks, warcries, banners, meta triggers, granted-only and offering/companion skills) are classified supporting groups, not build mains — socketed as a main they calculate with the resist test set and a classification note, incidental DPS only. Coverage final: 15363 combinations = 486 curated-flagship + 8613 archetype-gear + 6264 utility-not-main, unknown 0. Pin your own item per slot below the doll card —
-      pinned items show in their slot and Generate calculates around them (as pasted;
-      mod legality not verified). Or browse the uniques catalog (499 pinnable of 499 uniques incl. 10 tree jewels into Jewel 1,
-      mid-roll assumption) and pin one into its slot, or Search upgrades for one open slot
-      (ranked by delta vs your top candidate, trade-site instant-buyout prices or cost unknown).
-      Eviscerate also gets curated synergy candidates (Greentusk pair in weapon set 2,
-      Blood Price, Giant's Blood dual-wield keystone variant) beside the rare archetype
-      gear, under a labelled config preset (Frenzy max, Rage 10, Parried/Bleeding);
-      Search slot "Synergy set" evaluates each set as a whole.
-      Augment sockets are calculated: filled runes ride the calc
-      (bonded augments inactive unless unlocked; see item card).
-      Weapon Set 1 is the doll pair; Weapon Set 2 is the swap pair
-      below — pair cards above state both explicitly, empty included.
-      After Generate, the doll
-      shows the top candidate's actual items.</p>
-      </div></details>
+<div class="wb-app" id="wbApp" data-doctor-lens="off">
+  <!-- Row 1: Top Workbench Bar -->
+  <header class="wb-topbar">
+    <div class="wb-brand" data-no-i18n>
+      <span>POE2 Best Build Finder</span>
+      <span class="wb-brand-tag">PoE 2 · v0.28</span>
     </div>
-  </section>
-  <div class="sheet-side">
-  <section class="panel stats" aria-label="Stats">
-    <h2>Stats <span class="note">run Generate, then select a build</span></h2>
-    <div class="body" id="stats"></div>
-  </section>
-  <section class="panel" aria-label="Skills">
-    <h2>Skill gems <span class="note" id="skillsNote">support sockets 1–5</span></h2>
-    <div class="body" id="skillGroups"></div>
-  </section>
+    <button type="button" class="wb-build-trigger" id="wbBuildTrigger" title="Configure Build Finder">Configure Build Finder</button>
+    <div class="wb-cand-strip" id="wbCandidateStrip" role="group" aria-label="Candidate rank switcher" hidden></div>
+    <div class="wb-topbar-actions">
+      <span class="wb-health-badge" id="wbHealthBadge" role="status" title="Raspberry Pi 4 (1 worker, serialised)"><span class="dot ok"></span>Live Calc</span>
+      <button type="button" id="wbQuickLabBtn">Quick Import / Lab</button>
+      <button type="button" id="wbQuickCheckBtn">Check Item</button>
+      <button id="langToggle" type="button">VI · Tiếng Việt</button>
+      <div class="wb-theme-seg" role="group" aria-label="Theme">
+        <button type="button" data-wb-theme="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-wb-theme="light" aria-pressed="false">Light</button>
+      </div>
+      <button id="themeToggle" type="button" hidden>Light theme</button>
+    </div>
+  </header>
+
+  <!-- Row 2: 6 Single-Focus Stage Tabs -->
+  <nav class="wb-tabbar" aria-label="Workbench stages">
+    <button type="button" class="wb-tab" data-wb-tab="overview" aria-selected="false">Overview</button>
+    <button type="button" class="wb-tab" data-wb-tab="finder" aria-selected="true" aria-current="page">Build Finder</button>
+    <button type="button" class="wb-tab" data-wb-tab="tree" aria-selected="false">Passive Tree</button>
+    <button type="button" class="wb-tab" data-wb-tab="skills" aria-selected="false">Skills &amp; Gems</button>
+    <button type="button" class="wb-tab" data-wb-tab="lab" aria-selected="false">PoB Doctor Lab</button>
+    <button type="button" class="wb-tab" data-wb-tab="portal" aria-selected="false">Portal &amp; Reference</button>
+    <span class="wb-fx-mirror" id="wbFxMirror" hidden></span>
+    <button type="button" class="wb-rail-toggle" id="wbRailToggle" aria-label="Toggle Inspector">Inspector</button>
+  </nav>
+
+  <!-- 3-Column Workbench Body -->
+  <div class="wb-grid">
+    <!-- Left Persistent Telemetry Rail -->
+    <aside class="wb-left-rail" aria-label="Build telemetry">
+      <div id="wbTelemetry"></div>
+      <details class="wb-raw-stats">
+        <summary>Stats &amp; Calc Ledger</summary>
+        <div class="body" id="stats"></div>
+      </details>
+    </aside>
+
+    <!-- Center Single-Focus Stage -->
+    <main class="wb-center-stage" id="wbCenterStage">
+      <div id="sessionBanner" aria-live="polite"></div>
+
+      <!-- Stage: Build Finder -->
+      <div class="view" id="view-finder">
+        <header class="hero wb-compact-hero">
+          <div class="portrait" id="portrait" aria-hidden="true"></div>
+          <div class="titleblock">
+            <h1 data-no-i18n style="font-size:17px;margin:0">POE2 Best Build Finder</h1>
+            <div class="sub" id="heroSub"></div>
+          </div>
+          <dl class="meta" id="heroMeta"></dl>
+          <button type="button" class="qbtn" data-tip="tipTop" aria-expanded="false" aria-label="About this finder">?</button>
+          <div class="tip" id="tipTop" hidden>Pin what you have, leave the rest open, then Generate. Nothing calculates until Generate is clicked.</div>
+        </header>
+
+        <details class="history-mobile" id="historyMobile">
+          <summary>Finder history</summary>
+          <button type="button" id="newFinderMobile" class="new-finder">+ New finder</button>
+          <div id="historyMobileList" class="finder-history" aria-label="Finder history"></div>
+        </details>
+
+        <section class="controls" aria-label="Build controls">
+          <div id="marketControls"></div>
+          <div class="controlrow">
+            <label>League
+              <select id="league">
+                <option>Conquerors of Wraeclast</option>
+                <option>HC Conquerors of Wraeclast</option>
+                <option>Standard</option>
+                <option>Hardcore</option>
+              </select>
+            </label>
+            <span class="league-fx-hint" id="leagueFxHint" aria-live="polite"></span>
+            <label>Level
+              <input id="level" type="number" min="1" max="100" value="90">
+            </label>
+            <label class="check-inline" title="Run PoB2 marginal 658-gem support solver, dynamic 38-keystone probe, and 499-unique enabler discovery"><input type="checkbox" id="optimizeToggle" checked> Smart Optimizer</label>
+            <span class="health" role="status"><span class="dot ok"></span>Live calc connected — Raspberry Pi (1 worker, serialised)</span>
+          </div>
+          <fieldset class="preset-field"><legend>Preset</legend>
+            <div class="preset-cards" id="presetCards" role="group" aria-label="Build preset"></div>
+            <p class="note preset-summary" id="presetSummary"></p>
+          </fieldset>
+          <div class="alert" role="status">
+            <strong>Live Generate runs on a Raspberry Pi 4 (1 worker).</strong>
+            <span>Market-first cold Generate can take ~3 minutes (real listing pools, slot by slot); generated-target cold runs take 1–2 minutes. Requests queue one at a time; warm repeats are faster.</span>
+          </div>
+          <div class="placeholders" id="placeholders"></div>
+          <div class="examplebar">
+            <button id="loadExample" class="outline" type="button">Start from measured example (Sorceress / Stormweaver / Fireball + Spark pinned, supports open)</button>
+            <button id="clearAll" class="ghost" type="button">Clear all — everything open</button>
+            <span class="note" id="coverageNote"></span>
+          </div>
+        </section>
+
+        <section class="genbar" aria-label="What Generate will do">
+          <div class="genrow">
+            <strong>What Generate will do</strong>
+            <span id="chips"></span>
+            <button id="generate" class="generate" type="button">Generate</button>
+          </div>
+          <p class="summary" id="summary"></p>
+          <p class="blockers" id="blockers" role="alert"></p>
+          <p class="note">Selection ≠ execution: changing pickers or pins only updates this summary. Nothing calculates until Generate is clicked.</p>
+        </section>
+      </div>
+
+      <!-- Stages: Overview / Passive Tree / Skills & Gems (hosted inside #view-result) -->
+      <div class="view" id="view-result" hidden>
+        <div class="wb-subpane" data-wb-subpane="overview">
+          <div id="generateResult" aria-live="polite"></div>
+          <div id="resultHero"></div>
+          <section class="panel" aria-label="Equipment">
+            <h2>Equipment <span class="note">tap a slot to inspect</span>
+              <span style="display:inline-flex;gap:6px;align-items:center;margin-left:auto">
+                <span class="wb-lens-seg" role="group" aria-label="Paper-Doll overlay mode">
+                  <button type="button" data-wb-lens="off" aria-pressed="true">Clean Gear</button>
+                  <button type="button" data-wb-lens="on" aria-pressed="false">Doctor % Lens</button>
+                </span>
+                <button type="button" id="wbAuditFinderBtn" class="wb-btn-primary" hidden>Audit in PoB Doctor</button>
+                <button type="button" class="qbtn" data-tip="tipItems" aria-expanded="false" aria-label="About these items">?</button>
+              </span>
+            </h2>
+            <div class="body">
+              <div class="tip" id="tipItems" hidden>Market-first items are real trade listings (sample — price, age and may-sell risk on the card; flask/charm/jewel pieces are generated and labelled). Generated-target items are legal bases you could find or craft toward — not listings. Tap any slot to inspect modifiers in the Right Rail.</div>
+              <div id="weaponSets" aria-live="polite"></div>
+              <div class="doll" id="doll"></div>
+              <details class="sheet-details honesty-details">
+                <summary>About these items / gear models</summary>
+                <div class="det-body">
+                  <p class="note">Before Generate the doll is empty (only items you pin yourself show). Coverage final: 15363 combinations = 486 curated-flagship + 8613 archetype-gear + 6264 utility-not-main, unknown 0. Augment sockets are calculated: filled runes ride the calc. Weapon Set 1 is the doll pair; Weapon Set 2 is the swap pair below.</p>
+                </div>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <div class="wb-subpane" data-wb-subpane="tree" hidden>
+          <section class="panel tree-panel" aria-label="Passive tree">
+            <h2>Passive tree <span class="note">interactive canvas &amp; allocated notables</span></h2>
+            <div class="body" id="treePanel"></div>
+          </section>
+        </div>
+
+        <div class="wb-subpane" data-wb-subpane="skills" hidden>
+          <section class="panel" aria-label="Skills">
+            <h2>Skill gems <span class="note" id="skillsNote">support sockets 1–5</span></h2>
+            <div class="body" id="skillGroups"></div>
+          </section>
+          <div id="resultExpandables"></div>
+        </div>
+      </div>
+
+      <!-- Stage: PoB Doctor Lab -->
+      <div class="view" id="view-lab" hidden>
+        <div id="wbLabFromFinderHost"></div>
+        <div id="labWorkspace"></div>
+        <div id="labTreeMount"></div>
+      </div>
+
+      <!-- Stage: Portal & Reference -->
+      <div class="view" id="view-portal" hidden>
+        <section class="panel portal" aria-label="Build portal">
+          <h2 id="portalTitle">Build portal <span class="note">curated guides from all sources — YouTube coming later</span></h2>
+          <div class="body"><div id="portalRoot"></div></div>
+        </section>
+
+        <section class="panel" id="reference" aria-label="Measured reference">
+          <h2>Measured reference — all 27 ascendancies
+            <span class="sorts" role="group" aria-label="Sort reference table">
+              <button type="button" data-sort="top" aria-pressed="true">Mapping</button>
+              <button type="button" data-sort="boss" aria-pressed="false">Boss</button>
+              <button type="button" data-sort="pinnacle" aria-pressed="false">Pinnacle</button>
+            </span>
+          </h2>
+          <div class="body" style="padding:0">
+            <p class="note" style="padding:10px 14px 0">Precomputed reference, measured 2026-12-14 (Floor tier, level 90, resist gate 12/12, 113/113 points + ascendancy 8/8). This is <strong>not</strong> live Generate output. Click a row to load that class / ascendancy / skill into the pickers.</p>
+            <div class="tablewrap"><table id="refTable">
+              <thead><tr><th>#</th><th>Class / Ascendancy / Skill</th>
+              <th class="num">Mapping DPS</th><th class="num">Boss DPS</th><th class="num">Pinnacle DPS</th></tr></thead>
+              <tbody></tbody>
+            </table></div>
+          </div>
+        </section>
+
+        <footer>
+          <div id="versionFooter"></div>
+          <p>Picker data: 10 classes, 27 ascendancies, 569 active skills, 658 support gems, 499 uniques, extracted from PathOfBuilding-PoE2 data. Game art © Grinding Gear Games. Unofficial, non-commercial fan tool.</p>
+        </footer>
+      </div>
+    </main>
+
+    <!-- Right Contextual Inspector Rail -->
+    <aside class="wb-right-rail" id="wbRightRail" aria-label="Contextual inspector">
+      <div style="display:flex;gap:6px;align-items:center">
+        <div class="wb-rail-tabs" role="tablist" style="flex:1">
+          <button type="button" class="wb-rail-tab" role="tab" data-wb-rail-tab="inspector" aria-selected="true">Inspector</button>
+          <button type="button" class="wb-rail-tab" role="tab" data-wb-rail-tab="check" aria-selected="false">Check Item</button>
+          <button type="button" class="wb-rail-tab" role="tab" data-wb-rail-tab="history" aria-selected="false">History</button>
+        </div>
+        <button type="button" class="wb-rail-close" id="wbRailClose" aria-label="Close Inspector">×</button>
+      </div>
+
+      <div data-wb-rail-pane="inspector">
+        <div id="wbLabInspector" hidden></div>
+        <div class="itemcard" id="itemcard" aria-live="polite"></div>
+      </div>
+
+      <div data-wb-rail-pane="check" hidden>
+        <div class="wb-inspector-card wb-check-form">
+          <div class="wb-rail-title">Quick Check Item (Ctrl+V)</div>
+          <select id="wbQuickCheckSlot" aria-label="Target item slot">
+            <option value="Auto-Detect">Auto-Detect Slot</option>
+            <option value="Weapon 1">Weapon 1</option>
+            <option value="Weapon 2">Weapon 2</option>
+            <option value="Helmet">Helmet</option>
+            <option value="Body Armour">Body Armour</option>
+            <option value="Gloves">Gloves</option>
+            <option value="Boots">Boots</option>
+            <option value="Amulet">Amulet</option>
+            <option value="Ring 1">Ring 1</option>
+            <option value="Ring 2">Ring 2</option>
+            <option value="Belt">Belt</option>
+          </select>
+          <textarea id="wbQuickCheckText" aria-label="Paste item text" placeholder="Paste in-game or PoE2 Trade item text (Ctrl+V)…"></textarea>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="wb-btn-primary" id="wbQuickCheckBtnGo" style="flex:1">Check Item Swap</button>
+            <button type="button" id="wbQuickCheckClear">Clear</button>
+          </div>
+          <div id="wbQuickCheckResult"></div>
+        </div>
+      </div>
+
+      <div data-wb-rail-pane="history" hidden>
+        <button type="button" id="newFinder" class="new-finder">+ New finder</button>
+        <div class="finder-history-wrap" style="margin-top:8px">
+          <div class="finder-history-title">Finder history</div>
+          <div id="finderHistory" class="finder-history" aria-label="Finder history"></div>
+        </div>
+      </div>
+    </aside>
   </div>
 </div>
 
-<section class="panel tree-panel" aria-label="Passive tree">
-  <h2>Passive tree <span class="note">summary — open for the full tree</span></h2>
-  <div class="body" id="treePanel"></div>
-</section>
-
-<div id="resultExpandables"></div>
-
-<section class="panel" id="reference" aria-label="Measured reference">
-  <h2>Measured reference — all 27 ascendancies
-    <span class="sorts" role="group" aria-label="Sort reference table">
-      <button type="button" data-sort="top" aria-pressed="true">Mapping</button>
-      <button type="button" data-sort="boss" aria-pressed="false">Boss</button>
-      <button type="button" data-sort="pinnacle" aria-pressed="false">Pinnacle</button>
-    </span>
-  </h2>
-  <div class="body" style="padding:0">
-    <p class="note" style="padding:10px 14px 0">Precomputed reference, measured 2026-12-14 (Floor tier, level 90,
-    resist gate 12/12, 113/113 points + ascendancy 8/8). This is <strong>not</strong> live Generate output.
-    Per-slice unmodelled mechanics apply (e.g. culling model, channelling stance); greedy local optima;
-    keystones/jewels excluded. Click a row to load that class / ascendancy / skill into the pickers.</p>
-    <div class="tablewrap"><table id="refTable">
-      <thead><tr><th>#</th><th>Class / Ascendancy / Skill</th>
-      <th class="num">Mapping DPS</th><th class="num">Boss DPS</th><th class="num">Pinnacle DPS</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-  </div>
-</section>
-
-</div>
-<div class="view" id="view-portal" hidden>
-<section class="panel portal" aria-label="Build portal">
-  <h2 id="portalTitle">Build portal <span class="note">curated guides from all sources — YouTube coming later</span></h2>
-  <div class="body"><div id="portalRoot"></div></div>
-</section>
-</div>
-<div class="view" id="view-lab" hidden>
-  <div id="labWorkspace"></div>
-  <div id="labTreeMount"></div>
-</div>
-
-<footer>
-  <div id="versionFooter"></div>
-  <p>Picker data: 10 classes, 27 ascendancies, 569 active skills, 658 support gems, 499 uniques
-  (499 pinnable incl. 10 tree jewels socketed into Jewel 1; Greentusk + current Blood Price hand-entered from poe2db, labelled, until PoB data catches up), extracted from
-  PathOfBuilding-PoE2 data. Candidate cap 24 per Generate. Layout language referenced from poe.ninja character
-  pages; no poe.ninja assets, branding, or text copied.</p>
-  <p>Game art © Grinding Gear Games. Unofficial, non-commercial fan tool — not affiliated with or endorsed by
-  Grinding Gear Games. Icons via poe2db.tw, bundled (10/10 classes, 27/27 ascendancies, 560/569 active skills,
-  624/658 support gems; monogram fallback for the rest; no hotlinking).</p>
-  <p>Equipment item icons (73 base/unique icons) via poe2db.tw, bundled; empty-slot silhouettes are
-  Path of Building Community assets. Support descriptions from pinned Path of Building data.
-  Passive tree viewer: pinned Path of Building tree data and node icons, bundled locally and lazy-loaded on first open. Prices: trade site instant buyout (securable), current league, fetched async after Generate —
-  no poe.ninja pricing.</p>
-</footer>
-</div>
-</main>
-</div>
+<!-- Preserved Mobile Sheet Helpers -->
 <div class="mobile-finder-bar" id="mobileFinderBar">
-<button type="button" id="newFinderBar">+ New finder</button>
-<button type="button" id="historyBarBtn" aria-haspopup="dialog"
-  aria-expanded="false">Finder history</button>
+  <button type="button" id="newFinderBar">+ New finder</button>
+  <button type="button" id="historyBarBtn" aria-haspopup="dialog" aria-expanded="false">Finder history</button>
 </div>
-<div class="history-sheet" id="historySheet" role="dialog"
-  aria-label="Finder history" hidden>
+<div class="history-sheet" id="historySheet" role="dialog" aria-label="Finder history" hidden>
   <div class="history-sheet-head"><strong>Finder history</strong>
-  <button type="button" id="historySheetClose"
-    aria-label="Close finder history">×</button></div>
+    <button type="button" id="historySheetClose" aria-label="Close finder history">×</button>
+  </div>
   <button type="button" id="newFinderSheet" class="new-finder">+ New finder</button>
-  <div id="historySheetList" class="finder-history"
-    aria-label="Finder history"></div>
+  <div id="historySheetList" class="finder-history" aria-label="Finder history"></div>
 </div>
-<nav class="bottom-nav" aria-label="Main">
-<button type="button" data-view-btn="finder" aria-current="page">Finder</button>
-<button type="button" data-view-btn="result">Result</button>
-<button type="button" data-view-btn="lab">Lab</button>
-<button type="button" data-view-btn="portal">Portal</button>
-</nav>
-<script src="config.js?v=662fa26be5"></script>
-<script src="data.js?v=662fa26be5"></script>
-<script src="icons-classes.js?v=662fa26be5"></script>
-<script src="icons-loader.js?v=662fa26be5"></script>
-<script src="uniques-data.js?v=662fa26be5"></script>
-<script src="items.js?v=662fa26be5"></script>
-<script src="panels.js?v=662fa26be5"></script>
-<script src="search.js?v=662fa26be5"></script>
-<script src="defence.js?v=662fa26be5"></script>
-<script src="version.js?v=662fa26be5"></script>
-<script src="support-warnings.js?v=662fa26be5"></script>
-<script src="augments.js?v=662fa26be5"></script>
-<script src="mechanic.js?v=662fa26be5"></script>
-<script src="weaponsets.js?v=662fa26be5"></script>
-<script src="optimizer-ui.js?v=662fa26be5"></script>
-<script src="market.js?v=662fa26be5"></script>
-<script src="result.js?v=662fa26be5"></script>
-<script src="tree.js?v=662fa26be5"></script>
-<script src="trade.js?v=662fa26be5"></script>
-<script src="closest.js?v=662fa26be5"></script>
-<script src="generate-progress.js?v=662fa26be5"></script>
-<script src="generate-async.js?v=662fa26be5"></script>
-<script src="preset.js?v=662fa26be5"></script>
-<script src="pob.js?v=662fa26be5"></script>
-<script src="datetime.js?v=662fa26be5"></script>
-<script src="share.js?v=662fa26be5"></script>
-<script src="portal-data.js?v=662fa26be5"></script>
-<script src="portal.js?v=662fa26be5"></script>
-<script src="session.js?v=662fa26be5"></script>
-<script src="history.js?v=662fa26be5"></script>
-<script src="item-tooltip.js?v=662fa26be5"></script>
-<script src="app.js?v=662fa26be5"></script>
-<script src="api.js?v=662fa26be5"></script>
-<script src="paperdoll-ui.js?v=662fa26be5"></script>
-<script src="lab-tabs.js?v=662fa26be5"></script>
-<script src="lab-ui.js?v=662fa26be5"></script>
-<script src="i18n.js?v=662fa26be5"></script>
-<script src="shell.js?v=662fa26be5"></script>
+
+<script src="config.js?v=b18cdad7b5"></script>
+<script src="data.js?v=b18cdad7b5"></script>
+<script src="icons-classes.js?v=b18cdad7b5"></script>
+<script src="icons-loader.js?v=b18cdad7b5"></script>
+<script src="uniques-data.js?v=b18cdad7b5"></script>
+<script src="items.js?v=b18cdad7b5"></script>
+<script src="item-art.js?v=b18cdad7b5"></script>
+<script src="panels.js?v=b18cdad7b5"></script>
+<script src="search.js?v=b18cdad7b5"></script>
+<script src="defence.js?v=b18cdad7b5"></script>
+<script src="version.js?v=b18cdad7b5"></script>
+<script src="support-warnings.js?v=b18cdad7b5"></script>
+<script src="augments.js?v=b18cdad7b5"></script>
+<script src="mechanic.js?v=b18cdad7b5"></script>
+<script src="weaponsets.js?v=b18cdad7b5"></script>
+<script src="optimizer-ui.js?v=b18cdad7b5"></script>
+<script src="market.js?v=b18cdad7b5"></script>
+<script src="result.js?v=b18cdad7b5"></script>
+<script src="tree.js?v=b18cdad7b5"></script>
+<script src="trade.js?v=b18cdad7b5"></script>
+<script src="closest.js?v=b18cdad7b5"></script>
+<script src="generate-progress.js?v=b18cdad7b5"></script>
+<script src="generate-async.js?v=b18cdad7b5"></script>
+<script src="preset.js?v=b18cdad7b5"></script>
+<script src="pob.js?v=b18cdad7b5"></script>
+<script src="datetime.js?v=b18cdad7b5"></script>
+<script src="share.js?v=b18cdad7b5"></script>
+<script src="portal-data.js?v=b18cdad7b5"></script>
+<script src="portal.js?v=b18cdad7b5"></script>
+<script src="session.js?v=b18cdad7b5"></script>
+<script src="history.js?v=b18cdad7b5"></script>
+<script src="item-tooltip.js?v=b18cdad7b5"></script>
+<script src="app.js?v=b18cdad7b5"></script>
+<script src="api.js?v=b18cdad7b5"></script>
+<script src="paperdoll-ui.js?v=b18cdad7b5"></script>
+<script src="lab-tabs.js?v=b18cdad7b5"></script>
+<script src="lab-ui.js?v=b18cdad7b5"></script>
+<script src="i18n.js?v=b18cdad7b5"></script>
+<script src="shell.js?v=b18cdad7b5"></script>
+<script src="workbench-ui.js?v=b18cdad7b5"></script>
 </body>
 </html>

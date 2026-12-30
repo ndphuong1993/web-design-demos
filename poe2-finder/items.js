@@ -286,19 +286,20 @@ function itemIconSrc(item, slotName) {
       window.POE2_ICON_LOADER.load("items").catch(() => {});
     return null;
   }
-  const exact = icons[item.iconKey] || icons[item.base]
-    || icons[item.name] || icons[item.baseType];
+  const exact = icons[item.iconKey] || icons[item.base] || icons[item.baseName]
+    || icons[item.name] || icons[item.itemName] || icons[item.baseType];
   if (exact) return exact;
   const maps = uniqueIconMaps();
-  const uniq = maps.byName[item.name];
+  const uniq = maps.byName[item.name || item.itemName];
   if (uniq && icons[uniq.base]) return icons[uniq.base];
+  const baseKey = item.base || item.baseName || item.baseType;
   const category = item.baseCategory
     || (uniq && uniq.category)
-    || maps.baseCategory[item.base || item.baseType];
+    || maps.baseCategory[baseKey];
   const byCategory = icons[item.iconFallbackKey]
     || icons[ICON_FALLBACK_BY_CATEGORY[category]];
   if (byCategory) return byCategory;
-  const base = item.base || item.baseType || "";
+  const base = baseKey || "";
   if (/emerald/i.test(base) && icons.Emerald) return icons.Emerald;
   if (/sapphire/i.test(base) && !/ring/i.test(base) && icons.Sapphire)
     return icons.Sapphire;
@@ -309,9 +310,13 @@ function itemIconSrc(item, slotName) {
 if (typeof window !== "undefined")
   window.itemIconSrc = itemIconSrc;
 function slotIconHTML(key, slotName, item, img) {
-  /* Real item art only. Empty slots render no icon at all —
-     no silhouette/sample art that reads as an equipped item. */
+  /* Real item art + socketed runes. Empty slots render only the empty-slot frame. */
   if (!item) return `<span class="sicon slot-empty-icon" aria-hidden="true"></span>`;
+  const ART = typeof window !== "undefined" && window.POE2_ITEM_ART;
+  if (ART && typeof ART.slotArtHTML === "function") {
+    return ART.slotArtHTML(item, slotName)
+      + (typeof ART.socketsOverlayHTML === "function" ? ART.socketsOverlayHTML(item) : "");
+  }
   const src = itemIconSrc(item, slotName);
   if (src) return `<img class="sicon item-art" src="${src}" alt=""
     aria-hidden="true" loading="lazy" decoding="async">`;
@@ -322,4 +327,39 @@ function slotIconHTML(key, slotName, item, img) {
     .split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
   return `<span class="sicon mono item-mono" aria-hidden="true">${
     esc(mono)}</span>`;
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("poe2:icons-ready", e => {
+    if (!e || !e.detail || e.detail.bundle !== "items" || !window.POE2_ITEM_ICONS) return;
+    document.querySelectorAll("img.item-art[data-poe2-slot]").forEach(img => {
+      const src = img.getAttribute("src") || "";
+      const isExactExternal = /^https:\/\/(web\.poecdn\.com|www\.poe2wiki\.net)\//i.test(src);
+      if (isExactExternal && !(img.complete && img.naturalWidth === 0)) return;
+      const nm = img.dataset.itemName || "";
+      const bs = img.dataset.itemBase || "";
+      const slot = img.dataset.poe2Slot || "";
+      const local = itemIconSrc({ name: nm, base: bs }, slot);
+      if (local && (!src || (img.complete && img.naturalWidth === 0) || /^data:image\//.test(src) === false)) {
+        if (!isExactExternal) img.src = local;
+      }
+    });
+    document.querySelectorAll(".slot:not(.slot-empty), .lab-slot:not(.slot-empty)").forEach(btn => {
+      if (btn.querySelector("img.item-art")) return;
+      const sil = btn.querySelector("svg.item-silhouette");
+      if (!sil) return;
+      const slot = btn.dataset.labSlot || (typeof slotNameForKey === "function" ? slotNameForKey(btn.dataset.slot) : "");
+      const nmEl = btn.querySelector(".nm, .lab-slot-nm");
+      const local = itemIconSrc({ name: nmEl ? nmEl.textContent.trim() : "", base: "" }, slot);
+      if (local) {
+        const img = document.createElement("img");
+        img.className = "sicon item-art";
+        img.src = local;
+        img.alt = "";
+        img.setAttribute("aria-hidden", "true");
+        img.loading = "lazy";
+        img.decoding = "async";
+        sil.replaceWith(img);
+      }
+    });
+  });
 }

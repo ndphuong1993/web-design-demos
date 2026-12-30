@@ -1,5 +1,8 @@
 "use strict";
 /* Stats + passive-tree panels (split from app.js for LOC ceiling). */
+if (typeof window !== "undefined") {
+  window.POE2_APP_STATE = () => (typeof state !== "undefined" ? state : null);
+}
 function renderWeaponSets() {
   const host = $("#weaponSets"); if (!host) return;
   host.innerHTML = (window.POE2_MECHANIC
@@ -187,10 +190,17 @@ function selectAlternative(index) {
     startTradePricing(row);
 }
 function renderResultSheet() {
+  const emitResultChange = () => {
+    if (typeof document !== "undefined" && typeof CustomEvent === "function") {
+      document.dispatchEvent(new CustomEvent("poe2:result-change", {
+        detail: { row: state.selectedRow, resp: state.resultResp, selectedIndex: state.selectedIndex },
+      }));
+    }
+  };
   const hero = $("#resultHero"), exp = $("#resultExpandables");
   if (!hero || !exp) return;
   const resp = state.resultResp, row = state.selectedRow;
-  if (!resp || !row) { hero.innerHTML = ""; exp.innerHTML = ""; return; }
+  if (!resp || !row) { hero.innerHTML = ""; exp.innerHTML = ""; emitResultChange(); return; }
   const R = window.POE2_RESULT;
   hero.innerHTML = R.heroHTML(row, resp, icon,
     { main: state.sel.main, className: state.sel.class,
@@ -249,6 +259,7 @@ function renderResultSheet() {
       window.POE2_LAB.openFromFinderRow(targetRow);
   });
   R.wireTips(document);
+  emitResultChange();
 }
 /* Page hero (split from app.js, LOC). */
 function renderHero() {

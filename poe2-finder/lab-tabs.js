@@ -164,7 +164,13 @@ window.POE2_LAB_TABS = (() => {
           const sf = c.safety || {};
           const ok = sf.safe !== false && sf.resistsCapped !== false && sf.attributesMet !== false;
           const url = safeUrl(c.tradeUrl);
+          const ART = typeof window !== "undefined" && window.POE2_ITEM_ART;
+          const artHTML = ART ? `<div class="lab-mkt-art">${ART.slotArtHTML({
+            icon: c.icon, name: c.itemName, base: c.baseType,
+            iconKey: c.iconKey, baseCategory: c.baseCategory, rarity: c.rarity || "RARE",
+          }, ts.slot)}</div>` : "";
           return `<div class="lab-card-row" style="background:var(--surface)">
+            <div class="lab-mkt-cand-row">${artHTML}<div class="lab-mkt-cand-main">
             <div class="lab-card-head">
               <strong>#${esc(c.rank || (idx + 1))} ${esc(c.itemName)}</strong>
               <span><b>${esc(c.priceAmount ?? "?")} ${esc(c.priceCurrency || "")}</b>${
@@ -179,6 +185,7 @@ window.POE2_LAB_TABS = (() => {
               ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Open on Trade</a>` : ""}
               <button type="button" data-lab-preview-item="${esc(ts.slot)}" data-item-text="${esc(c.itemText || "")}">Preview in Item Checker</button>
             </div>
+            </div></div>
           </div>`;
         }).join("") : `<p class="note">No trade candidates found matching floors and budget.</p>`}</div>
       </div>`).join("");
