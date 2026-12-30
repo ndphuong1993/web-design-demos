@@ -17,17 +17,18 @@ html[data-theme="light"]{background:#f2efe9;color:#171c24;color-scheme:light}
    the recovery overlay can show instead of a blank page. */
 (function(){try{var s=JSON.parse(localStorage.getItem("poe2-finder-session-v1")||"null");
 if(s&&s.theme==="light")document.documentElement.dataset.theme="light";}catch(e){}
-window.POE2_ASSET_V="ca7989425e";
+window.POE2_ASSET_V="d649beeae3";
 window.addEventListener("error",function(e){
 if(e.target&&e.target!==window)return;
 window.__poe2EarlyError=e.message||"Unknown error";});})();
 </script>
-<link rel="stylesheet" href="styles.css?v=ca7989425e">
-<link rel="stylesheet" href="portal.css?v=ca7989425e">
-<link rel="stylesheet" href="redesign.css?v=ca7989425e">
-<link rel="stylesheet" href="mechanic.css?v=ca7989425e">
-<link rel="stylesheet" href="lab.css?v=ca7989425e">
-<link rel="stylesheet" href="workbench.css?v=ca7989425e">
+<link rel="stylesheet" href="styles.css?v=d649beeae3">
+<link rel="stylesheet" href="portal.css?v=d649beeae3">
+<link rel="stylesheet" href="redesign.css?v=d649beeae3">
+<link rel="stylesheet" href="mechanic.css?v=d649beeae3">
+<link rel="stylesheet" href="lab.css?v=d649beeae3">
+<link rel="stylesheet" href="workbench.css?v=d649beeae3">
+<link rel="stylesheet" href="workbench-v7.css?v=d649beeae3">
 </head>
 <body>
 <div id="bootLoading" role="status">Loading POE2 Best Build Finder…</div>
@@ -45,6 +46,7 @@ window.__poe2EarlyError=e.message||"Unknown error";});})();
     <div class="wb-cand-strip" id="wbCandidateStrip" role="group" aria-label="Candidate rank switcher" hidden></div>
     <div class="wb-topbar-actions">
       <span class="wb-health-badge" id="wbHealthBadge" role="status" title="Raspberry Pi 4 (1 worker, serialised)"><span class="dot ok"></span>Live Calc</span>
+      <button type="button" id="wbCmdkBtn" class="wb-top-btn wb-cmdk-trigger" aria-label="Search build (Ctrl+K)">Search <kbd>Ctrl+K</kbd></button>
       <button type="button" id="wbQuickLabBtn">Quick Import / Lab</button>
       <button type="button" id="wbQuickCheckBtn">Check Item</button>
       <button id="langToggle" type="button">VI · Tiếng Việt</button>
@@ -56,12 +58,15 @@ window.__poe2EarlyError=e.message||"Unknown error";});})();
     </div>
   </header>
 
-  <!-- Row 2: 6 Single-Focus Stage Tabs -->
+  <!-- Row 2: 9 Single-Focus Stage Tabs -->
   <nav class="wb-tabbar" aria-label="Workbench stages">
-    <button type="button" class="wb-tab" data-wb-tab="overview" aria-selected="false">Overview</button>
-    <button type="button" class="wb-tab" data-wb-tab="finder" aria-selected="true" aria-current="page">Build Finder</button>
+    <button type="button" class="wb-tab" data-wb-tab="overview" aria-selected="true" aria-current="page">Overview</button>
+    <button type="button" class="wb-tab" data-wb-tab="finder" aria-selected="false">Build Finder</button>
     <button type="button" class="wb-tab" data-wb-tab="tree" aria-selected="false">Passive Tree</button>
     <button type="button" class="wb-tab" data-wb-tab="skills" aria-selected="false">Skills &amp; Gems</button>
+    <button type="button" class="wb-tab" data-wb-tab="config" aria-selected="false">Config</button>
+    <button type="button" class="wb-tab" data-wb-tab="calcs" aria-selected="false">Calcs</button>
+    <button type="button" class="wb-tab" data-wb-tab="compare" aria-selected="false">Compare</button>
     <button type="button" class="wb-tab" data-wb-tab="lab" aria-selected="false">PoB Doctor Lab</button>
     <button type="button" class="wb-tab" data-wb-tab="portal" aria-selected="false">Portal &amp; Reference</button>
     <span class="wb-fx-mirror" id="wbFxMirror" hidden></span>
@@ -124,10 +129,13 @@ window.__poe2EarlyError=e.message||"Unknown error";});})();
             <div class="preset-cards" id="presetCards" role="group" aria-label="Build preset"></div>
             <p class="note preset-summary" id="presetSummary"></p>
           </fieldset>
-          <div class="alert" role="status">
-            <strong>Live Generate runs on a Raspberry Pi 4 (1 worker).</strong>
-            <span>Market-first cold Generate can take ~3 minutes (real listing pools, slot by slot); generated-target cold runs take 1–2 minutes. Requests queue one at a time; warm repeats are faster.</span>
-          </div>
+          <details class="wb-compact-note">
+            <summary>Worker queue info (Raspberry Pi 4)</summary>
+            <div class="alert" role="status">
+              <strong>Live Generate runs on a Raspberry Pi 4 (1 worker).</strong>
+              <span>Market-first cold Generate can take ~3 minutes (real listing pools, slot by slot); generated-target cold runs take 1–2 minutes. Requests queue one at a time; warm repeats are faster.</span>
+            </div>
+          </details>
           <div class="placeholders" id="placeholders"></div>
           <div class="examplebar">
             <button id="loadExample" class="outline" type="button">Start from measured example (Sorceress / Stormweaver / Fireball + Spark pinned, supports open)</button>
@@ -151,31 +159,38 @@ window.__poe2EarlyError=e.message||"Unknown error";});})();
       <!-- Stages: Overview / Passive Tree / Skills & Gems (hosted inside #view-result) -->
       <div class="view" id="view-result" hidden>
         <div class="wb-subpane" data-wb-subpane="overview">
+          <div id="wbOverviewBanner" class="wb-ov-banner"></div>
           <div id="generateResult" aria-live="polite"></div>
           <div id="resultHero"></div>
-          <section class="panel" aria-label="Equipment">
-            <h2>Equipment <span class="note">tap a slot to inspect</span>
-              <span style="display:inline-flex;gap:6px;align-items:center;margin-left:auto">
-                <span class="wb-lens-seg" role="group" aria-label="Paper-Doll overlay mode">
-                  <button type="button" data-wb-lens="off" aria-pressed="true">Clean Gear</button>
-                  <button type="button" data-wb-lens="on" aria-pressed="false">Doctor % Lens</button>
-                </span>
-                <button type="button" id="wbAuditFinderBtn" class="wb-btn-primary" hidden>Audit in PoB Doctor</button>
-                <button type="button" class="qbtn" data-tip="tipItems" aria-expanded="false" aria-label="About these items">?</button>
-              </span>
-            </h2>
-            <div class="body">
-              <div class="tip" id="tipItems" hidden>Market-first items are real trade listings (sample — price, age and may-sell risk on the card; flask/charm/jewel pieces are generated and labelled). Generated-target items are legal bases you could find or craft toward — not listings. Tap any slot to inspect modifiers in the Right Rail.</div>
-              <div id="weaponSets" aria-live="polite"></div>
-              <div class="doll" id="doll"></div>
-              <details class="sheet-details honesty-details">
-                <summary>About these items / gear models</summary>
-                <div class="det-body">
-                  <p class="note">Before Generate the doll is empty (only items you pin yourself show). Coverage final: 15363 combinations = 486 curated-flagship + 8613 archetype-gear + 6264 utility-not-main, unknown 0. Augment sockets are calculated: filled runes ride the calc. Weapon Set 1 is the doll pair; Weapon Set 2 is the swap pair below.</p>
+          <div class="wb-ov-twozone">
+            <div class="wb-ov-gear-col">
+              <section class="panel" aria-label="Equipment">
+                <h2>Equipment <span class="note">tap a slot to inspect</span>
+                  <span style="display:inline-flex;gap:6px;align-items:center;margin-left:auto">
+                    <span class="wb-lens-seg" role="group" aria-label="Paper-Doll overlay mode">
+                      <button type="button" data-wb-lens="off" aria-pressed="true">Clean Gear</button>
+                      <button type="button" data-wb-lens="on" aria-pressed="false">Doctor % Lens</button>
+                    </span>
+                    <button type="button" id="wbAuditFinderBtn" class="wb-btn-primary" hidden>Audit in PoB Doctor</button>
+                    <button type="button" class="qbtn" data-tip="tipItems" aria-expanded="false" aria-label="About these items">?</button>
+                  </span>
+                </h2>
+                <div class="body">
+                  <div class="tip" id="tipItems" hidden>Market-first items are real trade listings (sample — price, age and may-sell risk on the card; flask/charm/jewel pieces are generated and labelled). Generated-target items are legal bases you could find or craft toward — not listings. Tap any slot to inspect modifiers in the Right Rail.</div>
+                  <div id="weaponSets" aria-live="polite"></div>
+                  <div class="doll" id="doll"></div>
+                  <details class="sheet-details honesty-details">
+                    <summary>About these items / gear models</summary>
+                    <div class="det-body">
+                      <p class="note">Before Generate the doll is empty (only items you pin yourself show). Coverage final: 15363 combinations = 486 curated-flagship + 8613 archetype-gear + 6264 utility-not-main, unknown 0. Augment sockets are calculated: filled runes ride the calc. Weapon Set 1 is the doll pair; Weapon Set 2 is the swap pair below.</p>
+                    </div>
+                  </details>
                 </div>
-              </details>
+              </section>
+              <div id="wbOverviewBelowGear" class="wb-ov-below-gear"></div>
             </div>
-          </section>
+            <section id="wbOverviewSkillsCol" class="wb-ov-skills-col" aria-label="Linked Skill Trees"></section>
+          </div>
         </div>
 
         <div class="wb-subpane" data-wb-subpane="tree" hidden>
@@ -193,6 +208,11 @@ window.__poe2EarlyError=e.message||"Unknown error";});})();
           <div id="resultExpandables"></div>
         </div>
       </div>
+
+      <!-- Stages: Config / Calcs / Compare (Solved-Exile Phase 7B) -->
+      <section id="view-config" class="wb-stage-pane" hidden aria-label="Combat Configuration"></section>
+      <section id="view-calcs" class="wb-stage-pane" hidden aria-label="Calculation Breakdown"></section>
+      <section id="view-compare" class="wb-stage-pane" hidden aria-label="Compare Builds"></section>
 
       <!-- Stage: PoB Doctor Lab -->
       <div class="view" id="view-lab" hidden>
@@ -283,6 +303,7 @@ window.__poe2EarlyError=e.message||"Unknown error";});})();
       </div>
     </aside>
   </div>
+  <div id="wbCmdkModal" class="wb-cmdk-backdrop" hidden></div>
 </div>
 
 <!-- Preserved Mobile Sheet Helpers -->
@@ -298,45 +319,49 @@ window.__poe2EarlyError=e.message||"Unknown error";});})();
   <div id="historySheetList" class="finder-history" aria-label="Finder history"></div>
 </div>
 
-<script src="config.js?v=ca7989425e"></script>
-<script src="data.js?v=ca7989425e"></script>
-<script src="icons-classes.js?v=ca7989425e"></script>
-<script src="icons-loader.js?v=ca7989425e"></script>
-<script src="uniques-data.js?v=ca7989425e"></script>
-<script src="items.js?v=ca7989425e"></script>
-<script src="item-art.js?v=ca7989425e"></script>
-<script src="panels.js?v=ca7989425e"></script>
-<script src="search.js?v=ca7989425e"></script>
-<script src="defence.js?v=ca7989425e"></script>
-<script src="version.js?v=ca7989425e"></script>
-<script src="support-warnings.js?v=ca7989425e"></script>
-<script src="augments.js?v=ca7989425e"></script>
-<script src="mechanic.js?v=ca7989425e"></script>
-<script src="weaponsets.js?v=ca7989425e"></script>
-<script src="optimizer-ui.js?v=ca7989425e"></script>
-<script src="market.js?v=ca7989425e"></script>
-<script src="result.js?v=ca7989425e"></script>
-<script src="tree.js?v=ca7989425e"></script>
-<script src="trade.js?v=ca7989425e"></script>
-<script src="closest.js?v=ca7989425e"></script>
-<script src="generate-progress.js?v=ca7989425e"></script>
-<script src="generate-async.js?v=ca7989425e"></script>
-<script src="preset.js?v=ca7989425e"></script>
-<script src="pob.js?v=ca7989425e"></script>
-<script src="datetime.js?v=ca7989425e"></script>
-<script src="share.js?v=ca7989425e"></script>
-<script src="portal-data.js?v=ca7989425e"></script>
-<script src="portal.js?v=ca7989425e"></script>
-<script src="session.js?v=ca7989425e"></script>
-<script src="history.js?v=ca7989425e"></script>
-<script src="item-tooltip.js?v=ca7989425e"></script>
-<script src="app.js?v=ca7989425e"></script>
-<script src="api.js?v=ca7989425e"></script>
-<script src="paperdoll-ui.js?v=ca7989425e"></script>
-<script src="lab-tabs.js?v=ca7989425e"></script>
-<script src="lab-ui.js?v=ca7989425e"></script>
-<script src="i18n.js?v=ca7989425e"></script>
-<script src="shell.js?v=ca7989425e"></script>
-<script src="workbench-ui.js?v=ca7989425e"></script>
+<script src="config.js?v=d649beeae3"></script>
+<script src="data.js?v=d649beeae3"></script>
+<script src="icons-classes.js?v=d649beeae3"></script>
+<script src="icons-loader.js?v=d649beeae3"></script>
+<script src="uniques-data.js?v=d649beeae3"></script>
+<script src="items.js?v=d649beeae3"></script>
+<script src="item-art.js?v=d649beeae3"></script>
+<script src="panels.js?v=d649beeae3"></script>
+<script src="search.js?v=d649beeae3"></script>
+<script src="defence.js?v=d649beeae3"></script>
+<script src="version.js?v=d649beeae3"></script>
+<script src="support-warnings.js?v=d649beeae3"></script>
+<script src="augments.js?v=d649beeae3"></script>
+<script src="mechanic.js?v=d649beeae3"></script>
+<script src="weaponsets.js?v=d649beeae3"></script>
+<script src="optimizer-ui.js?v=d649beeae3"></script>
+<script src="market.js?v=d649beeae3"></script>
+<script src="result.js?v=d649beeae3"></script>
+<script src="tree.js?v=d649beeae3"></script>
+<script src="trade.js?v=d649beeae3"></script>
+<script src="closest.js?v=d649beeae3"></script>
+<script src="generate-progress.js?v=d649beeae3"></script>
+<script src="generate-async.js?v=d649beeae3"></script>
+<script src="preset.js?v=d649beeae3"></script>
+<script src="pob.js?v=d649beeae3"></script>
+<script src="datetime.js?v=d649beeae3"></script>
+<script src="share.js?v=d649beeae3"></script>
+<script src="portal-data.js?v=d649beeae3"></script>
+<script src="portal.js?v=d649beeae3"></script>
+<script src="session.js?v=d649beeae3"></script>
+<script src="history.js?v=d649beeae3"></script>
+<script src="item-tooltip.js?v=d649beeae3"></script>
+<script src="app.js?v=d649beeae3"></script>
+<script src="api.js?v=d649beeae3"></script>
+<script src="paperdoll-ui.js?v=d649beeae3"></script>
+<script src="lab-tabs.js?v=d649beeae3"></script>
+<script src="lab-ui.js?v=d649beeae3"></script>
+<script src="i18n.js?v=d649beeae3"></script>
+<script src="shell.js?v=d649beeae3"></script>
+<script src="showcase-build.js?v=d649beeae3"></script>
+<script src="overview-stage.js?v=d649beeae3"></script>
+<script src="pob-config-calcs-ui.js?v=d649beeae3"></script>
+<script src="compare-cmdk-ui.js?v=d649beeae3"></script>
+<script src="workbench-ui.js?v=d649beeae3"></script>
 </body>
 </html>

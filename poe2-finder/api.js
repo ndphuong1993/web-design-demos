@@ -136,12 +136,31 @@
     return runAsyncEndpoint("/public/pob-upgrade/async", payload, opts);
   }
 
+  async function evalPobConfig(payload, opts) {
+    const body = {
+      pobCode: payload && payload.pobCode,
+      calcRequest: payload && payload.calcRequest,
+      configPatch: (payload && payload.configPatch) || {},
+    };
+    if (body.pobCode == null) delete body.pobCode;
+    if (body.calcRequest == null) delete body.calcRequest;
+    const { res, data } = await postJson("/public/pob-config-eval", body, opts);
+    if (res.status === 429) {
+      const wait = Number(data.retryAfterSeconds) || 10;
+      throw new Error((data.error || "Rate limit exceeded") + ` — retry in ${wait}s.`);
+    }
+    if (!res.ok || (data && data.ok === false))
+      throw new Error((data && (data.error || data.message)) || `HTTP ${res.status}`);
+    return data;
+  }
+
   const api = {
     POLL_MS,
     resolveEndpoint,
     startPobAudit,
     checkPobItem,
     startPobUpgrade,
+    evalPobConfig,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.POE2_API = api;
