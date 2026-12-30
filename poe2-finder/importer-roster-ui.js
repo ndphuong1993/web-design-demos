@@ -7,6 +7,8 @@
   const POB_HASH_RE = /^#pob=([A-Za-z0-9_-]{3,64})$/;
   const POB_CODES_URL_RE = /(?:https?:\/\/)?(?:www\.)?pob\.codes\/b\/([A-Za-z0-9_-]{3,64})/i;
   const SHARE_URL_RE = /^https?:\/\/(?:www\.)?(?:pobb\.in|pob\.codes|maxroll\.gg\/poe2\/pob|poe\.ninja\/poe2\/pob|poe2db\.tw\/pob)/i;
+  const NINJA_PROFILE_RE = /^https?:\/\/(?:www\.)?poe\.ninja\/poe2\/(?:profile\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/character\/[A-Za-z0-9_-]+|builds\/[A-Za-z0-9_-]+\/character\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+)\/?$/i;
+  const POB2_NINJA_PROFILE_RE = /^pob2:\/\/poeninja\/profile\/code\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/?$/i;
   const NINJA_CHAR_RE = /^https?:\/\/(?:www\.)?poe\.ninja\/poe2\/builds/i;
 
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g,
@@ -104,6 +106,7 @@
     const s = String(raw || "").trim();
     if (!s) return { kind: "empty", label: "" };
     if (POB_CODES_URL_RE.test(s)) return { kind: "pobcodes", id: POB_CODES_URL_RE.exec(s)[1], shareUrl: s.startsWith("http") ? s : "https://" + s, label: "pob.codes fast fetch" };
+    if (NINJA_PROFILE_RE.test(s) || POB2_NINJA_PROFILE_RE.test(s)) return { kind: "url", shareUrl: s, label: "poe.ninja profile auto-detected" };
     if (NINJA_CHAR_RE.test(s)) return { kind: "ninja-char", shareUrl: s, label: "poe.ninja character page (paste PoB code)" };
     if (SHARE_URL_RE.test(s)) return { kind: "url", shareUrl: s, label: "Share URL auto-detected" };
     if (/^[A-Za-z0-9+/=_-]{40,}$/.test(s.replace(/\s+/g, ""))) return { kind: "code", pobCode: s.replace(/\s+/g, ""), label: "Raw PoB2 Export Code" };
@@ -168,11 +171,11 @@
       st.selectedIndex = 0;
       st.selectedRow = row;
       if (row.level) st.level = Number(row.level) || st.level;
-      if (st.sel) {
-        if (row.className) st.sel.class = row.className;
-        if (row.ascendancy) st.sel.ascendancy = row.ascendancy;
-        if (row.mainSkill) st.sel.main = row.mainSkill;
-      }
+      st.sel = Object.assign({}, st.sel || {}, {
+        class: row.className || "",
+        ascendancy: row.ascendancy || "",
+        main: row.mainSkill || "",
+      });
     }
     if (pobCode) hydratedCache.set(pobCode, { row, pobCode, inspector: o.inspector || null, calcsBreakdown: o.calcsBreakdown || row.calcsBreakdown || null, activeConfig: o.activeConfig || row.activeConfig || null });
     if (window.POE2_LAB && typeof window.POE2_LAB.setExternalBuild === "function") {
@@ -280,8 +283,8 @@
       <div class="wb-imp-body">
         <div class="wb-imp-field">
           <label class="wb-imp-label" for="wbImportInput"><span>Share Link or Raw PoB2 Export Code</span><span class="wb-imp-kind" id="wbImportKind">${esc(det.label)}</span></label>
-          <textarea id="wbImportInput" class="wb-imp-textarea" placeholder="Paste https://pobb.in/..., https://pob.codes/b/..., Maxroll / poe.ninja PoB link, or raw eNrt... PoB2 export code">${esc(impState.input)}</textarea>
-          <p class="wb-imp-hint">From poe.ninja character pages or PoB2 Desktop (GGG OAuth), click 'Copy PoB Code' and paste here — or paste any pobb.in / pob.codes / Maxroll PoB link.</p>
+          <textarea id="wbImportInput" class="wb-imp-textarea" placeholder="Paste https://poe.ninja/poe2/profile/.../character/..., pobb.in, pob.codes, Maxroll link, or raw eNrt... PoB2 code">${esc(impState.input)}</textarea>
+          <p class="wb-imp-hint">Paste a poe.ninja character profile URL directly, any pobb.in / pob.codes / Maxroll / poe2db link, or a raw PoB2 export code.</p>
         </div>
         <div class="wb-imp-sources-row">
           <label class="wb-imp-dropzone" id="wbImportDropzone" tabindex="0"><input type="file" id="wbImportXmlFile" accept=".xml" hidden><strong>${impState.xmlName ? esc(impState.xmlName) : "Drop .xml Build File"}</strong><span>Documents/Path of Building (PoE2)/Builds/*.xml</span></label>

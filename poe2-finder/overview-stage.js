@@ -130,7 +130,9 @@
   }
 
   function resolveMainSkill(row, resp, st) {
-    return (resp && resp.input && resp.input.main)
+    return (row && row.isImported && row.mainSkill)
+      || (resp && resp.input && resp.input.main)
+      || (row && row.mainSkill)
       || (st && st.sel && st.sel.main)
       || (arr(row && row.skillGroups).find(g => g && g.name !== "Elemental Storm") || arr(row && row.skillGroups)[0] || {}).name
       || "Build";
@@ -185,12 +187,13 @@
       return;
     }
     host.hidden = false;
-    const cls = (resp && resp.input && resp.input.cls) || (st && st.sel && st.sel.class) || (audit && audit.summary && audit.summary.className) || "Sorceress";
+    const cls = row.className || (resp && resp.input && resp.input.cls) || (st && st.sel && st.sel.class) || (audit && audit.summary && audit.summary.className) || "Sorceress";
     const asc = row.ascendancy || (resp && resp.input && resp.input.asc) || (st && st.sel && st.sel.ascendancy) || "";
-    const level = (resp && resp.input && resp.input.level) || (st && st.level) || 90;
+    const level = row.level || (resp && resp.input && resp.input.level) || (st && st.level) || 90;
     const main = resolveMainSkill(row, resp, st);
-    const title = row.characterName
-      ? `Lv.${level} ${row.characterName} · ${main}`
+    const cn = String(row.characterName || "").trim();
+    const title = cn
+      ? (/^lv\./i.test(cn) ? cn : `Lv.${level} ${cn} · ${main}`)
       : `Lv.${level} ${main} ${asc || cls}`.replace(/\s+/g, " ").trim();
     const isMarket = !!(resp && (resp.mode === "market" || resp.market));
     const isImported = !!(row.isImported || (resp && resp.isImported));
@@ -253,13 +256,14 @@
       seenMisc.add(key);
       lastMiscGear.push(Object.assign({}, it, { slot }));
     };
-    allItems.filter(it => it && /^(Flask|Charm)\s/i.test(it.slot || "")).forEach(it => pushMisc(it, it.slot));
+    allItems.filter(it => it && /^(Flask|Charm|Ring\s*3)/i.test(it.slot || "")).forEach(it => pushMisc(it, it.slot));
     arr(row.flasks).forEach((f, i) => pushMisc(f, `Flask ${i + 1}`));
     arr(row.charms).forEach((c, i) => pushMisc(c, `Charm ${i + 1}`));
     lastJewels = arr(row.jewels).map((j, i) => Object.assign({}, j, { slot: j.slot || ("Jewel " + (i + 1)) }));
+    const miscTitle = lastMiscGear.some(it => /^Ring\s*3/i.test(it.slot || "")) ? "Extra Slots, Flasks &amp; Charms" : "Flasks &amp; Charms";
 
     const miscHtml = lastMiscGear.length ? `<div class="wb-ov-block">
-      <div class="wb-ov-block-head"><span>Flasks &amp; Charms</span><span class="wb-ov-count">${lastMiscGear.length}</span></div>
+      <div class="wb-ov-block-head"><span>${miscTitle}</span><span class="wb-ov-count">${lastMiscGear.length}</span></div>
       <div class="wb-ov-mini-strip">${lastMiscGear.map((it, idx) => {
         const rarity = String(it.rarity || "normal").toLowerCase();
         const art = ART ? ART.slotArtHTML(it, it.slot) : `<span class="mono">${esc((it.name || it.slot || "?").slice(0, 2))}</span>`;

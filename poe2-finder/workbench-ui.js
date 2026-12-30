@@ -189,25 +189,34 @@
       const def = row.defence || {}, scDef = scIns.defenceDetails || {}, mh = row.maxHit || def.maxHit || {}, mht = row.maximumHitTaken || {};
       const sp = scIns.spirit || row.spirit || {}, pts = row.points || {};
       const ov = scIns.overcapResists || {};
-      const r = arr(row.resists), at = scIns.attributes || row.attributes || {};
+      const r = arr(row.resists);
+      const at = (scIns.attributes && scIns.attributes.str != null) ? scIns.attributes : (row.attributes || def.attributes || {});
       const manaIns = scIns.mana || {};
-      const defaultMain = (resp.input && resp.input.main) || (st.sel && st.sel.main) || (arr(row.skillGroups)[0] || {}).name || "Main Skill";
+      const defaultMain = (row.isImported && row.mainSkill) || (resp.input && resp.input.main) || row.mainSkill || (st.sel && st.sel.main) || (arr(row.skillGroups)[0] || {}).name || "Main Skill";
       const skillDpsArr = arr(row.skillDPS);
       const skillOptions = skillDpsArr.map(x => x && x.name).filter(n => n && !/ignite|dot/i.test(n));
       if (!skillOptions.length) arr(row.skillGroups).forEach(g => { if (g && g.name) skillOptions.push(g.name); });
       const activeMain = activeSkillOverride && skillOptions.includes(activeSkillOverride) ? activeSkillOverride : defaultMain;
       const sd = skillDpsArr.find(x => x && x.name === activeMain);
-      const mainDps = (useEval && !activeSkillOverride && sm.skillDPS != null)
+      const pickPos = (...vs) => vs.find(v => v != null && Number.isFinite(+v) && +v > 0);
+      const mainDps = (useEval && !activeSkillOverride && sm.skillDPS != null && +sm.skillDPS > 0)
         ? sm.skillDPS
-        : (sd && sd.dps) ?? row.mainSkillDPS ?? row.totalDPS ?? row.fullDPS;
-      const fullDps = (useEval && latestConfigEval.summary.fullDPS != null) ? latestConfigEval.summary.fullDPS : row.fullDPS;
+        : (pickPos(sd && sd.dps, !activeSkillOverride && sm.skillDPS, !activeSkillOverride && sm.combinedDPS, !activeSkillOverride && sm.dotDPS, row.mainSkillDPS, row.totalDPS, row.fullDPS) ?? 0);
+      const fullDps = (useEval && latestConfigEval.summary.fullDPS != null && +latestConfigEval.summary.fullDPS > 0)
+        ? latestConfigEval.summary.fullDPS
+        : (pickPos(row.fullDPS, sm.fullDPS, sm.combinedDPS, sm.dotDPS, row.mainSkillDPS) ?? 0);
       const resArr = [
         ov.fire && Number.isFinite(+ov.fire.current) ? Math.round(+ov.fire.current) : r[0],
         ov.cold && Number.isFinite(+ov.cold.current) ? Math.round(+ov.cold.current) : r[1],
         ov.lightning && Number.isFinite(+ov.lightning.current) ? Math.round(+ov.lightning.current) : r[2],
         ov.chaos && Number.isFinite(+ov.chaos.current) ? Math.round(+ov.chaos.current) : r[3],
       ];
-      const overArr = [ov.fire, ov.cold, ov.lightning, ov.chaos].map(x => x && Number.isFinite(+x.overcap) ? Math.round(+x.overcap) : null);
+      const defOv = [def.fireOvercap, def.coldOvercap, def.lightningOvercap, def.chaosOvercap];
+      const rowOv = row.overcap ? [row.overcap.fire, row.overcap.cold, row.overcap.lightning, row.overcap.chaos] : [];
+      const overArr = [ov.fire, ov.cold, ov.lightning, ov.chaos].map((x, i) =>
+        (x && Number.isFinite(+x.overcap)) ? Math.round(+x.overcap)
+          : (rowOv[i] != null && Number.isFinite(+rowOv[i])) ? Math.round(+rowOv[i])
+          : (defOv[i] != null && Number.isFinite(+defOv[i])) ? Math.round(+defOv[i]) : null);
       const igniteRow = skillDpsArr.find(x => x && /ignite/i.test(x.name || ""));
       return {
         source: isShowcase ? "Showcase" : `Rank #${row.rank ?? ((st.selectedIndex || 0) + 1)}`,
