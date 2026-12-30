@@ -13,16 +13,16 @@ window.POE2_PAPERDOLL_UI = (() => {
   const arr = v => Array.isArray(v) ? v : [];
 
   const DOLL_SLOTS = [
-    ["Weapon 1", "Weapon 1", "lp-weapon1"],
-    ["Helmet", "Helmet", "lp-helmet"],
-    ["Amulet", "Amulet", "lp-amulet"],
-    ["Weapon 2", "Weapon 2", "lp-weapon2"],
-    ["Ring 1", "Ring 1", "lp-ring1"],
-    ["Body Armour", "Body Armour", "lp-body"],
-    ["Ring 2", "Ring 2", "lp-ring2"],
-    ["Gloves", "Gloves", "lp-gloves"],
-    ["Boots", "Boots", "lp-boots"],
-    ["Belt", "Belt", "lp-belt"],
+    ["Weapon 1", "Weapon 1", "lab-pos-weapon1"],
+    ["Helmet", "Helmet", "lab-pos-helmet"],
+    ["Amulet", "Amulet", "lab-pos-amulet"],
+    ["Weapon 2", "Weapon 2", "lab-pos-weapon2"],
+    ["Ring 1", "Ring 1", "lab-pos-ring1"],
+    ["Body Armour", "Body Armour", "lab-pos-body"],
+    ["Ring 2", "Ring 2", "lab-pos-ring2"],
+    ["Gloves", "Gloves", "lab-pos-gloves"],
+    ["Belt", "Belt", "lab-pos-belt"],
+    ["Boots", "Boots", "lab-pos-boots"],
   ];
 
   const CHECK_SLOTS = [
@@ -328,7 +328,7 @@ window.POE2_PAPERDOLL_UI = (() => {
         <div class="lab-doll-grid" data-doctor-lens="${lensVal}">
           ${DOLL_SLOTS.map(([k, lb, cls]) => slotButtonHTML(k, lb, cls, slotMap[k], selectedSlot)).join("")}
         </div>
-        ${slotDrawerHTML(selectedSlot, slotMap)}
+        <div id="labSlotDrawer">${slotDrawerHTML(selectedSlot, slotMap)}</div>
       </div>
     </section>`;
   }

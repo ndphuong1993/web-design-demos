@@ -356,10 +356,7 @@
       if (t.closest("#wbQuickCheckBtn")) { setRailTab("check", true); return; }
       if (t.closest("#wbRailToggle")) {
         const rail = document.getElementById("wbRightRail");
-        if (rail) {
-          if (window.innerWidth < 768) rail.scrollIntoView({ behavior: "smooth", block: "start" });
-          else rail.classList.toggle("is-open");
-        }
+        if (rail) rail.classList.toggle("is-open");
         return;
       }
       if (t.closest("#wbRailClose")) {

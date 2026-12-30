@@ -158,35 +158,52 @@
   }
 
   function doctorBarHTML() {
+    const a = labState.audit;
+    const s = (a && a.summary) || {};
+    const summaryTitle = [s.className, s.ascendancyName].filter(Boolean).join(" / ")
+      || s.mainSkillLabel || "Imported Build";
+    const summaryText = a
+      ? `PoB2 Source: ${labState.sourceLabel || summaryTitle} — Click to paste or change PoB2 code`
+      : "Import PoB2 Build Code";
     const srcNote = labState.calcRequest && !labState.pobCode.trim()
       ? `<span class="lab-badge ok">Active Source: Finder Build (${esc(labState.sourceLabel || "Selected Row")})</span>`
       : "";
-    return `<section class="panel" aria-label="PoB Doctor Input">
-      <h2>PoB Doctor &amp; Lab <span class="note">Paste a Path of Building 2 code or open any generated build</span></h2>
-      <div class="body lab-doctor-bar">
-        <div class="lab-doctor-row">
-          <div class="lab-doctor-input-wrap">
-            <label for="labPobCode">PoB2 Export Code ${srcNote}</label>
-            <textarea id="labPobCode" class="lab-pob-input"
-              placeholder="Paste raw PoB2 export code (eNrt...) or click 'Open in Lab' from any Finder result row">${esc(labState.pobCode)}</textarea>
-          </div>
-          <div class="lab-doctor-actions">
-            <div class="lab-objective-wrap">
-              <label class="lab-field-label" for="labObjective">Objective</label>
-              <select id="labObjective" aria-label="Lab analysis objective">
-                <option value="balanced" ${labState.objective === "balanced" ? "selected" : ""}>Balanced</option>
-                <option value="dps" ${labState.objective === "dps" || labState.objective === "damage" ? "selected" : ""}>Max Damage</option>
-                <option value="ehp" ${labState.objective === "ehp" || labState.objective === "survival" ? "selected" : ""}>Max Survival</option>
-              </select>
+    const statusBadge = labState.auditStatus
+      ? `<span class="lab-badge ${labState.auditStatusKind === "error" ? "bad" : (labState.auditStatusKind === "ok" ? "ok" : "warn")}">${esc(labState.auditStatus)}</span>`
+      : "";
+    return `<section class="panel lab-import-card" aria-label="PoB Doctor Input">
+      <details class="lab-import-details" ${a ? "" : "open"}>
+        <summary class="lab-import-summary">
+          <span class="lab-import-summary-main">${esc(summaryText)}</span>
+          ${statusBadge}
+        </summary>
+        <div class="body lab-doctor-bar">
+          <div class="lab-doctor-row">
+            <div class="lab-doctor-input-wrap">
+              <label for="labPobCode">PoB2 Export Code ${srcNote}</label>
+              <textarea id="labPobCode" class="lab-pob-input"
+                placeholder="Paste raw PoB2 export code (eNrt...) or click 'Open in Lab' from any Finder result row">${esc(labState.pobCode)}</textarea>
             </div>
-            <button type="button" class="generate" id="labAnalyzeBtn" ${labState.auditBusy ? "disabled" : ""}>
-              ${labState.auditBusy ? "Analyzing…" : "Analyze Build in Lab"}</button>
-            <button type="button" id="labResetBtn" ${labState.auditBusy ? "disabled" : ""}>Clear</button>
+            <div class="lab-doctor-actions">
+              <div class="lab-objective-wrap">
+                <label class="lab-field-label" for="labObjective">Objective</label>
+                <select id="labObjective" aria-label="Lab analysis objective">
+                  <option value="balanced" ${labState.objective === "balanced" ? "selected" : ""}>Balanced</option>
+                  <option value="dps" ${labState.objective === "dps" || labState.objective === "damage" ? "selected" : ""}>Max Damage</option>
+                  <option value="ehp" ${labState.objective === "ehp" || labState.objective === "survival" ? "selected" : ""}>Max Survival</option>
+                </select>
+              </div>
+              <button type="button" class="generate" id="labAnalyzeBtn" ${labState.auditBusy ? "disabled" : ""}>
+                ${labState.auditBusy ? "Analyzing…" : "Analyze Build in Lab"}</button>
+              <button type="button" id="labResetBtn" ${labState.auditBusy ? "disabled" : ""}>Clear</button>
+            </div>
           </div>
+          ${labState.auditStatus ? `<div class="lab-status ${
+            labState.auditStatusKind ? "is-" + esc(labState.auditStatusKind) : ""}" role="status">${esc(labState.auditStatus)}</div>` : ""}
         </div>
-        ${labState.auditStatus ? `<div class="lab-status ${
-          labState.auditStatusKind ? "is-" + esc(labState.auditStatusKind) : ""}" role="status">${esc(labState.auditStatus)}</div>` : ""}
-      </div>
+      </details>
+      ${a && (labState.auditBusy || labState.auditStatusKind === "error") ? `<div class="lab-status ${
+        labState.auditStatusKind ? "is-" + esc(labState.auditStatusKind) : ""}" role="status">${esc(labState.auditStatus)}</div>` : ""}
     </section>`;
   }
 
@@ -265,10 +282,21 @@
     const a = labState.audit;
     let body = "";
     if (a && PD) {
-      body = PD.customWarningHTML(a) + PD.summaryBarHTML(a)
+      const chkOpen = (labState.checker.itemText || labState.checker.result || labState.checker.error || labState.checker.busy) ? " open" : "";
+      body = PD.customWarningHTML(a)
         + `<div class="lab-main-grid">
-            <div class="lab-col">${PD.statsSidebarHTML(a)}${PD.paperDollHTML(a, labState.selectedSlot)}${PD.itemCheckerHTML(labState.checker)}</div>
+            <div class="lab-col">${PD.paperDollHTML(a, labState.selectedSlot)}</div>
             <div class="lab-col">${labPanelHTML(a)}</div>
+          </div>
+          <div class="lab-secondary-grid">
+            <details class="lab-secondary-details">
+              <summary>Build Summary &amp; Detailed Statistics (Attributes · Overcap · Spirit · Defence)</summary>
+              <div class="lab-secondary-body">${PD.summaryBarHTML(a)}${PD.statsSidebarHTML(a)}</div>
+            </details>
+            <details class="lab-secondary-details"${chkOpen}>
+              <summary>Check an Item (Paste Ctrl+C) — Quick Swap Simulator</summary>
+              <div class="lab-secondary-body">${PD.itemCheckerHTML(labState.checker)}</div>
+            </details>
           </div>`;
     } else if (!labState.auditBusy) {
       body = `<section class="panel"><div class="body"><p class="note">
