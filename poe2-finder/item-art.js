@@ -113,26 +113,33 @@
     if (typeof item.icon === "string" && (/^https:\/\/web\.poecdn\.com\//i.test(item.icon) || /^data:image\//i.test(item.icon))) {
       push(item.icon);
     }
-    /* Tier 2: Exact bundled local WebP (no generic fallback yet) */
+    /* Tier 2 / 3: Exact bundled local WebP + deterministic PoE2Wiki inventory art.
+       Uniques prefer PoE2Wiki exact unique art before base fallbacks; non-uniques prefer
+       loaded local base WebP before unverified PoE2Wiki guesses. */
     const icons = root.POE2_ITEM_ICONS;
     if (!icons && root.POE2_ICON_LOADER && !root.POE2_ICON_LOADER.failed("items")) {
       root.POE2_ICON_LOADER.load("items").catch(() => {});
     }
-    const exactKeys = [item.name, item.itemName, item.base, item.baseName, item.baseType, item.iconKey];
-    if (icons) {
-      for (const k of exactKeys) if (k && icons[k]) push(icons[k]);
-    }
-    /* Tier 3: Real PoE2 in-game inventory art via deterministic PoE2Wiki URL */
     const { uniques } = getCatalogIndex();
     const nameKey = item.name || item.itemName || "";
     const uEntry = uniques[nameKey];
     const isUnique = String(item.rarity || "").toUpperCase() === "UNIQUE" || !!uEntry;
-    if (isUnique && nameKey) {
-      push(wikiIconUrl(nameKey));
-      push(wikiIconUrl((uEntry && uEntry.base) || item.base || item.baseName || item.baseType));
-    }
+    const baseKey = item.base || item.baseName || item.baseType || item.iconKey || "";
     const cleanBase = cleanBaseName(item);
-    if (cleanBase) push(wikiIconUrl(cleanBase));
+    if (isUnique && nameKey) {
+      if (icons && icons[nameKey]) push(icons[nameKey]);
+      push(wikiIconUrl(nameKey));
+      if (icons) {
+        for (const k of [uEntry && uEntry.base, baseKey, cleanBase]) if (k && icons[k]) push(icons[k]);
+      }
+      push(wikiIconUrl((uEntry && uEntry.base) || baseKey));
+      if (cleanBase) push(wikiIconUrl(cleanBase));
+    } else {
+      if (icons) {
+        for (const k of [nameKey, baseKey, item.iconKey, cleanBase]) if (k && icons[k]) push(icons[k]);
+      }
+      if (cleanBase) push(wikiIconUrl(cleanBase));
+    }
     /* Tier 4: Guaranteed local category/slot fallback */
     if (typeof root.itemIconSrc === "function") {
       push(root.itemIconSrc(item, slotName));
@@ -140,42 +147,70 @@
     return out;
   }
 
-  function slotSilhouetteSVG(slotName) {
+  function slotSilhouettePath(slotName) {
     const s = String(slotName || "").toLowerCase();
-    let p = "M9 4h6l2 5v9H7V9l2-5zm1 14v2m4-2v2";
-    if (/weapon/.test(s)) p = "M17 3l4 4-9 9-4-4 9-9zM7 13l4 4-5 4-3-3 4-5z";
-    else if (/ring/.test(s)) p = "M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0-2.5l2 2.5h-4l2-2.5z";
-    else if (/amulet/.test(s)) p = "M8 4l4 4 4-4m-4 4v3m0 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8z";
-    else if (/belt/.test(s)) p = "M3 9h18v6H3V9zm7 1v4h4v-4h-4z";
-    else if (/helm/.test(s)) p = "M6 14v-3a6 6 0 1 1 12 0v3l-2 4H8l-2-4zm6-8v6";
-    else if (/glove/.test(s)) p = "M8 11V6h2v5m0 0V5h2v6m0 0V6h2v5m0 0V8h2v7l-2 4H8l-2-5v-3h2z";
-    else if (/boot/.test(s)) p = "M8 4h5v9l4 2v4H7V4h1z";
-    else if (/flask|charm/.test(s)) p = "M10 3h4v3l3 4v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8l3-4V3z";
-    else if (/jewel/.test(s)) p = "M12 3l7 6-7 12-7-12 7-6z";
-    return `<svg class="sicon item-art item-silhouette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
+    if (/weapon/.test(s)) return "M17 3l4 4-9 9-4-4 9-9zM7 13l4 4-5 4-3-3 4-5z";
+    if (/ring/.test(s)) return "M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0-2.5l2 2.5h-4l2-2.5z";
+    if (/amulet/.test(s)) return "M8 4l4 4 4-4m-4 4v3m0 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8z";
+    if (/belt/.test(s)) return "M3 9h18v6H3V9zm7 1v4h4v-4h-4z";
+    if (/helm/.test(s)) return "M6 14v-3a6 6 0 1 1 12 0v3l-2 4H8l-2-4zm6-8v6";
+    if (/glove/.test(s)) return "M8 11V6h2v5m0 0V5h2v6m0 0V6h2v5m0 0V8h2v7l-2 4H8l-2-5v-3h2z";
+    if (/boot/.test(s)) return "M8 4h5v9l4 2v4H7V4h1z";
+    if (/flask|charm/.test(s)) return "M10 3h4v3l3 4v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8l3-4V3z";
+    if (/jewel/.test(s)) return "M12 3l7 6-7 12-7-12 7-6z";
+    return "M9 4h6l2 5v9H7V9l2-5zm1 14v2m4-2v2";
+  }
+
+  function slotSilhouetteSVG(slotName) {
+    return `<svg class="sicon item-art item-silhouette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${slotSilhouettePath(slotName)}"/></svg>`;
+  }
+
+  function slotSilhouetteDataURI(slotName) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#9aa6b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${slotSilhouettePath(slotName)}"/></svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   }
 
   function __poe2ArtFallback(imgEl) {
-    if (!imgEl) return;
+    if (!imgEl || !imgEl.dataset) return;
+    if (imgEl.dataset.artExhausted === "1") return;
     let list = [];
     try { list = JSON.parse(imgEl.dataset.fallbacks || "[]"); } catch (_) { list = []; }
-    if (list.length > 0) {
+    while (list.length > 0) {
       const next = list.shift();
       imgEl.dataset.fallbacks = JSON.stringify(list);
-      imgEl.src = next;
-      return;
+      if (next && next !== imgEl.src) { imgEl.src = next; return; }
     }
-    if (!imgEl.dataset.localChecked && typeof root.itemIconSrc === "function" && root.POE2_ITEM_ICONS) {
+    const icons = root.POE2_ITEM_ICONS;
+    const itemName = imgEl.dataset.itemName || "";
+    const itemBase = imgEl.dataset.itemBase || "";
+    const slotName = imgEl.dataset.poe2Slot || "";
+    if (icons) {
+      const exactName = itemName && icons[itemName];
+      if (exactName && !imgEl.dataset.triedName && exactName !== imgEl.src) {
+        imgEl.dataset.triedName = "1"; imgEl.src = exactName; return;
+      }
+      const exactBase = itemBase && icons[itemBase];
+      if (exactBase && !imgEl.dataset.triedBase && exactBase !== imgEl.src) {
+        imgEl.dataset.triedBase = "1"; imgEl.src = exactBase; return;
+      }
+    }
+    const fn = (root.POE2_ITEMS && typeof root.POE2_ITEMS.itemIconSrc === "function")
+      ? root.POE2_ITEMS.itemIconSrc
+      : (typeof root.itemIconSrc === "function" ? root.itemIconSrc : null);
+    if (!imgEl.dataset.localChecked && fn) {
       imgEl.dataset.localChecked = "1";
-      const local = root.itemIconSrc({ name: imgEl.dataset.itemName, base: imgEl.dataset.itemBase }, imgEl.dataset.poe2Slot);
+      const local = fn({
+        name: itemName,
+        base: itemBase,
+        iconKey: itemBase || itemName,
+        iconFallbackKey: imgEl.dataset.itemFallbackKey || "",
+        baseCategory: imgEl.dataset.itemCategory || "",
+      }, slotName);
       if (local && local !== imgEl.src) { imgEl.src = local; return; }
     }
+    imgEl.dataset.artExhausted = "1";
     imgEl.onerror = null;
-    const wrap = typeof document !== "undefined" && document.createElement("span");
-    if (wrap && imgEl.parentNode) {
-      wrap.innerHTML = slotSilhouetteSVG(imgEl.dataset.poe2Slot || "");
-      imgEl.replaceWith(wrap.firstChild);
-    }
+    imgEl.src = slotSilhouetteDataURI(slotName);
   }
   if (typeof window !== "undefined") window.__poe2ArtFallback = __poe2ArtFallback;
 
@@ -187,7 +222,7 @@
     const extraCls = (opts && opts.className) ? " " + esc(opts.className) : "";
     if (!candidates.length) return slotSilhouetteSVG(slotName);
     const primary = candidates[0], rest = candidates.slice(1);
-    return `<img class="sicon item-art${extraCls}" src="${esc(primary)}" data-fallbacks="${esc(JSON.stringify(rest))}" data-poe2-slot="${esc(slotName || "")}" data-item-name="${esc(item.name || item.itemName || "")}" data-item-base="${esc(cleanBaseName(item))}" onerror="window.__poe2ArtFallback&&window.__poe2ArtFallback(this)" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
+    return `<img class="sicon item-art${extraCls}" src="${esc(primary)}" data-fallbacks="${esc(JSON.stringify(rest))}" data-poe2-slot="${esc(slotName || "")}" data-item-name="${esc(item.name || item.itemName || "")}" data-item-base="${esc(cleanBaseName(item))}" data-item-fallback-key="${esc(item.iconFallbackKey || "")}" data-item-category="${esc(item.baseCategory || "")}" onerror="window.__poe2ArtFallback&&window.__poe2ArtFallback(this)" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
   }
 
   function socketsOverlayHTML(item) {

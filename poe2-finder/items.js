@@ -339,8 +339,11 @@ if (typeof document !== "undefined") {
       const bs = img.dataset.itemBase || "";
       const slot = img.dataset.poe2Slot || "";
       const local = itemIconSrc({ name: nm, base: bs }, slot);
-      if (local && (!src || (img.complete && img.naturalWidth === 0) || /^data:image\//.test(src) === false)) {
-        if (!isExactExternal) img.src = local;
+      if (local && (!src || src.startsWith("data:image/svg+xml") || (img.complete && img.naturalWidth === 0) || !/^data:image\//.test(src))) {
+        if (!isExactExternal) {
+          if (img.dataset) delete img.dataset.artExhausted;
+          img.src = local;
+        }
       }
     });
     document.querySelectorAll(".slot:not(.slot-empty), .lab-slot:not(.slot-empty)").forEach(btn => {

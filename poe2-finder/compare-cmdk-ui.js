@@ -450,6 +450,12 @@
     });
     document.addEventListener("poe2:tab-change", e => { if (e && e.detail && e.detail.tab === "compare") renderCompare(); });
     document.addEventListener("poe2:result-change", renderCompare);
+    document.addEventListener("poe2:icons-ready", e => {
+      if (!e || !e.detail || e.detail.bundle === "items") {
+        const host = document.getElementById("view-compare");
+        if (host && host.innerHTML) renderCompare();
+      }
+    });
     renderCompare();
   }
 

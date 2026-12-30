@@ -192,7 +192,9 @@
     if (item.requirements) facts.push(esc(item.requirements));
     const AUG = loadMod("POE2_AUGMENTS", "./augments.js");
     const ART = typeof window !== "undefined" ? window.POE2_ITEM_ART : null;
-    const topArt = ART ? `<div class="ic-icon ic-icon-top">${ART.slotArtHTML(item, slotName)}${ART.socketsOverlayHTML(item)}</div>` : "";
+    const topArt = ART && typeof ART.slotArtHTML === "function"
+      ? `<div class="ic-icon ic-icon-top">${ART.slotArtHTML(item, slotName)}${typeof ART.socketsOverlayHTML === "function" ? ART.socketsOverlayHTML(item) : ""}</div>`
+      : "";
     const enchants = AUG ? AUG.enchantHTML(item, esc, arr) : "";
     const runeMods = AUG ? AUG.runeModsHTML(item, esc, arr) : "";
     const implicits = arr(item.implicitMods).map(m => `<div class="mod implicit">${esc(m)}</div>`).join("");

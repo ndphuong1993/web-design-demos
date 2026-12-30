@@ -141,6 +141,7 @@
 
     if ((curTab === "lab" || !(st && st.selectedRow)) && lab && lab.audit) {
       const a = lab.audit, sum = a.summary || {}, ins = a.inspector || {};
+      const lsm = (a.calcsBreakdown && a.calcsBreakdown.skillMeta) || {};
       const def = ins.defenceDetails || {}, res = ins.overcapResists || {}, attr = ins.attributes || {};
       const sp = ins.spirit || {}, mana = ins.mana || {};
       const resArr = [res.fire, res.cold, res.lightning, res.chaos].map(x => x && Number.isFinite(+x.current) ? Math.round(+x.current) : null);
@@ -148,7 +149,7 @@
       return {
         source: "PoB Doctor", configApplied: false,
         mainSkill: sum.mainSkillLabel || "Imported Skill", skillOptions: [],
-        mainDps: sum.fullDPS, fullDps: sum.fullDPS, weaponSet: 1,
+        mainDps: sum.fullDPS, fullDps: sum.fullDPS, weaponSet: lsm.weaponSet || 1,
         life: def.life, lifeMax: def.life, es: def.energyShield, esMax: def.energyShield,
         manaCur: mana.unreserved, manaMax: mana.total,
         spiritCur: sp.unreserved ?? sp.reserved, spiritMax: sp.total,
@@ -156,7 +157,12 @@
         ehp: def.ehp ?? sum.totalEHP,
         physHit: def.physMaxHit ?? sum.physMaxHit, eleHit: def.eleMaxHit ?? sum.eleMaxHit, chaosHit: def.chaosMaxHit ?? sum.chaosMaxHit,
         armour: def.armour, evasion: def.evasion, block: def.blockChance,
-        offense: { avgHit: null, rate: null, crit: null, critMulti: null, hitChance: null, dotDps: null, manaCostPs: mana.costPerSec },
+        offense: {
+          avgHit: lsm.averageHit ?? null, rate: lsm.castRate ?? null,
+          crit: lsm.critChance ?? null, critMulti: lsm.critMultiplier ?? null,
+          hitChance: lsm.hitChance ?? null, dotDps: lsm.dotDPS ?? null,
+          manaCostPs: lsm.manaCostPerSec ?? mana.costPerSec,
+        },
         res: resArr, over: overArr,
         attrs: [attr.str, attr.dex, attr.int], reqAttrs: [attr.reqStr, attr.reqDex, attr.reqInt],
         points: `${arr(ins.allocatedNodeIds).length} pts · Asc ${arr(ins.allocatedAscendancyNodeIds).length}`,
@@ -167,9 +173,10 @@
     if (st && st.selectedRow) {
       const row = st.selectedRow, resp = st.resultResp || {};
       const isShowcase = !!resp.isShowcase;
-      const scAudit = isShowcase && sc && sc.audit ? sc.audit : null;
+      const isTopShowcase = isShowcase && +row.rank === 1;
+      const scAudit = isTopShowcase && sc && sc.audit ? sc.audit : null;
       const scIns = (useEval && latestConfigEval.inspector) || (scAudit && scAudit.inspector) || {};
-      const calcs = (useEval && latestConfigEval.calcsBreakdown) || (isShowcase && sc && sc.calcsBreakdown) || null;
+      const calcs = (useEval && latestConfigEval.calcsBreakdown) || (isTopShowcase && sc && sc.calcsBreakdown) || (scAudit && scAudit.calcsBreakdown) || row.calcsBreakdown || null;
       const sm = (calcs && calcs.skillMeta) || {};
       const def = row.defence || {}, scDef = scIns.defenceDetails || {}, mh = row.maxHit || def.maxHit || {}, mht = row.maximumHitTaken || {};
       const sp = scIns.spirit || row.spirit || {}, pts = row.points || {};
@@ -218,7 +225,7 @@
           avgHit: sm.averageHit ?? (useEval ? latestConfigEval.summary.averageHit : null),
           rate: sm.castRate ?? (useEval ? latestConfigEval.summary.speed : null),
           crit: sm.critChance, critMulti: sm.critMultiplier, hitChance: sm.hitChance,
-          dotDps: sm.dotDPS ?? (igniteRow ? igniteRow.dps : null),
+          dotDps: (sm.dotDPS != null && sm.dotDPS > 0) ? sm.dotDPS : (igniteRow ? igniteRow.dps : null),
           manaCostPs: sm.manaCostPerSec ?? manaIns.costPerSec ?? null,
         },
         res: resArr, over: overArr,
@@ -515,6 +522,19 @@
       scheduleSync();
     });
     document.addEventListener("poe2:result-change", scheduleSync);
+    document.addEventListener("poe2:icons-ready", e => {
+      if (e && e.detail && e.detail.bundle === "items" && !customInspectorActive) {
+        const st = getState(), ic = document.getElementById("itemcard"), R = window.POE2_RESULT;
+        const w1 = st && st.selectedRow && arr(st.selectedRow.items).find(it => it && it.slot === "Weapon 1");
+        if (ic && !ic.hidden && w1 && R && typeof R.itemCardHTML === "function") {
+          const cur = ic.innerHTML || "";
+          if (cur.includes(w1.base || w1.name || "Weapon") && cur.includes("ic-icon-top")) {
+            ic.innerHTML = R.itemCardHTML(w1, "Weapon 1", { hideAbsentTag: true });
+          }
+        }
+      }
+      scheduleSync();
+    });
     document.addEventListener("poe2:config-eval", e => {
       if (e && e.detail && e.detail.ok !== false) latestConfigEval = e.detail;
       scheduleSync();
