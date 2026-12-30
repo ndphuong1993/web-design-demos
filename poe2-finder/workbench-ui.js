@@ -16,6 +16,7 @@
   let quickCheckState = { slot: "Auto-Detect", text: "", busy: false, error: "", result: null };
   let syncQueued = false;
   let latestConfigEval = null;
+  let lastResultRow = null;
   let activeSkillOverride = null;
   let customInspectorActive = false;
   let showcaseAttempted = false;
@@ -114,6 +115,7 @@
       const curTab = window.POE2_SHELL ? window.POE2_SHELL.getView() : "overview";
       let label = "Configure Build Finder";
       if (curTab === "lab" && labSum) label = `Lv.${labSum.level || 90} ${labSum.ascendancyName || labSum.className || "Lab"} · ${labSum.mainSkillLabel || "PoB Audit"}`;
+      else if (row && st && row.isImported) label = `Lv.${row.level || st.level || 90} ${row.characterName || row.ascendancy || row.className || "Imported"} · ${row.mainSkill || (arr(row.skillGroups)[0] || {}).name || "PoB2"}`.replace(/\s+/g, " ").trim();
       else if (row && st) label = `Lv.${st.level || 90} ${(st.sel && (st.sel.ascendancy || st.sel.class)) || row.ascendancy || ""} · ${(st.sel && st.sel.main) || (arr(row.skillGroups)[0] || {}).name || "Build"}`.replace(/\s+/g, " ").trim();
       else if (st && st.sel && (st.sel.class || st.sel.main)) label = `Lv.${st.level || 90} ${[st.sel.class, st.sel.ascendancy, st.sel.main].filter(Boolean).join(" · ")}`;
       trig.textContent = label;
@@ -232,7 +234,7 @@
         attrs: [at.str ?? at.Strength, at.dex ?? at.Dexterity, at.int ?? at.Intelligence],
         reqAttrs: [at.reqStr, at.reqDex, at.reqInt],
         points: `${num(pts.regularUsed)}/${num(pts.regularBudget ?? 113)} · Asc ${num(pts.ascendancyUsed)}/${num(pts.ascendancyBudget ?? 8)}`,
-        keystones: arr(row.keystones).map(k => k && k.name).filter(Boolean),
+        keystones: arr(row.keystones).map(k => typeof k === "string" ? k : (k && k.name)).filter(Boolean),
         enemy: (useEval && latestConfigEval.activeConfig && latestConfigEval.activeConfig.enemyIsBoss) || (resp.input && resp.input.use_case) || st.enemy || "mapping",
       };
     }
@@ -345,7 +347,7 @@
     const ovBtn = document.getElementById("wbAuditFinderBtn");
     const st = getState();
     const row = st && st.selectedRow;
-    const hasCalc = !!(row && row.calcRequest);
+    const hasCalc = !!(row && (row.calcRequest || row.pobCode));
     if (ovBtn) ovBtn.hidden = !hasCalc;
     if (ctaHost) {
       ctaHost.innerHTML = hasCalc
@@ -398,6 +400,7 @@
     let src = null;
     if (lab && lab.pobCode && lab.pobCode.trim()) src = { pobCode: lab.pobCode.trim() };
     else if (lab && lab.calcRequest) src = { calcRequest: lab.calcRequest };
+    else if (st && st.selectedRow && st.selectedRow.pobCode) src = { pobCode: String(st.selectedRow.pobCode).trim() };
     else if (st && st.selectedRow && st.selectedRow.calcRequest) src = { calcRequest: st.selectedRow.calcRequest };
     if (!src) { quickCheckState.error = "Generate a Finder build or import a PoB code in PoB Doctor Lab first."; renderQuickCheck(); return; }
     quickCheckState.busy = true; quickCheckState.error = "";
@@ -521,7 +524,16 @@
       if (e && e.detail && e.detail.tab === "tree") setTimeout(autoExpandTree, 30);
       scheduleSync();
     });
-    document.addEventListener("poe2:result-change", scheduleSync);
+    document.addEventListener("poe2:result-change", e => {
+      const nextRow = e && e.detail && e.detail.row;
+      if (nextRow !== lastResultRow) {
+        lastResultRow = nextRow || null;
+        latestConfigEval = null;
+        activeSkillOverride = null;
+        customInspectorActive = false;
+      }
+      scheduleSync();
+    });
     document.addEventListener("poe2:icons-ready", e => {
       if (e && e.detail && e.detail.bundle === "items" && !customInspectorActive) {
         const st = getState(), ic = document.getElementById("itemcard"), R = window.POE2_RESULT;

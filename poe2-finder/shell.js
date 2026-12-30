@@ -41,7 +41,8 @@
       b.setAttribute("aria-pressed", active ? "true" : "false");
     });
     try {
-      if (location.hash.indexOf("#s=") !== 0) history.replaceState(null, "", "#" + name);
+      if (location.hash.indexOf("#s=") !== 0 && location.hash.indexOf("#pob=") !== 0)
+        history.replaceState(null, "", "#" + name);
     } catch (e) {}
     if (focus) {
       var stage = document.getElementById("wbCenterStage");
@@ -83,7 +84,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     var h = location.hash.replace("#", "");
-    if (document.getElementById("generateProgress") || h.indexOf("s=") === 0) showView("overview");
+    if (document.getElementById("generateProgress") || h.indexOf("s=") === 0 || h.indexOf("pob=") === 0) showView("overview");
     else if (h === "result" || TABS.indexOf(h) >= 0) showView(h);
     else showView("overview");
     setTimeout(function () {

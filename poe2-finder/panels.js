@@ -193,7 +193,8 @@ function renderResultSheet() {
   const emitResultChange = () => {
     if (typeof document !== "undefined" && typeof CustomEvent === "function") {
       document.dispatchEvent(new CustomEvent("poe2:result-change", {
-        detail: { row: state.selectedRow, resp: state.resultResp, selectedIndex: state.selectedIndex },
+        detail: { row: state.selectedRow, resp: state.resultResp, selectedIndex: state.selectedIndex,
+          imported: !!(state.selectedRow && state.selectedRow.isImported) },
       }));
     }
   };

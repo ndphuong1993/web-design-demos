@@ -154,6 +154,38 @@
     return data;
   }
 
+  async function inspectPobBuild(payload, opts) {
+    const body = {};
+    if (payload && payload.pobCode) body.pobCode = String(payload.pobCode).trim();
+    if (payload && payload.shareUrl) body.shareUrl = String(payload.shareUrl).trim();
+    if (payload && payload.label) body.label = String(payload.label).trim();
+    const { res, data } = await postJson("/public/pob-inspect", body, opts);
+    if (res.status === 429) {
+      const wait = Number(data.retryAfterSeconds) || 10;
+      throw new Error((data.error || "Rate limit exceeded") + ` — retry in ${wait}s.`);
+    }
+    if (!res.ok || (data && data.ok === false))
+      throw new Error((data && (data.error || data.message)) || `HTTP ${res.status}`);
+    return data;
+  }
+
+  async function swapPobItem(payload, opts) {
+    const body = {
+      itemText: payload && payload.itemText ? String(payload.itemText) : "",
+      slot: (payload && payload.slot) || "Auto-Detect",
+    };
+    if (payload && payload.pobCode) body.pobCode = String(payload.pobCode).trim();
+    if (payload && payload.calcRequest) body.calcRequest = payload.calcRequest;
+    const { res, data } = await postJson("/public/pob-swap-item", body, opts);
+    if (res.status === 429) {
+      const wait = Number(data.retryAfterSeconds) || 10;
+      throw new Error((data.error || "Rate limit exceeded") + ` — retry in ${wait}s.`);
+    }
+    if (!res.ok || (data && data.ok === false))
+      throw new Error((data && (data.error || data.message)) || `HTTP ${res.status}`);
+    return data;
+  }
+
   const api = {
     POLL_MS,
     resolveEndpoint,
@@ -161,6 +193,8 @@
     checkPobItem,
     startPobUpgrade,
     evalPobConfig,
+    inspectPobBuild,
+    swapPobItem,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.POE2_API = api;

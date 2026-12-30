@@ -125,7 +125,7 @@
     const isTopShowcase = !!(isShowcase && row && +row.rank === 1);
     const audit = isTopShowcase ? (sc && sc.audit) : (window.POE2_LAB && window.POE2_LAB.getState && window.POE2_LAB.getState().audit) || null;
     const calcs = (window.POE2_WORKBENCH && window.POE2_WORKBENCH.getLatestConfigEval && (window.POE2_WORKBENCH.getLatestConfigEval() || {}).calcsBreakdown)
-      || (isTopShowcase ? (sc && sc.calcsBreakdown) : null);
+      || (isTopShowcase ? (sc && sc.calcsBreakdown) : (row && row.calcsBreakdown) || null);
     return { st, row, resp, sc, isShowcase, audit, calcs };
   }
 
@@ -189,13 +189,18 @@
     const asc = row.ascendancy || (resp && resp.input && resp.input.asc) || (st && st.sel && st.sel.ascendancy) || "";
     const level = (resp && resp.input && resp.input.level) || (st && st.level) || 90;
     const main = resolveMainSkill(row, resp, st);
-    const title = `Lv.${level} ${main} ${asc || cls}`.replace(/\s+/g, " ").trim();
+    const title = row.characterName
+      ? `Lv.${level} ${row.characterName} · ${main}`
+      : `Lv.${level} ${main} ${asc || cls}`.replace(/\s+/g, " ").trim();
     const isMarket = !!(resp && (resp.mode === "market" || resp.market));
-    const badge = isShowcase
-      ? `<span class="wb-ov-badge is-showcase">Flagship Showcase · Instant 0ms</span>`
-      : isMarket
-        ? `<span class="wb-ov-badge is-market">Market-First · Live Listings</span>`
-        : `<span class="wb-ov-badge is-live">Live Calculated · PoB v0.28</span>`;
+    const isImported = !!(row.isImported || (resp && resp.isImported));
+    const badge = isImported
+      ? `<span class="wb-ov-badge is-live">Imported · PoB2</span>`
+      : isShowcase
+        ? `<span class="wb-ov-badge is-showcase">Flagship Showcase · Instant 0ms</span>`
+        : isMarket
+          ? `<span class="wb-ov-badge is-market">Market-First · Live Listings</span>`
+          : `<span class="wb-ov-badge is-live">Live Calculated · PoB v0.28</span>`;
 
     const portrait = asc ? iconHtml("ascendancies", asc, 56, "wb-ov-portrait-img") : iconHtml("classes", cls, 56, "wb-ov-portrait-img");
     const ascIds = arr(row.allocatedAscendancyNodeIds).length
@@ -210,7 +215,7 @@
       return `<button type="button" class="wb-medallion is-asc" data-ov-node="${esc(id)}" data-ov-asc="1" style="${sp}" title="${esc(tip)}" aria-label="${esc(n[5] || "Ascendancy notable")}"></button>`;
     }).join("");
 
-    const canLab = !!(row.calcRequest || (audit && audit.summary));
+    const canLab = !!(row.calcRequest || row.pobCode || (audit && audit.summary));
     host.innerHTML = `<div class="wb-ov-banner">
       <div class="wb-ov-identity">
         <div class="wb-ov-portrait">${portrait}</div>
@@ -238,7 +243,19 @@
 
     const ART = window.POE2_ITEM_ART;
     const allItems = arr(row.items);
-    lastMiscGear = allItems.filter(it => it && /^(Flask|Charm)\s/i.test(it.slot || ""));
+    const seenMisc = new Set();
+    lastMiscGear = [];
+    const pushMisc = (it, fallbackSlot) => {
+      if (!it || typeof it !== "object") return;
+      const slot = it.slot || fallbackSlot;
+      const key = `${slot}:${it.name || it.displayName || it.base || ""}`;
+      if (seenMisc.has(key)) return;
+      seenMisc.add(key);
+      lastMiscGear.push(Object.assign({}, it, { slot }));
+    };
+    allItems.filter(it => it && /^(Flask|Charm)\s/i.test(it.slot || "")).forEach(it => pushMisc(it, it.slot));
+    arr(row.flasks).forEach((f, i) => pushMisc(f, `Flask ${i + 1}`));
+    arr(row.charms).forEach((c, i) => pushMisc(c, `Charm ${i + 1}`));
     lastJewels = arr(row.jewels).map((j, i) => Object.assign({}, j, { slot: j.slot || ("Jewel " + (i + 1)) }));
 
     const miscHtml = lastMiscGear.length ? `<div class="wb-ov-block">
@@ -268,11 +285,15 @@
       : arr(audit && audit.inspector && audit.inspector.allocatedNodeIds);
     const nodeMap = getNodeMap();
     let passivesInner = "";
-    if (!nodeIds.length) {
+    const rowKs = arr(row.keystones).map(k => (typeof k === "string" ? k : (k && k.name))).filter(Boolean);
+    const rowNotables = arr(row.notables).map(n => (typeof n === "string" ? n : (n && n.name))).filter(Boolean);
+    if (!nodeIds.length && !rowKs.length && !rowNotables.length) {
       passivesInner = `<div class="wb-ov-empty-note">No allocated passive tree data on this build.</div>`;
-    } else if (!nodeMap || !window.POE2_TREE_ICONS) {
-      const ks = arr(row.keystones).map(k => k && k.name).filter(Boolean);
-      passivesInner = `<div class="wb-ov-empty-note">Loading passive node icons (${nodeIds.length} allocated${ks.length ? " · " + esc(ks.join(", ")) : ""})…</div>`;
+    } else if (!nodeMap || !window.POE2_TREE_ICONS || !nodeIds.length) {
+      const ksLine = rowKs.length ? `<div class="wb-ov-sublabel">Keystones (${rowKs.length})</div><div class="wb-ov-ks-row">${rowKs.map(k => `<span class="wb-ks-pill">${esc(k)}</span>`).join("")}</div>` : "";
+      const ntLine = rowNotables.length ? `<div class="wb-ov-sublabel">Notables (${rowNotables.length})</div><div class="wb-ov-ks-row">${rowNotables.slice(0, showAllNotables ? 999 : 12).map(n => `<span class="wb-ks-pill">${esc(n)}</span>`).join("")}</div>` : "";
+      passivesInner = (ksLine || ntLine) ? (ksLine + ntLine + (nodeIds.length && (!nodeMap || !window.POE2_TREE_ICONS) ? `<div class="wb-ov-empty-note">Loading passive node sprites (${nodeIds.length} allocated)…</div>` : ""))
+        : `<div class="wb-ov-empty-note">Loading passive node icons (${nodeIds.length} allocated)…</div>`;
     } else {
       const keystones = [];
       const notables = [];

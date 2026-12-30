@@ -453,12 +453,16 @@
   }
 
   function openFromFinderRow(row) {
-    if (!row || !row.calcRequest || labState.auditBusy) return;
-    let reqCopy = row.calcRequest;
-    try { reqCopy = JSON.parse(JSON.stringify(row.calcRequest)); } catch (e) {}
-    labState.pobCode = "";
+    if (!row || (!row.calcRequest && !row.pobCode) || labState.auditBusy) return;
+    const hasReq = !!row.calcRequest;
+    let reqCopy = null;
+    if (hasReq) {
+      reqCopy = row.calcRequest;
+      try { reqCopy = JSON.parse(JSON.stringify(row.calcRequest)); } catch (e) {}
+    }
+    labState.pobCode = hasReq ? "" : String(row.pobCode || "").trim();
     labState.calcRequest = reqCopy;
-    labState.sourceLabel = row.label || row.ascendancy || "Generated Build";
+    labState.sourceLabel = row.characterName || row.label || row.ascendancy || "Generated Build";
     labState.audit = null;
     labState.checker.result = null;
     labState.checker.error = "";
@@ -466,9 +470,43 @@
     labState.market.error = "";
     syncHeatmap();
     if (window.POE2_SHELL) window.POE2_SHELL.showView("lab", true);
-    runAudit({ calcRequest: reqCopy });
+    runAudit(hasReq ? { calcRequest: reqCopy } : { pobCode: labState.pobCode });
+  }
+
+  function setExternalBuild(opts) {
+    const o = opts || {};
+    const row = o.row || {};
+    labState.pobCode = String(o.pobCode || row.pobCode || "").trim();
+    labState.calcRequest = o.calcRequest || row.calcRequest || null;
+    labState.sourceLabel = o.label || row.characterName || row.label || row.ascendancy || "Imported Build";
+    labState.auditTreeFor = null;
+    labState.auditStatus = labState.pobCode ? "External build synced — click Analyze Build in Lab for full audit." : "";
+    labState.auditStatusKind = labState.pobCode ? "ok" : "";
+    labState.checker.result = null;
+    labState.checker.error = "";
+    labState.market.result = null;
+    labState.market.error = "";
+    if (o.audit) {
+      labState.audit = o.audit;
+    } else if (o.inspector) {
+      labState.audit = {
+        summary: {
+          className: row.className || "", ascendancyName: row.ascendancy || "",
+          level: row.level || 90, mainSkillLabel: row.mainSkill || "Imported Skill",
+          fullDPS: row.fullDPS || 0, totalEHP: row.totalEHP || 0,
+        },
+        inspector: o.inspector,
+        calcsBreakdown: o.calcsBreakdown || row.calcsBreakdown || null,
+        slotBreakdown: arr(o.slotBreakdown), passivePower: o.passivePower || null,
+        supportUpgrades: arr(o.supportUpgrades),
+      };
+    } else {
+      labState.audit = null;
+    }
+    syncHeatmap();
+    renderLab();
   }
 
   document.addEventListener("DOMContentLoaded", () => renderLab());
-  window.POE2_LAB = { openFromFinderRow, runAudit, renderLab, getState: () => labState };
+  window.POE2_LAB = { openFromFinderRow, setExternalBuild, runAudit, renderLab, getState: () => labState };
 })();

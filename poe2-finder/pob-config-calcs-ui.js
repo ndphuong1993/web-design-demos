@@ -71,7 +71,7 @@
     const sc = getShowcase();
     const tab = window.POE2_SHELL ? window.POE2_SHELL.getView() : "";
     const row = app && app.selectedRow;
-    if (lab && (lab.pobCode || lab.calcRequest) && (tab === "lab" || !row || (lab.pobCode && lab.audit))) {
+    if (lab && (lab.pobCode || lab.calcRequest) && (tab === "lab" || !row || (row.pobCode && lab.pobCode && lab.pobCode.trim() === String(row.pobCode).trim()))) {
       const sum = (lab.audit && lab.audit.summary) || {};
       const label = `Lv.${sum.level || 90} ${sum.mainSkillLabel || lab.sourceLabel || "Lab Build"} ${sum.ascendancyName || sum.className || ""}`.trim();
       const payload = lab.pobCode && lab.pobCode.trim() ? { pobCode: lab.pobCode.trim() } : { calcRequest: lab.calcRequest };
@@ -342,6 +342,8 @@
       return { bd: state.lastEvalResp.calcsBreakdown, origin: "LuaJIT Live Eval", src };
     if (src.lab && src.lab.audit && src.lab.audit.calcsBreakdown && src.kind === "lab")
       return { bd: src.lab.audit.calcsBreakdown, origin: "PoB Doctor Audit", src };
+    if (src.row && src.row.calcsBreakdown)
+      return { bd: src.row.calcsBreakdown, origin: src.row.isImported ? "Imported PoB2 Eval" : "PoB v0.28 Calcs", src };
     if (sc && sc.calcsBreakdown && (src.kind === "showcase" || (src.row && +src.row.rank === 1 && sc.resultResp && src.row.label === (arr(sc.resultResp.results)[0] || {}).label)))
       return { bd: sc.calcsBreakdown, origin: "PoB v0.28 Showcase", src };
     if (src.row) return { bd: synthBreakdownFromRow(src.row, src.label), origin: "Candidate Summary (Fallback)", src };

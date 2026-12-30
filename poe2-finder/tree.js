@@ -118,7 +118,7 @@ window.POE2_TREE = (() => {
   }
   function cardHTML(row, ctx) {
     const esc = ctx.esc, pts = (row && row.points) || {};
-    const ks = ((row && row.keystones) || []).map(k => k.name)
+    const ks = ((row && row.keystones) || []).map(k => typeof k === "string" ? k : (k && k.name))
       .filter(Boolean);
     const jewels = (row && row.jewels) || [];
     const asc = (row && row.ascendancy) || ctx.ascendancy || null;

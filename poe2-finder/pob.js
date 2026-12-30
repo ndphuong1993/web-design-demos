@@ -43,11 +43,45 @@
       return window.POE2JsonHeaders();
     return { "Content-Type": "application/json" };
   }
+  function exportBody(row, name) {
+    const body = { name: name || "Build" };
+    if (row && row.calcRequest) body.calcRequest = row.calcRequest;
+    else if (row && row.pobCode) body.pobCode = String(row.pobCode).trim();
+    return body;
+  }
+  async function decompressPobCode(code) {
+    const raw = String(code || "").trim().replace(/\s+/g, "");
+    if (!raw || typeof DecompressionStream === "undefined") return "";
+    const b64 = raw.replace(/-/g, "+").replace(/_/g, "/")
+      + "=".repeat((4 - (raw.length % 4)) % 4);
+    let bytes;
+    try { bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); }
+    catch (e) { return ""; }
+    for (const fmt of ["deflate", "deflate-raw"]) {
+      try {
+        const out = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream(fmt)));
+        const txt = await out.text();
+        if (txt && txt.includes("<PathOfBuilding")) return txt;
+      } catch (e) { /* try next */ }
+    }
+    return "";
+  }
+  function xmlFilename(name) {
+    const clean = String(name || "poe2-build").replace(/[^\w.-]+/g, "_").replace(/^_+|_+$/g, "");
+    return (clean || "poe2-build").replace(/\.xml$/i, "") + ".xml";
+  }
   async function fetchExport(opts) {
     const row = opts.row || {};
-    if (!row.calcRequest)
-      throw new Error("Generate again to enable PoB export — "
-        + "this restored result predates PoB export data.");
+    const hasReq = !!row.calcRequest;
+    const hasCode = !!(row.pobCode && String(row.pobCode).trim());
+    if (!hasReq && !hasCode)
+      throw new Error("Generate again or import a PoB code to enable PoB export.");
+    if (hasCode && !hasReq) {
+      const localXml = await decompressPobCode(row.pobCode);
+      if (localXml)
+        return { code: String(row.pobCode).trim(), xml: localXml,
+          filename: xmlFilename(opts.name || row.characterName), pobHead: null };
+    }
     if (!opts.endpoint)
       throw new Error("Calc service not connected — PoB export "
         + "unavailable, nothing was exported.");
@@ -58,24 +92,23 @@
         String(opts.endpoint).replace(/\/+$/, "")
           + "/public/pob-export",
         { method: "POST", headers: jsonHeaders(),
-          body: JSON.stringify({ calcRequest: row.calcRequest,
-                                 name: opts.name || "Build" }) });
+          body: JSON.stringify(exportBody(row, opts.name)) });
     } catch (e) {
       throw new Error("PoB export failed: could not reach the calc ("
         + (e && e.message || e) + ").");
     }
     let data = null;
     try { data = await res.json(); } catch (e) { /* handled below */ }
-    if (!res.ok || !data || data.ok !== true
-        || typeof data.code !== "string" || !data.code
+    const outCode = (data && typeof data.code === "string" && data.code) ? data.code : (hasCode ? String(row.pobCode).trim() : "");
+    if (!res.ok || !data || data.ok !== true || !outCode
         || typeof data.xml !== "string" || !data.xml) {
       const why = data && (data.error || data.message);
       throw new Error("PoB export failed (HTTP " + res.status + ")"
         + (why ? ": " + why : " — calc returned no code/XML."));
     }
-    return { code: data.code, xml: data.xml,
+    return { code: outCode, xml: data.xml,
       filename: typeof data.filename === "string" && data.filename
-        ? data.filename : "poe2-build.xml",
+        ? data.filename : xmlFilename(opts.name),
       pobHead: data.pobHead || null };
   }
   /* Full Open-in-PoB flow via the calc: export + server-side
@@ -84,9 +117,10 @@
      err.code/err.exported so the UI copies the code instead. */
   async function openInPoB(opts) {
     const row = opts.row || {};
-    if (!row.calcRequest)
-      throw new Error("Generate again to enable PoB export — "
-        + "this restored result predates PoB export data.");
+    const hasReq = !!row.calcRequest;
+    const hasCode = !!(row.pobCode && String(row.pobCode).trim());
+    if (!hasReq && !hasCode)
+      throw new Error("Generate again or import a PoB code to enable PoB export.");
     if (!opts.endpoint)
       throw new Error("Calc service not connected — Open in PoB "
         + "unavailable, nothing was uploaded.");
@@ -97,22 +131,22 @@
         String(opts.endpoint).replace(/\/+$/, "")
           + "/public/pob-open",
         { method: "POST", headers: jsonHeaders(),
-          body: JSON.stringify({ calcRequest: row.calcRequest,
-                                 name: opts.name || "Build" }) });
+          body: JSON.stringify(exportBody(row, opts.name)) });
     } catch (e) {
       throw new Error("Open in PoB failed: could not reach the calc ("
         + (e && e.message || e) + ").");
     }
     let data = null;
     try { data = await res.json(); } catch (e) { /* handled below */ }
-    const exported = data && typeof data.code === "string" && data.code
-      && typeof data.xml === "string" && data.xml
-      ? { code: data.code, xml: data.xml,
-          filename: typeof data.filename === "string" && data.filename
-            ? data.filename : "poe2-build.xml" }
+    const outCode = (data && typeof data.code === "string" && data.code)
+      ? data.code : (hasCode ? String(row.pobCode).trim() : "");
+    const exported = outCode
+      ? { code: outCode, xml: (data && typeof data.xml === "string") ? data.xml : "",
+          filename: (data && typeof data.filename === "string" && data.filename)
+            ? data.filename : xmlFilename(opts.name || row.characterName) }
       : null;
     const id = data && data.ok === true
-      ? parsePobCodesId(data.pobCodesId) : null;
+      ? parsePobCodesId(data.pobCodesId || data.id) : null;
     if (!res.ok || !id || !exported) {
       const why = data && (data.error || data.message);
       const err = new Error("Open in PoB failed (HTTP " + res.status + ")"
@@ -120,7 +154,6 @@
       if (exported) {
         err.code = exported.code;
         err.exported = exported;
-        /* 502 = export good, upload failed (Pi proxy pending). */
         err.uploadFailed = res.status === 502;
       }
       throw err;
@@ -133,7 +166,7 @@
   }
 
   function panelHTML(row) {
-    const ready = !!(row && row.calcRequest);
+    const ready = !!(row && (row.calcRequest || row.pobCode));
     const dis = ready ? "" : " disabled";
     return `<section class="build-actions" aria-label="Open or share this build">
       <div class="ba-btns">
@@ -241,6 +274,12 @@
     });
     const copyBtn = host.querySelector("[data-pob-copy]");
     if (copyBtn) copyBtn.onclick = run(async () => {
+      const row = ctx.getRow();
+      if (row && row.pobCode && !row.calcRequest) {
+        await copyText(String(row.pobCode).trim(),
+          "PoB code copied — paste it into PoB Import/Export.");
+        return;
+      }
       setStatus("Exporting from the calc…");
       const ex = await exported();
       await copyText(ex.code,
@@ -268,7 +307,7 @@
   }
 
   const api = { panelHTML, wire, fetchExport,
-    openInPoB, parsePobCodesId, pobCodesLinks, buildName };
+    openInPoB, parsePobCodesId, pobCodesLinks, buildName, decompressPobCode };
   if (typeof module !== "undefined" && module.exports)
     module.exports = api;
   if (typeof window !== "undefined") window.POE2_POB = api;

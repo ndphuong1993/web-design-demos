@@ -298,10 +298,20 @@
       ["Passive Tree", "View", goTab("tree")], ["Skills & Gems", "View", goTab("skills")],
       ["Combat Config", "View", goTab("config")], ["Calcs Breakdown", "View", goTab("calcs")],
       ["Compare Builds", "View", goTab("compare")], ["PoB Doctor Lab", "View", goTab("lab")],
+      ["Import Build (Ctrl+I)", "Action", () => { if (window.POE2_IMPORTER && window.POE2_IMPORTER.openImport) window.POE2_IMPORTER.openImport(); }],
+      ["My Characters Roster", "Action", () => { if (window.POE2_IMPORTER && window.POE2_IMPORTER.openRoster) window.POE2_IMPORTER.openRoster(); }],
+      ["Share Build (#pob)", "Action", () => { if (window.POE2_IMPORTER && window.POE2_IMPORTER.shareActiveBuild) window.POE2_IMPORTER.shareActiveBuild(); }],
       ["Check Item (Ctrl+V)", "Action", () => { if (window.POE2_WORKBENCH && window.POE2_WORKBENCH.setRailTab) window.POE2_WORKBENCH.setRailTab("check", true); }],
       ["Switch Dark / Light Theme", "Action", () => { const b = document.getElementById("themeToggle"); if (b) b.click(); }],
     ];
     for (const [label, kind, run] of views) out.push({ label, sub: kind, kind, run });
+    if (window.POE2_IMPORTER && typeof window.POE2_IMPORTER.getRoster === "function") {
+      for (const ch of arr(window.POE2_IMPORTER.getRoster())) {
+        if (!ch || !ch.id) continue;
+        out.push({ label: ch.label || ch.ascendancy || "Saved Character", sub: `Character · Lv.${ch.level || 90} ${ch.ascendancy || ch.className || ""}`.trim(), kind: "Character",
+          run: () => { if (window.POE2_IMPORTER.loadRosterEntry) window.POE2_IMPORTER.loadRosterEntry(ch.id); } });
+      }
+    }
 
     const app = getAppState(), sc = getShowcase();
     const row = (app && app.selectedRow) || (sc && sc.resultResp && arr(sc.resultResp.results)[0]);
@@ -459,10 +469,40 @@
     renderCompare();
   }
 
+  async function setCompareB(pobCode, label) {
+    const code = String(pobCode || "").trim();
+    if (!code) return null;
+    let built = null;
+    const api = window.POE2_API;
+    if (api && typeof api.inspectPobBuild === "function") {
+      const res = await api.inspectPobBuild({ pobCode: code, label });
+      if (res && res.row) built = normFromRow(res.row, `roster:${label || code.slice(0, 10)}`, label || res.row.characterName || res.row.label || "Saved Snapshot");
+      else if (res && res.inspector) built = normFromEval(res, `roster:${label || code.slice(0, 10)}`, label || "Saved Snapshot");
+    } else if (api && typeof api.evalPobConfig === "function") {
+      const res = await api.evalPobConfig({ pobCode: code, configPatch: {} });
+      built = normFromEval(res, `roster:${label || code.slice(0, 10)}`, label || "Saved Snapshot");
+    }
+    if (!built) throw new Error("Could not load Build B for comparison.");
+    cmpState.customBuilds = cmpState.customBuilds.filter(x => x.id !== built.id);
+    cmpState.customBuilds.unshift(built);
+    const all = collectBuilds();
+    if (!cmpState.idA || cmpState.idA === built.id || !all.some(x => x.id === cmpState.idA)) {
+      const base = all.find(x => x.id !== built.id) || built;
+      cmpState.idA = base.id;
+    }
+    cmpState.idB = built.id;
+    if (window.POE2_SHELL) window.POE2_SHELL.showView("compare", true);
+    renderCompare();
+    return built;
+  }
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireGlobal);
   else wireGlobal();
 
-  const api = { renderCompare, openCmdk, closeCmdk, collectBuilds, getCmdkItems: buildCmdkIndex };
-  if (typeof window !== "undefined") window.POE2_COMPARE_CMDK = api;
+  const api = { renderCompare, openCmdk, closeCmdk, collectBuilds, getCmdkItems: buildCmdkIndex, setCompareB };
+  if (typeof window !== "undefined") {
+    window.POE2_COMPARE_CMDK = api;
+    window.POE2_COMPARE_SET_B = setCompareB;
+  }
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

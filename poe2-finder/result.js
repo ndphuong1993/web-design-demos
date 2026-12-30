@@ -72,7 +72,7 @@
     const r = arr(row.resists);
     const res = (i, cls) => `<b class="${cls}">${r[i] === null || r[i] === undefined ? "—" : esc(r[i]) + "%"}</b>`;
     const spirit = row.spirit || {}, pts = row.points || {};
-    const ks = arr(row.keystones).map(k => k && k.name).filter(Boolean);
+    const ks = arr(row.keystones).map(k => typeof k === "string" ? k : (k && k.name)).filter(Boolean);
     const kv = (k, v) => `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`;
     return `<div class="compact-stats">
       ${kv(`FullDPS (${enemyLabelOf(row, resp, ctx)})`, num(row.fullDPS))}
@@ -315,7 +315,7 @@
     resp = resp || {}; row = row || {};
     const comp = row.comparability || {}, pts = row.points || {}, spirit = row.spirit || {}, enemy = row.enemy || {}, em = resp.enemyModel || {};
     const cfgEntries = row.config && Object.keys(row.config).length ? Object.entries(row.config).map(([k, v]) => `${k}=${v}`).join(", ") : "none reported";
-    const ks = arr(row.keystones).map(k => k && k.name).filter(Boolean);
+    const ks = arr(row.keystones).map(k => typeof k === "string" ? k : (k && k.name)).filter(Boolean);
     const ws = WS ? WS.summaryText(row) : "";
     const line = (k, v) => `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`;
     let body = VER ? VER.detailsHTML() : "";
