@@ -258,14 +258,14 @@
   border:1px solid color-mix(in srgb,var(--poe-accent) 40%,var(--poe-rule));
   background:var(--poe-accent-soft)}
 
-.lab-preset-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+.lab-preset-bar{display:flex;flex-wrap:nowrap;gap:2px;
   box-sizing:border-box;max-width:100%;min-width:0;
-  padding:4px;margin-bottom:8px;border-radius:8px;border:1px solid var(--poe-rule);
+  padding:3px;margin-bottom:8px;border-radius:8px;border:1px solid var(--poe-rule);
   background:var(--poe-well)}
-.lab-preset-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;
-  min-height:34px;min-width:0;padding:6px 6px;border:1px solid transparent;border-radius:6px;
-  background:transparent;color:var(--poe-ink-2);font-size:0.76rem;font-weight:700;cursor:pointer;
-  white-space:nowrap;overflow:hidden;
+.lab-preset-btn{display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  flex:1 1 auto;min-height:34px;min-width:0;padding:6px 4px;border:1px solid transparent;border-radius:6px;
+  background:transparent;color:var(--poe-ink-2);font-size:0.74rem;font-weight:700;cursor:pointer;
+  white-space:nowrap;
   transition:background-color .15s,border-color .15s,color .15s}
 .lab-preset-btn:hover{color:var(--poe-ink);background:var(--poe-paper-2)}
 .lab-preset-btn[aria-pressed="true"]{background:var(--poe-accent);border-color:var(--poe-accent);
@@ -370,7 +370,7 @@
 .wb-ov-upg-chip:focus-visible,.lab-tab-btn:focus-visible,.lab-pill-btn:focus-visible{
   outline:2px solid var(--poe-accent);outline-offset:2px}
 @media(max-width:680px){
-  .lab-preset-bar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lab-preset-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
   .lab-upg-summary{flex-wrap:wrap}
   .lab-upg-right{align-items:flex-start;text-align:left;width:100%}
   .wb-ov-upg-previews{margin-left:0}
