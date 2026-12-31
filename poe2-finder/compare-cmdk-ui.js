@@ -318,6 +318,19 @@
   function buildCmdkIndex() {
     const out = [];
     const goTab = (tab) => () => { if (window.POE2_SHELL) window.POE2_SHELL.showView(tab, true); };
+    const jumpTreeNode = (nodeId) => {
+      goTab("tree")();
+      const openBtn = document.querySelector('#treePanel [data-tree-open][aria-expanded="false"]');
+      if (openBtn && typeof openBtn.click === "function") openBtn.click();
+      if (!window.POE2_TREE || !window.POE2_TREE.focusNode) return;
+      const host = document.querySelector("#treePanel .tree-expand");
+      let tries = 0;
+      const attempt = () => {
+        if (window.POE2_TREE.focusNode(+nodeId, host)) return;
+        if (++tries < 8) setTimeout(attempt, 120);
+      };
+      setTimeout(attempt, 80);
+    };
     const views = [
       ["Overview", "View", goTab("overview")], ["Build Finder", "View", goTab("finder")],
       ["Passive Tree", "View", goTab("tree")], ["Skills & Gems", "View", goTab("skills")],
@@ -374,10 +387,10 @@
       for (const k of arr(row.keystones)) {
         const kn = typeof k === "string" ? k : (k && k.name);
         if (!kn) continue;
-        const kid = typeof k === "object" ? k.id : null;
+        const kid = typeof k === "object" ? (k.nodeId ?? k.id ?? null) : null;
         out.push({ label: kn, sub: "Keystone · Allocated", kind: "Passive", run: () => {
-          goTab("tree")();
-          if (kid != null && window.POE2_TREE && window.POE2_TREE.focusNode) setTimeout(() => window.POE2_TREE.focusNode(+kid), 80);
+          if (kid != null) jumpTreeNode(kid);
+          else goTab("tree")();
         }});
       }
     }
@@ -388,8 +401,7 @@
         if (!n || (n[3] !== "k" && n[3] !== "o") || !n[5]) continue;
         const nName = String(n[5]);
         out.push({ label: nName, sub: n[3] === "k" ? "Keystone" : "Notable", kind: "Passive", run: () => {
-          goTab("tree")();
-          if (window.POE2_TREE && window.POE2_TREE.focusNode) setTimeout(() => window.POE2_TREE.focusNode(+n[0]), 80);
+          jumpTreeNode(n[0]);
         }});
         if (++count >= 1600) break;
       }

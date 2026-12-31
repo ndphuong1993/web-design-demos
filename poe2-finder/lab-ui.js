@@ -7,6 +7,10 @@
     ? window.safeUrl(u)
     : (typeof u === "string" && /^https?:\/\//i.test(u.trim()) ? u.trim() : "");
   const arr = v => Array.isArray(v) ? v : [];
+  const cleanAsc = v => {
+    const s = String(v == null ? "" : v).trim();
+    return /^(?:|none|open|null|undefined)$/i.test(s) ? "" : s;
+  };
   const pct = v => {
     const n = Number(v);
     if (!Number.isFinite(n)) return "—";
@@ -134,7 +138,8 @@
     if (!alloc.length) return null;
     return {
       label: sum.mainSkillLabel || "Lab Build",
-      ascendancy: sum.ascendancyName || "",
+      className: sum.className || "",
+      ascendancy: cleanAsc(sum.ascendancyName || sum.ascendancy),
       allocatedNodeIds: alloc,
       allocatedAscendancyNodeIds: arr(ins.allocatedAscendancyNodeIds),
       treeAlloc: { global, set1, set2, set3 },
@@ -160,7 +165,7 @@
   function doctorBarHTML() {
     const a = labState.audit;
     const s = (a && a.summary) || {};
-    const summaryTitle = [s.className, s.ascendancyName].filter(Boolean).join(" / ")
+    const summaryTitle = [s.className, cleanAsc(s.ascendancyName || s.ascendancy)].filter(Boolean).join(" / ")
       || s.mainSkillLabel || "Imported Build";
     const summaryText = a
       ? `PoB2 Source: ${labState.sourceLabel || summaryTitle} — Click to paste or change PoB2 code`
@@ -252,6 +257,7 @@
     const treeRow = toTreeRow(a);
     if (!a || !treeRow) {
       labState.auditTreeFor = null;
+      if (window.POE2_TREE && window.POE2_TREE.destroyViewer) window.POE2_TREE.destroyViewer(mount);
       mount.innerHTML = "";
       return;
     }
@@ -271,7 +277,10 @@
     const treeHost = document.getElementById("labTreeHost");
     if (treeHost && window.POE2_TREE && window.POE2_TREE.mountViewer) {
       syncHeatmap();
-      window.POE2_TREE.mountViewer(treeHost, treeRow, { esc, treeSetView: "combined" });
+      window.POE2_TREE.mountViewer(treeHost, treeRow, {
+        esc, treeSetView: "combined",
+        className: treeRow.className, ascendancy: treeRow.ascendancy,
+      });
     }
   }
 
@@ -491,7 +500,7 @@
     } else if (o.inspector) {
       labState.audit = {
         summary: {
-          className: row.className || "", ascendancyName: row.ascendancy || "",
+          className: row.className || "", ascendancyName: cleanAsc(row.ascendancy),
           level: row.level || 90, mainSkillLabel: row.mainSkill || "Imported Skill",
           fullDPS: row.fullDPS || 0, totalEHP: row.totalEHP || 0,
         },

@@ -31,11 +31,15 @@ function renderStats() {
 function renderTree() {
   /* C+B passive tree viewer (tree.js): compact summary card here,
      canvas + notables list on expand. Row jewels ride the row. */
-  const asc = state.mode.ascendancy==="pin" ? state.sel.ascendancy : null;
   const row = state.selectedRow;
+  const asc = (row && row.ascendancy)
+    || (row && row.isImported ? null : (state.mode.ascendancy==="pin" ? state.sel.ascendancy : null));
+  const cls = (row && (row.className || row.class))
+    || (state.resultResp && state.resultResp.input && state.resultResp.input.cls)
+    || (state.mode.class==="pin" ? state.sel.class : null);
   const host = $("#treePanel");
   if (window.POE2_TREE) {
-    const ctx = { esc, icon, ascendancy: asc,
+    const ctx = { esc, icon, ascendancy: asc, className: cls,
       treeSetView: state.treeSetView,
       onTreeSetView: v => { state.treeSetView = v;
         state.weaponSetView = v === "combined" ? "both" : v;
