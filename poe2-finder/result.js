@@ -180,30 +180,106 @@
       return `<div class="ic-price">Trade price not measured — ${esc(price.reason || "rate limited")}</div>`;
     return `<div class="ic-price">Trade price unknown — ${esc(price.reason || "no matching instant-buyout listings")}</div>`;
   }
+  function cleanLegacyModLine(s) {
+    const AUG = loadMod("POE2_AUGMENTS", "./augments.js");
+    if (AUG && typeof AUG.cleanLegacyModLine === "function") return AUG.cleanLegacyModLine(s);
+    let t = String(s == null ? "" : s).trim();
+    if (!t) return "";
+    const rm = /\{range:([0-9.]+)\}/i.exec(t);
+    if (rm) {
+      const r = Math.max(0, Math.min(1, parseFloat(rm[1])));
+      if (Number.isFinite(r)) {
+        t = t.replace(/\((\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\)/g, (_, a, b) => {
+          const lo = parseFloat(a), hi = parseFloat(b), v = lo + r * (hi - lo);
+          return (!a.includes(".") && !b.includes(".")) ? String(Math.round(v)) : String(Number(v.toFixed(2)));
+        });
+      }
+    }
+    return t.replace(/\{[^}]*\}/g, "").replace(/\s+/g, " ").trim();
+  }
+  function dedupItemMods(item) {
+    const AUG = loadMod("POE2_AUGMENTS", "./augments.js");
+    if (AUG && typeof AUG.dedupItemMods === "function") return AUG.dedupItemMods(item, arr);
+    const norm = s => cleanLegacyModLine(s).replace(/^Bonded:\s*/i, "").replace(/\s+/g, " ").trim().toLowerCase();
+    const runeSet = new Set();
+    for (const m of arr(item && item.runeMods)) {
+      const cl = cleanLegacyModLine(m && typeof m === "object" ? (m.line || "") : String(m || ""));
+      if (cl) { runeSet.add(cl.toLowerCase()); runeSet.add(norm(cl)); }
+    }
+    const enchSet = new Set(), enchants = [];
+    for (const raw of arr(item && item.enchantMods)) {
+      const cl = cleanLegacyModLine(raw), n = norm(cl);
+      if (!cl || runeSet.has(cl.toLowerCase()) || runeSet.has(n) || enchSet.has(n)) continue;
+      enchSet.add(cl.toLowerCase()); enchSet.add(n); enchants.push(cl);
+    }
+    const impSet = new Set(), implicits = [];
+    for (const raw of arr(item && item.implicitMods)) {
+      const cl = cleanLegacyModLine(raw), n = norm(cl);
+      if (!cl || runeSet.has(cl.toLowerCase()) || runeSet.has(n) || enchSet.has(cl.toLowerCase()) || enchSet.has(n) || impSet.has(n)) continue;
+      impSet.add(n); implicits.push(cl);
+    }
+    return { enchants, implicits };
+  }
+  function headerStatsHTML(item) {
+    const hs = arr(item && item.headerStats).filter(h => h && h.label && h.value != null && String(h.value).trim() !== "");
+    if (!hs.length) return "";
+    return `<div class="ic-header-stats">${hs.map(h =>
+      `<div class="ic-hstat"><span class="ic-hstat-k">${esc(h.label)}:</span> <b class="ic-hstat-v num">${esc(h.value)}</b></div>`
+    ).join("")}</div>`;
+  }
+  function modMetaTagsHTML(meta) {
+    if (!meta || typeof meta !== "object") return "";
+    const tags = [];
+    for (const k of ["fractured", "crafted", "desecrated", "mutated"]) {
+      if (meta[k]) tags.push(`<span class="tag mod-prov mod-prov-${k}">${k}</span>`);
+    }
+    return tags.length ? " " + tags.join(" ") : "";
+  }
+  function buildModGroups(item) {
+    if (arr(item.modDetails).length) return item.modDetails;
+    if (arr(item.modGroups).length) return item.modGroups;
+    const rawMods = arr(item.mods).length ? arr(item.mods) : arr(item.explicitMods);
+    const metaList = arr(item.explicitModMeta);
+    if (!metaList.length) return rawMods.map(line => ({ line: cleanLegacyModLine(line), kind: null }));
+    if (!rawMods.length) return metaList.map(m => ({ line: cleanLegacyModLine(m && m.line), kind: null, meta: m }));
+    const byLine = new Map();
+    for (const m of metaList) {
+      if (m && m.line) byLine.set(cleanLegacyModLine(m.line).toLowerCase(), m);
+    }
+    return rawMods.map((l, i) => {
+      const cl = cleanLegacyModLine(l), atIdx = metaList[i];
+      const meta = (atIdx && cleanLegacyModLine(atIdx.line).toLowerCase() === cl.toLowerCase()) ? atIdx : (byLine.get(cl.toLowerCase()) || null);
+      return { line: cl, kind: null, meta };
+    });
+  }
   function itemCardHTML(item, slotName, opts) {
     opts = opts || {};
     if (!item) return `<div class="ic-name dim">${esc(slotName)} — empty</div><div class="ic-base">Nothing equipped in this slot in the calculated build — an honest empty slot, nothing calculated here.</div>`;
     const display = item.displayName || item.name || item.base || slotName;
     const isJewel = /^Jewel /.test(item.slot || slotName || "");
-    const typeLine = isJewel ? "Jewel" : [item.base, slotName].filter(Boolean).join(" · ");
+    const typeLine = isJewel ? "Jewel" : [item.base || item.baseName, slotName].filter(Boolean).join(" · ");
+    const hStats = headerStatsHTML(item);
+    const qiParts = [];
+    if (item.quality !== null && item.quality !== undefined) qiParts.push(`Quality: +${esc(item.quality)}%`);
+    if (item.itemLevel !== null && item.itemLevel !== undefined) qiParts.push(`Item Level: ${esc(item.itemLevel)}`);
     const facts = [];
-    if (item.itemLevel !== null && item.itemLevel !== undefined) facts.push(`Item Level: ${esc(item.itemLevel)}`);
-    if (item.quality !== null && item.quality !== undefined) facts.push(`Quality: +${esc(item.quality)}%`);
+    if (qiParts.length) facts.push(qiParts.join(" · "));
     if (item.requirements) facts.push(esc(item.requirements));
     const AUG = loadMod("POE2_AUGMENTS", "./augments.js");
     const ART = typeof window !== "undefined" ? window.POE2_ITEM_ART : null;
     const topArt = ART && typeof ART.slotArtHTML === "function"
       ? `<div class="ic-icon ic-icon-top">${ART.slotArtHTML(item, slotName)}${typeof ART.socketsOverlayHTML === "function" ? ART.socketsOverlayHTML(item) : ""}</div>`
       : "";
-    const enchants = AUG ? AUG.enchantHTML(item, esc, arr) : "";
+    const deduped = dedupItemMods(item);
+    const enchants = AUG ? AUG.enchantHTML(item, esc, arr) : deduped.enchants.map(m => `<div class="mod enchant">${esc(m)} <span class="tag">enchant</span></div>`).join("");
     const runeMods = AUG ? AUG.runeModsHTML(item, esc, arr) : "";
-    const implicits = arr(item.implicitMods).map(m => `<div class="mod implicit">${esc(m)}</div>`).join("");
-    const groups = arr(item.modDetails).length ? item.modDetails : arr(item.modGroups).length ? item.modGroups : arr(item.mods).map(line => ({ line, kind: null }));
+    const implicits = deduped.implicits.map(m => `<div class="mod implicit">${esc(m)}</div>`).join("");
+    const groups = buildModGroups(item);
     const tierBadge = g => g.tier
       ? `<span class="tier-badge t${g.tier <= 2 ? "hi" : g.tier <= 4 ? "mid" : "lo"}" title="Tier ${esc(g.tier)} of ${esc(g.tiersTotal)} · mod level ${esc(g.level)}${g.rollPct != null ? ` · roll ${esc(g.rollPct)}% of range` : ""}">T${esc(g.tier)}</span>${g.range ? `<span class="tier-range">${esc(g.range)}</span>` : ""}`
       : g.fixed ? `<span class="tier-badge fixed" title="Fixed mod — does not roll in tiers">fixed</span>`
       : arr(item.modDetails).length ? `<span class="tier-badge unknown" title="Tier unknown — not in pinned PoB mod pool for this base, not invented">unknown</span>` : "";
-    const modRow = g => `<div class="mod tier-row"><span class="tier-mod">${g.kind ? `<span class="affix-marker ${g.kind.toLowerCase()}" title="${esc(g.kind)}${g.affix ? " — " + esc(g.affix) : ""}">${g.kind[0]}</span> ` : ""}${esc(g.line)}</span><span class="tier-side">${tierBadge(g)}</span></div>`;
+    const modRow = g => `<div class="mod tier-row"><span class="tier-mod">${g.kind ? `<span class="affix-marker ${g.kind.toLowerCase()}" title="${esc(g.kind)}${g.affix ? " — " + esc(g.affix) : ""}">${g.kind[0]}</span> ` : ""}${esc(cleanLegacyModLine(g.line))}${modMetaTagsHTML(g.meta)}</span><span class="tier-side">${tierBadge(g)}</span></div>`;
     const tierNote = groups.some(g => g.tier)
       ? `<div class="tier-note">${esc(item.tierNote || "Tiers at assumed item level 82")} · Tier = rank by mod level within its group on this base (pinned PoB data; T1 highest). Range = that tier's roll range.</div>`
       : item.tierNote ? `<div class="tier-note">${esc(item.tierNote)}</div>` : "";
@@ -215,7 +291,10 @@
     if (item.quality === null || item.quality === undefined) absent.push("quality");
     if (!Array.isArray(item.sockets) && item.socketLimit == null) absent.push("sockets / runes");
     if (item.itemLevel === null || item.itemLevel === undefined) absent.push("item level");
-    const absentTag = absent.length && !opts.hideAbsentTag ? `<div class="note"><span class="tag">illustrative — ${absent.join(" / ")} not in calc data yet</span></div>` : "";
+    const stObj = (typeof window !== "undefined" && ((typeof window.POE2_APP_STATE === "function" && window.POE2_APP_STATE()) || window.POE2_STATE)) || null;
+    const selRow = stObj && stObj.selectedRow;
+    const hideAbsent = !!(opts.hideAbsentTag || item.provenance === "imported" || (selRow && (selRow.isImported || selRow.source === "imported")));
+    const absentTag = absent.length && !hideAbsent ? `<div class="note"><span class="tag">illustrative — ${absent.join(" / ")} not in calc data yet</span></div>` : "";
     const footer = [item.corrupted ? "Corrupted" : "", item.targetLabel || "", opts.baseLine || "", item.provenance ? `source: ${item.provenance}` : ""].filter(Boolean).join(" · ");
     const legacyIcon = !ART ? (opts.iconSrc ? `<div class="ic-icon"><img src="${esc(opts.iconSrc)}" alt="" aria-hidden="true"></div>` : (typeof window !== "undefined" && window.POE2_ICON_LOADER ? window.POE2_ICON_LOADER.pendingItemHTML("itemcard", item, slotName) : "")) : "";
     return `<div class="ic rarity-${esc(String(item.rarity || "normal").toLowerCase())}">
@@ -223,7 +302,7 @@
       <div class="ic-name">${esc(display)}</div>
       <div class="ic-base">${esc(typeLine)}</div>
       ${item.name && item.name !== display ? `<div class="ic-base">${esc(item.name)}</div>` : ""}
-      ${facts.length ? `<hr><div class="ic-facts">${facts.map(f => `<div>${f}</div>`).join("")}</div>` : ""}
+      ${(hStats || facts.length) ? `<hr>${hStats}${facts.length ? `<div class="ic-facts">${facts.map(f => `<div>${f}</div>`).join("")}</div>` : ""}` : ""}
       ${enchants ? `<hr>${enchants}` : ""}
       ${implicits ? `<hr>${implicits}` : ""}
       <hr>${mods}${tierNote}${runeMods ? `<hr>${runeMods}` : ""}${sockets}
@@ -368,7 +447,8 @@
       </details></div></section>`;
   }
   const api = { esc, num, heroHTML, statsHTML, skillGroupsHTML, itemCardHTML, supportCardHTML, wireSupports,
-    tradePricesHTML, priceLineHTML, damageBarsHTML, howToPlayHTML, detailsHTML, alternativesHTML, synergyHTML, wireTips, qbtn, tipHTML };
+    tradePricesHTML, priceLineHTML, damageBarsHTML, howToPlayHTML, detailsHTML, alternativesHTML, synergyHTML, wireTips, qbtn, tipHTML,
+    cleanLegacyModLine, dedupItemMods, headerStatsHTML, modMetaTagsHTML, buildModGroups };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") { window.POE2_RESULT = api; window.synergyHTML = synergyHTML; }
 })();

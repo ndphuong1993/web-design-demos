@@ -6,21 +6,61 @@
    line for jewellery/quiver/flask/charm/jewel. Display only — the
    calc already counted these effects server-side. */
 (function () {
+  function cleanLegacyModLine(s) {
+    let t = String(s == null ? "" : s).trim();
+    if (!t) return "";
+    const rm = /\{range:([0-9.]+)\}/i.exec(t);
+    if (rm) {
+      const r = Math.max(0, Math.min(1, parseFloat(rm[1])));
+      if (Number.isFinite(r)) {
+        t = t.replace(/\((\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\)/g, (_, a, b) => {
+          const lo = parseFloat(a), hi = parseFloat(b), v = lo + r * (hi - lo);
+          return (!a.includes(".") && !b.includes(".")) ? String(Math.round(v)) : String(Number(v.toFixed(2)));
+        });
+      }
+    }
+    return t.replace(/\{[^}]*\}/g, "").replace(/\s+/g, " ").trim();
+  }
+  function dedupItemMods(item, arrFn) {
+    const arr = arrFn || (v => Array.isArray(v) ? v : []);
+    const norm = s => cleanLegacyModLine(s).replace(/^Bonded:\s*/i, "").replace(/\s+/g, " ").trim().toLowerCase();
+    const runeSet = new Set();
+    for (const m of arr(item && item.runeMods)) {
+      const raw = m && typeof m === "object" ? (m.line || "") : String(m || "");
+      const cl = cleanLegacyModLine(raw);
+      if (cl) { runeSet.add(cl.toLowerCase()); runeSet.add(norm(cl)); }
+    }
+    const enchSet = new Set(), enchants = [];
+    for (const raw of arr(item && item.enchantMods)) {
+      const cl = cleanLegacyModLine(raw), n = norm(cl);
+      if (!cl || runeSet.has(cl.toLowerCase()) || runeSet.has(n) || enchSet.has(n)) continue;
+      enchSet.add(cl.toLowerCase()); enchSet.add(n);
+      enchants.push(cl);
+    }
+    const impSet = new Set(), implicits = [];
+    for (const raw of arr(item && item.implicitMods)) {
+      const cl = cleanLegacyModLine(raw), n = norm(cl);
+      if (!cl || runeSet.has(cl.toLowerCase()) || runeSet.has(n) || enchSet.has(cl.toLowerCase()) || enchSet.has(n) || impSet.has(n)) continue;
+      impSet.add(n);
+      implicits.push(cl);
+    }
+    return { enchants, implicits };
+  }
   function enchantHTML(item, esc, arr) {
-    return arr(item.enchantMods).map(m =>
+    return dedupItemMods(item, arr).enchants.map(m =>
       `<div class="mod enchant">${esc(m)} <span class="tag">enchant</span></div>`).join("");
   }
   function runeModsHTML(item, esc, arr) {
-    return arr(item.runeMods).map(m => {
-      const bonded = m && m.bonded, active = m && m.bondedActive;
-      const tag = bonded
-        ? (active ? "bonded — active"
-                  : "bonded — inactive unless unlocked")
-        : "rune";
-      return `<div class="mod rune-mod${bonded && !active
-        ? " bonded-inactive" : ""}">${esc(
-        typeof m === "string" ? m : m.line)} <span class="tag">${tag}</span></div>`;
-    }).join("");
+    return arr(item && item.runeMods).map(m => {
+      const isObj = m && typeof m === "object";
+      const line = cleanLegacyModLine(isObj ? (m.line || "") : String(m || ""));
+      if (!line) return "";
+      const bonded = isObj ? (m.bonded != null ? !!m.bonded : /^Bonded:\s*/i.test(line)) : /^Bonded:\s*/i.test(line);
+      const active = isObj && m.bondedActive === true;
+      const tag = bonded ? (active ? "bonded (active)" : "bonded (inactive)") : "rune";
+      const tagCls = bonded ? (active ? "is-bonded-active" : "is-bonded-inactive") : "is-rune";
+      return `<div class="mod rune-mod${bonded && !active ? " bonded-inactive" : ""}">${esc(line)} <span class="tag ${tagCls}">${tag}</span></div>`;
+    }).filter(Boolean).join("");
   }
   function socketChipsHTML(item, esc, arr) {
     if (!Array.isArray(item.sockets) && item.socketLimit == null)
@@ -45,7 +85,7 @@
           () => `<span class="socket-chip empty">Empty socket</span>`).join("")
       + `</div>`;
   }
-  const api = { enchantHTML, runeModsHTML, socketChipsHTML };
+  const api = { cleanLegacyModLine, dedupItemMods, enchantHTML, runeModsHTML, socketChipsHTML };
   if (typeof module !== "undefined" && module.exports)
     module.exports = api;
   if (typeof window !== "undefined") window.POE2_AUGMENTS = api;

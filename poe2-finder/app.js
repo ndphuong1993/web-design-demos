@@ -392,7 +392,7 @@ function renderDoll() {
       entries.set(b.dataset.slot, { slotName: sn,
         html: window.POE2_RESULT.itemCardHTML(it, sn,
           { iconSrc: itemIconSrc(it),
-            hideAbsentTag: !!(it && it.provenance === "pinned"),
+            hideAbsentTag: !!(it && (it.provenance === "pinned" || it.provenance === "imported")) || !!(state.selectedRow && (state.selectedRow.isImported || state.selectedRow.source === "imported")),
             price: it && state.tradePrices && state.tradePrices.data
               ? (state.tradePrices.data.prices || [])
                   .find(pr => pr.slot === it.slot) : null }) });
@@ -444,7 +444,7 @@ function renderDoll() {
     + searchHTML();
   $("#itemcard").innerHTML =
     window.POE2_RESULT.itemCardHTML(item, slotName,
-      { baseLine, generatedLabel: !!state.topItems, hideAbsentTag: !!(item && item.provenance === "pinned"),
+      { baseLine, generatedLabel: !!state.topItems, hideAbsentTag: !!(item && (item.provenance === "pinned" || item.provenance === "imported")) || !!(state.selectedRow && (state.selectedRow.isImported || state.selectedRow.source === "imported")),
         iconSrc: itemIconSrc(item),
         price: item && state.tradePrices && state.tradePrices.data
           ? (state.tradePrices.data.prices || [])

@@ -107,5 +107,43 @@
   .wb-roster-acts { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wb-imp-textarea, .wb-imp-input, .wb-imp-dropzone, .wb-roster-row { transition-duration: 0.01ms !important; }
+  .wb-imp-textarea, .wb-imp-input, .wb-imp-dropzone, .wb-roster-row, .lab-extra-card { transition-duration: 0.01ms !important; }
 }
+
+/* Phase 8I Item Header Stats, Provenance Tags, Bonded Runes & Lab Extra Slots */
+.ic-header-stats { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; font-size: 13px; color: var(--poe-ink); }
+.ic-hstat { display: flex; justify-content: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.ic-hstat-k { color: var(--poe-ink-2); }
+.ic-hstat-v { color: var(--poe-ink); font-weight: 700; }
+
+.tag.mod-prov { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--poe-rule); background: var(--poe-paper-2); vertical-align: middle; }
+.tag.mod-prov-crafted { color: var(--poe-magic); border-color: var(--poe-magic); }
+.tag.mod-prov-fractured { color: var(--poe-rare); border-color: var(--poe-rare); }
+.tag.mod-prov-desecrated { color: var(--poe-dmg-chaos); border-color: var(--poe-dmg-chaos); }
+.tag.mod-prov-mutated { color: var(--poe-unique); border-color: var(--poe-unique); }
+
+.tag.is-rune { color: var(--poe-good); border-color: var(--poe-good); }
+.tag.is-bonded-active { color: var(--poe-good); border-color: var(--poe-good); font-weight: 700; }
+.tag.is-bonded-inactive { color: var(--poe-ink-2); border-color: var(--poe-rule); }
+.mod.rune-mod.bonded-inactive { color: var(--poe-ink-2); opacity: 0.72; }
+
+.lab-extra-wrap { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--poe-rule); }
+.lab-extra-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: var(--poe-ink-2); margin-bottom: 8px; }
+.lab-extra-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.lab-extra-card { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; min-height: 40px; border-radius: 6px; border: 1px solid var(--poe-rule); background: var(--poe-slot-well); color: var(--poe-ink); text-align: left; cursor: pointer; transition: border-color 140ms ease; }
+.lab-extra-card:hover { border-color: var(--poe-accent); }
+.lab-extra-card:active { transform: translateY(1px); }
+.lab-extra-card[aria-pressed="true"] { outline: 2px solid var(--poe-accent); outline-offset: -2px; }
+.lab-extra-card.rarity-unique { border-color: var(--poe-unique); }
+.lab-extra-card.rarity-rare { border-color: var(--poe-rare); }
+.lab-extra-card.rarity-magic { border-color: var(--poe-magic); }
+.lab-extra-art { position: relative; width: 28px; height: 28px; display: grid; place-items: center; flex: 0 0 28px; }
+.lab-extra-art .sicon { width: 26px; height: 26px; object-fit: contain; }
+.lab-extra-art .poe-socket-cluster { display: none; }
+.lab-extra-meta { display: flex; flex-direction: column; min-width: 0; }
+.lab-extra-lb { font-size: 10.5px; font-weight: 700; color: var(--poe-ink-2); line-height: 1.1; }
+.lab-extra-nm { font-size: 11.5px; font-weight: 600; color: var(--poe-ink); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lab-extra-card.rarity-unique .lab-extra-nm { color: var(--poe-unique); }
+.lab-extra-card.rarity-rare .lab-extra-nm { color: var(--poe-rare); }
+.lab-extra-card.rarity-magic .lab-extra-nm { color: var(--poe-magic); }
+.lab-extra-card:focus-visible { outline: 2px solid var(--poe-accent); outline-offset: 2px; }

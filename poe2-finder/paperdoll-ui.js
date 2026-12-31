@@ -177,11 +177,25 @@ window.POE2_PAPERDOLL_UI = (() => {
     </section>`;
   }
 
+  const EXTRA_SLOT_ORDER = [
+    "Ring 3", "Weapon 1 Swap", "Weapon 2 Swap",
+    "Flask 1", "Flask 2", "Charm 1", "Charm 2", "Charm 3", "Charm 4", "Charm 5", "Charm 6",
+  ];
   function mergeSlotMap(audit) {
     const map = Object.create(null);
     const ins = (audit && audit.inspector) || {};
-    for (const it of arr(ins.equippedItems)) {
+    for (const it of arr(ins.equippedItems).concat(arr(ins.extraSlots), arr(audit && audit.extraSlots))) {
       if (it && it.slot) map[it.slot] = Object.assign({ equipped: true }, it);
+    }
+    const lab = typeof window !== "undefined" && window.POE2_LAB && window.POE2_LAB.getState ? window.POE2_LAB.getState() : null;
+    const st = typeof window !== "undefined" && ((typeof window.POE2_APP_STATE === "function" && window.POE2_APP_STATE()) || window.POE2_STATE || null);
+    const row = st && st.selectedRow;
+    const sameBuild = !!(row && lab && ((!lab.pobCode && row.calcRequest) || (row.pobCode && row.pobCode === lab.pobCode)));
+    if (sameBuild || (!arr(ins.equippedItems).length && !arr(ins.extraSlots).length && row)) {
+      const extraSrc = arr(st && st.topItems).concat(arr(row && row.items), arr(row && row.flasks), arr(row && row.charms));
+      for (const it of extraSrc) {
+        if (it && it.slot && !map[it.slot]) map[it.slot] = Object.assign({ equipped: true }, it);
+      }
     }
     for (const sb of arr(audit && audit.slotBreakdown)) {
       if (!sb || !sb.slot) continue;
@@ -227,7 +241,7 @@ window.POE2_PAPERDOLL_UI = (() => {
   }
 
   function slotButtonHTML(slotKey, label, posCls, entry, selectedSlot) {
-    const eq = !!(entry && entry.equipped !== false && (entry.name || entry.itemName || entry.baseName || entry.rawText));
+    const eq = !!(entry && entry.equipped !== false && (entry.name || entry.itemName || entry.baseName || entry.base || entry.rawText));
     const rarity = eq ? String(entry.rarity || "normal").toLowerCase() : "empty";
     const name = eq ? (entry.name || entry.itemName || entry.baseName || "Equipped") : "Empty";
     const dpsPct = entry && Number.isFinite(+entry.dpsContributionPct)
@@ -267,13 +281,31 @@ window.POE2_PAPERDOLL_UI = (() => {
     return parts.join(", ");
   }
 
+  function extraSlotButtonHTML(slotKey, entry, selectedSlot) {
+    const eq = !!(entry && entry.equipped !== false && (entry.name || entry.itemName || entry.baseName || entry.base || entry.rawText));
+    if (!eq) return "";
+    const rarity = String(entry.rarity || "normal").toLowerCase();
+    const name = entry.name || entry.itemName || entry.baseName || entry.base || "Equipped";
+    const ART = typeof window !== "undefined" ? window.POE2_ITEM_ART : null;
+    const artHTML = ART ? (ART.slotArtHTML(slotArtPayload(slotKey, entry, true), slotKey) + ART.socketsOverlayHTML(entry)) : "";
+    return `<button type="button" class="lab-extra-card rarity-${esc(rarity)}" data-lab-slot="${esc(slotKey)}"
+      aria-pressed="${selectedSlot === slotKey}" title="${esc(slotKey + ": " + name)}">
+      <div class="lab-extra-art">${artHTML}</div>
+      <div class="lab-extra-meta">
+        <span class="lab-extra-lb">${esc(slotKey)}</span>
+        <span class="lab-extra-nm">${esc(name)}</span>
+      </div>
+    </button>`;
+  }
+
   function slotDrawerHTML(slotKey, slotMap) {
     if (!slotKey) return `<div class="lab-slot-drawer"><span class="note">Click any gear slot above to inspect modifiers, resist/attribute load, and pre-fill Check an Item.</span></div>`;
     const entry = (slotMap && slotMap[slotKey]) || {};
-    const eq = !!(entry.equipped !== false && (entry.name || entry.itemName || entry.baseName || entry.rawText));
+    const eq = !!(entry.equipped !== false && (entry.name || entry.itemName || entry.baseName || entry.base || entry.rawText));
     const rarity = eq ? String(entry.rarity || "normal").toLowerCase() : "empty";
-    const title = entry.itemName || entry.name || entry.baseName || "Empty Slot";
-    const baseLine = entry.baseName && entry.baseName !== title ? entry.baseName : "";
+    const title = entry.itemName || entry.name || entry.baseName || entry.base || "Empty Slot";
+    const baseVal = entry.baseName || entry.base || "";
+    const baseLine = baseVal && baseVal !== title ? baseVal : "";
     const warnTxt = deficitSummaryText(entry);
     const load = [];
     const resStr = formatLoadMap(entry.slotResistLoad, "%", { fire: "Fire", cold: "Cold", lightning: "Light", chaos: "Chaos" });
@@ -283,27 +315,55 @@ window.POE2_PAPERDOLL_UI = (() => {
     const dpsPct = Number.isFinite(+entry.dpsContributionPct) ? `${(+entry.dpsContributionPct).toFixed(1)}% DPS` : "";
     const ehpPct = Number.isFinite(+entry.ehpContributionPct) ? `${(+entry.ehpContributionPct).toFixed(1)}% EHP` : "";
     const ART = typeof window !== "undefined" ? window.POE2_ITEM_ART : null;
+    const AUG = typeof window !== "undefined" ? window.POE2_AUGMENTS : null;
+    const R = typeof window !== "undefined" ? window.POE2_RESULT : null;
+    const cleanLine = (AUG && AUG.cleanLegacyModLine) || (R && R.cleanLegacyModLine) || (s => String(s == null ? "" : s).replace(/\{[^}]*\}/g, "").trim());
     const artHTML = (eq && ART)
       ? `<div class="ic-icon ic-icon-top">${ART.slotArtHTML(slotArtPayload(slotKey, entry, true), slotKey)}${ART.socketsOverlayHTML(entry)}</div>`
       : "";
-    const implicits = arr(entry.implicitMods);
-    const mods = arr(entry.mods);
-    const runes = arr(entry.runeMods);
-    const hasStructMods = implicits.length || mods.length || runes.length;
+    const hStatsHTML = (R && R.headerStatsHTML) ? R.headerStatsHTML(entry) : "";
+    const qiParts = [];
+    if (entry.quality !== null && entry.quality !== undefined) qiParts.push(`Quality: +${esc(entry.quality)}%`);
+    if (entry.itemLevel !== null && entry.itemLevel !== undefined) qiParts.push(`Item Level: ${esc(entry.itemLevel)}`);
+    const reqs = entry.requirements || entry.reqs || "";
+    const facts = [];
+    if (qiParts.length) facts.push(qiParts.join(" · "));
+    if (reqs) facts.push(esc(reqs));
+    const dedup = (AUG && AUG.dedupItemMods) ? AUG.dedupItemMods(entry, arr) : (R && R.dedupItemMods) ? R.dedupItemMods(entry) : { enchants: arr(entry.enchantMods), implicits: arr(entry.implicitMods) };
+    const enchantsHTML = AUG ? AUG.enchantHTML(entry, esc, arr) : dedup.enchants.map(m => `<div class="mod enchant">${esc(cleanLine(m))} <span class="tag">enchant</span></div>`).join("");
+    const implicitsHTML = dedup.implicits.map(m => `<div class="mod implicit">${esc(cleanLine(m))}</div>`).join("");
+    const groups = (R && R.buildModGroups) ? R.buildModGroups(entry) : (arr(entry.mods).length ? arr(entry.mods) : arr(entry.explicitMods)).map(l => ({ line: cleanLine(l), kind: null }));
+    const modMetaHTML = m => (R && R.modMetaTagsHTML) ? R.modMetaTagsHTML(m) : "";
+    const modsHTML = groups.map(g => `<div class="mod">${esc(cleanLine(g.line))}${modMetaHTML(g.meta)}</div>`).join("");
+    const runesHTML = AUG ? AUG.runeModsHTML(entry, esc, arr) : arr(entry.runeMods).map(m => {
+      const isObj = m && typeof m === "object", line = cleanLine(isObj ? (m.line || "") : String(m || ""));
+      if (!line) return "";
+      const bonded = isObj ? (m.bonded != null ? !!m.bonded : /^Bonded:\s*/i.test(line)) : /^Bonded:\s*/i.test(line);
+      const active = isObj && m.bondedActive === true;
+      const tag = bonded ? (active ? "bonded (active)" : "bonded (inactive)") : "rune";
+      const tagCls = bonded ? (active ? "is-bonded-active" : "is-bonded-inactive") : "is-rune";
+      return `<div class="mod rune-mod${bonded && !active ? " bonded-inactive" : ""}">${esc(line)} <span class="tag ${tagCls}">${tag}</span></div>`;
+    }).filter(Boolean).join("");
+    const socketsHTML = AUG ? AUG.socketChipsHTML(entry, esc, arr) : "";
+    const hasStructMods = !!(hStatsHTML || facts.length || enchantsHTML || implicitsHTML || modsHTML || runesHTML);
     return `<div class="lab-slot-drawer ic rarity-${esc(rarity)}">
       ${artHTML}
       <div class="lab-card-head">
         <div><div class="ic-name" style="font-size:15px">${esc(title)}</div>
           <div class="ic-base">${esc([baseLine, slotKey].filter(Boolean).join(" · "))}</div></div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
+          ${entry.corrupted ? `<span class="lab-badge bad">Corrupted</span>` : ""}
           ${dpsPct ? `<span class="lab-badge ok">${esc(dpsPct)}</span>` : ""}
           ${ehpPct ? `<span class="lab-badge ok">${esc(ehpPct)}</span>` : ""}
           ${entry.isWeakest ? `<span class="lab-badge bad">Weakest #${esc(entry.weakestRank || 1)}</span>` : ""}
         </div>
       </div>
-      ${implicits.length ? `<hr><div class="mod-group">${implicits.map(m => `<div class="mod implicit">${esc(m)}</div>`).join("")}</div>` : ""}
-      ${mods.length ? `<hr><div class="mod-group">${mods.map(m => `<div class="mod">${esc(m)}</div>`).join("")}</div>` : ""}
-      ${runes.length ? `<hr><div class="mod-group">${runes.map(m => `<div class="mod rune-mod">${esc(typeof m === "string" ? m : (m.line || ""))} <span class="tag">rune</span></div>`).join("")}</div>` : ""}
+      ${(hStatsHTML || facts.length) ? `<hr>${hStatsHTML}${facts.length ? `<div class="ic-facts">${facts.map(f => `<div>${f}</div>`).join("")}</div>` : ""}` : ""}
+      ${enchantsHTML ? `<hr><div class="mod-group">${enchantsHTML}</div>` : ""}
+      ${implicitsHTML ? `<hr><div class="mod-group">${implicitsHTML}</div>` : ""}
+      ${modsHTML ? `<hr><div class="mod-group">${modsHTML}</div>` : ""}
+      ${runesHTML ? `<hr><div class="mod-group">${runesHTML}</div>` : ""}
+      ${socketsHTML}
       ${warnTxt ? `<p class="delta-neg" style="margin:6px 0 0;font-weight:600;text-align:left">${esc(warnTxt)}</p>` : ""}
       ${load.length ? `<p class="note" style="margin:4px 0 0;text-align:left">${esc(load.join(" · "))}</p>` : ""}
       ${entry.rawText
@@ -317,6 +377,14 @@ window.POE2_PAPERDOLL_UI = (() => {
   function paperDollHTML(audit, selectedSlot) {
     const slotMap = mergeSlotMap(audit);
     const lensVal = doctorLensOn ? "on" : "off";
+    const coreSet = new Set(DOLL_SLOTS.map(x => x[0]));
+    const extraKeys = EXTRA_SLOT_ORDER.filter(k => slotMap[k] && slotMap[k].equipped !== false);
+    for (const k of Object.keys(slotMap)) {
+      if (!coreSet.has(k) && !extraKeys.includes(k) && !/^Jewel\b/i.test(k) && slotMap[k] && slotMap[k].equipped !== false) {
+        extraKeys.push(k);
+      }
+    }
+    const extraCards = extraKeys.map(k => extraSlotButtonHTML(k, slotMap[k], selectedSlot)).filter(Boolean).join("");
     return `<section class="panel" aria-label="Paper-Doll Equipment Grid">
       <h2>Paper-Doll Gear Grid
         <span class="wb-lens-seg" role="group" aria-label="Paper-Doll overlay mode">
@@ -328,6 +396,10 @@ window.POE2_PAPERDOLL_UI = (() => {
         <div class="lab-doll-grid" data-doctor-lens="${lensVal}">
           ${DOLL_SLOTS.map(([k, lb, cls]) => slotButtonHTML(k, lb, cls, slotMap[k], selectedSlot)).join("")}
         </div>
+        ${extraCards ? `<div class="lab-extra-wrap" aria-label="Extra Equipped Slots">
+          <div class="lab-extra-head">Extra Equipped Slots <span class="wb-ov-count">${extraKeys.length}</span></div>
+          <div class="lab-extra-row">${extraCards}</div>
+        </div>` : ""}
         <div id="labSlotDrawer">${slotDrawerHTML(selectedSlot, slotMap)}</div>
       </div>
     </section>`;

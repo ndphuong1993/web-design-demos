@@ -338,6 +338,19 @@
         </div>
         ${passivesInner}
       </div>`;
+    const TT = window.POE2_ITEM_TOOLTIP, R = window.POE2_RESULT;
+    if (TT && R && typeof R.itemCardHTML === "function") {
+      const bindTip = (btn, it, fallbackSlot) => {
+        if (!it) return;
+        const html = () => R.itemCardHTML(it, it.slot || fallbackSlot, { hideAbsentTag: true });
+        btn.addEventListener("mouseenter", () => TT.show(btn, html()));
+        btn.addEventListener("mouseleave", () => TT.hide());
+        btn.addEventListener("focus", () => TT.show(btn, html()));
+        btn.addEventListener("blur", () => TT.hide());
+      };
+      host.querySelectorAll("[data-ov-misc]").forEach(b => bindTip(b, lastMiscGear[Number(b.dataset.ovMisc)], "Item"));
+      host.querySelectorAll("[data-ov-jewel]").forEach(b => bindTip(b, lastJewels[Number(b.dataset.ovJewel)], "Jewel"));
+    }
   }
 
   function renderSkillsCol(host, data) {

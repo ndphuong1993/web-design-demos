@@ -6,11 +6,13 @@
   const arr = v => Array.isArray(v) ? v : [];
   const num = v => (v == null || !Number.isFinite(+v)) ? "—" : Math.round(+v).toLocaleString("en-US");
   const SLOT_ORDER = ["Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt"];
+  const EXTRA_SLOT_ORDER = ["Ring 3", "Weapon 1 Swap", "Weapon 2 Swap", "Flask 1", "Flask 2", "Charm 1", "Charm 2", "Charm 3", "Charm 4", "Charm 5", "Charm 6"];
   const SLOT_TO_KEY = {
     "Weapon 1": "weapon", "Weapon 2": "offhand", "Helmet": "helmet", "Body Armour": "body",
     "Gloves": "gloves", "Boots": "boots", "Amulet": "amulet", "Ring 1": "ringl",
     "Ring 2": "ringr", "Ring 3": "ring3", "Belt": "belt",
     "Flask 1": "flask1", "Flask 2": "flask2", "Charm 1": "charm1", "Charm 2": "charm2", "Charm 3": "charm3",
+    "Charm 4": "charm4", "Charm 5": "charm5", "Charm 6": "charm6",
   };
   const cssEsc = s => (typeof CSS !== "undefined" && typeof CSS.escape === "function") ? CSS.escape(String(s)) : String(s).replace(/["\\]/g, "\\$&");
 
@@ -41,6 +43,9 @@
     const main = (respInput && respInput.main) || (arr(row.skillGroups)[0] || {}).name || "";
     const sd = arr(row.skillDPS).find(x => x && x.name === main);
     const items = normSlotItems(row.items || row.equipped || row.gear);
+    for (const ex of arr(row.flasks).concat(arr(row.charms))) {
+      if (ex && ex.slot && !items[ex.slot]) items[ex.slot] = ex;
+    }
     const activeGems = new Set(), supportGems = new Set();
     for (const g of arr(row.skillGroups)) {
       if (g && (g.name || g.activeSkill || g.label)) activeGems.add(String(g.name || g.activeSkill || g.label));
@@ -85,6 +90,9 @@
     const sm = bd.skillMeta || {}, def = bd.defences || {}, dr = def.resists || {}, mh = def.maxHit || {};
     const resVal = (k) => (oc[k] && oc[k].current != null) ? +oc[k].current : (dr[k] && dr[k].current != null ? +dr[k].current : null);
     const items = normSlotItems(ins.items || ins.equippedItems || ins.gear);
+    for (const ex of arr(ins.extraSlots).concat(arr(resp.extraSlots))) {
+      if (ex && ex.slot && !items[ex.slot]) items[ex.slot] = ex;
+    }
     const activeGems = new Set(), supportGems = new Set();
     for (const g of arr(bd.skillGroups || ins.skillGroups)) {
       if (g && (g.activeSkill || g.label)) activeGems.add(String(g.activeSkill || g.label));
@@ -171,19 +179,29 @@
     return { added, removed };
   }
 
+  function itemModsOf(it) {
+    if (!it) return [];
+    return arr(it.mods).length ? it.mods : (arr(it.explicitMods).length ? it.explicitMods : arr(it.explicits));
+  }
+
   function renderItemCell(it, slot) {
     if (!it) return `<span class="note">— Empty —</span>`;
     const art = window.POE2_ITEM_ART && typeof window.POE2_ITEM_ART.slotArtHTML === "function"
       ? window.POE2_ITEM_ART.slotArtHTML(it, slot, { className: "wb-cmp-art" }) : "";
     const rarity = String(it.rarity || "").toLowerCase();
-    const nm = it.name || it.itemName || it.base || it.baseName || "Item";
+    const nm = it.displayName || it.name || it.itemName || it.base || it.baseName || "Item";
     const base = it.base || it.baseName || "";
-    return `<div class="wb-cmp-item r-${esc(rarity)}">${art}<div class="wb-cmp-item-txt"><b>${esc(nm)}</b>${base && base !== nm ? `<small>${esc(base)}</small>` : ""}</div></div>`;
+    const hStat = arr(it.headerStats).filter(h => h && h.label && h.value != null).map(h => `${h.label}: ${h.value}`).join(" · ");
+    const mods = itemModsOf(it).map(m => String(m || "").replace(/\s+/g, " ").trim()).filter(Boolean);
+    const imps = arr(it.implicitMods).map(m => String(m || "").replace(/\s+/g, " ").trim()).filter(Boolean);
+    const tipParts = [nm, base && base !== nm ? base : "", hStat, imps.join(" | "), mods.join(" | ")].filter(Boolean);
+    const preview = hStat || mods.slice(0, 2).join(" · ") || imps[0] || "";
+    return `<div class="wb-cmp-item r-${esc(rarity)}" title="${esc(tipParts.join("\n"))}">${art}<div class="wb-cmp-item-txt"><b>${esc(nm)}</b>${base && base !== nm ? `<small>${esc(base)}</small>` : ""}${preview ? `<small>${esc(preview.length > 90 ? preview.slice(0, 87) + "…" : preview)}</small>` : ""}</div></div>`;
   }
 
   function itemSig(it) {
     if (!it) return "";
-    return [it.name || it.itemName || "", it.base || it.baseName || "", arr(it.mods || it.explicits).join("|")].join("::");
+    return [it.name || it.itemName || "", it.base || it.baseName || "", itemModsOf(it).map(m => String(m || "").replace(/\s+/g, " ").trim()).join("|"), arr(it.runeMods).map(r => typeof r === "string" ? r : r && r.line).join("|")].join("::");
   }
 
   function renderCompare() {
@@ -208,7 +226,14 @@
       ["Fire Resist", A.resFire, B.resFire, true], ["Cold Resist", A.resCold, B.resCold, true],
       ["Lightning Resist", A.resLight, B.resLight, true], ["Chaos Resist", A.resChaos, B.resChaos, true],
     ];
-    const slotRows = SLOT_ORDER.map(s => {
+    const extraPresent = EXTRA_SLOT_ORDER.filter(s => A.items[s] || B.items[s]);
+    for (const k of [...Object.keys(A.items), ...Object.keys(B.items)]) {
+      if (!SLOT_ORDER.includes(k) && !extraPresent.includes(k) && !/^Jewel\b/i.test(k) && (A.items[k] || B.items[k])) {
+        extraPresent.push(k);
+      }
+    }
+    const compareSlots = SLOT_ORDER.concat(extraPresent);
+    const slotRows = compareSlots.map(s => {
       const ia = A.items[s] || null, ib = B.items[s] || null;
       const changed = itemSig(ia) !== itemSig(ib);
       return `<tr class="${changed ? "is-changed" : ""}">
@@ -245,7 +270,7 @@
         </table></div>
       </section>
       <section class="wb-pob-card" aria-label="Equipment Slot Diff">
-        <h3 class="wb-cfg-card-title">Equipment Slot Diff <span class="note">10 core slots</span></h3>
+        <h3 class="wb-cfg-card-title">Equipment Slot Diff <span class="note">${compareSlots.length} slots${extraPresent.length ? ` (10 core + ${extraPresent.length} extra)` : ""}</span></h3>
         <div class="wb-calcs-scroll"><table class="wb-calcs-table wb-cmp-slot-table">
           <thead><tr><th>Slot</th><th>Build A Item</th><th>Build B Item</th><th>Status</th></tr></thead>
           <tbody>${slotRows}</tbody>
@@ -317,6 +342,9 @@
     const row = (app && app.selectedRow) || (sc && sc.resultResp && arr(sc.resultResp.results)[0]);
     if (row) {
       const items = normSlotItems(row.items || row.equipped || row.gear);
+    for (const ex of arr(row.flasks).concat(arr(row.charms))) {
+      if (ex && ex.slot && !items[ex.slot]) items[ex.slot] = ex;
+    }
       for (const [slot, it] of Object.entries(items)) {
         const nm = it && (it.name || it.itemName || it.base);
         if (!nm) continue;
