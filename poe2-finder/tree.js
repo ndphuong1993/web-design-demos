@@ -257,7 +257,7 @@ window.POE2_TREE = (() => {
       this.ascCenter = graph.ascCenter;
       this.activeAngle = graph.activeAngle;
       this.jewelByNode = new Map((row.jewels || []).map(j => [j.nodeId, j]));
-      this.scale = 0.02; this.cx = 0; this.cy = 0; this.hl = null;
+      this.scale = 0.02; this.cx = 0; this.cy = 0; this.hl = null; this.hoverId = null;
       this.pointers = new Map(); this.pinch = null; this.drag = null;
       const fitAscBtn = this.host && this.host.querySelector
         ? this.host.querySelector('[data-tree-act="fitAsc"]') : null;
@@ -323,6 +323,9 @@ window.POE2_TREE = (() => {
         } else this.drag = { x: e.clientX, y: e.clientY, moved: false };
       });
       cv.addEventListener("pointermove", e => this.move(e));
+      cv.addEventListener("pointerleave", () => {
+        if (this.hoverId != null) { this.hoverId = null; this.draw(); }
+      });
       const up = e => {
         if (this.drag && !this.drag.moved && this.pointers.size === 1) this.pick(e);
         this.pointers.delete(e.pointerId);
@@ -384,8 +387,8 @@ window.POE2_TREE = (() => {
       if (r.width < 10 || r.height < 10) return;
       let b = this.bounds(set);
       if (set && this.hasAscNodes && this.ascAlloc.size) {
-        b = [Math.min(b[0], -1050), Math.min(b[1], -1050),
-             Math.max(b[2], 1050), Math.max(b[3], 1050)];
+        b = [Math.min(b[0], -1250), Math.min(b[1], -1250),
+             Math.max(b[2], 1250), Math.max(b[3], 1250)];
       }
       this.scale = Math.min(r.width / (b[2] - b[0] + pad),
         r.height / (b[3] - b[1] + pad));
@@ -395,7 +398,7 @@ window.POE2_TREE = (() => {
     fitAsc() {
       const r = this.cv.getBoundingClientRect();
       if (r.width < 10 || r.height < 10) return;
-      const radius = 1650;
+      const radius = 1720;
       this.scale = Math.max(0.004, Math.min(0.6, Math.min(r.width, r.height) / (radius * 2)));
       this.cx = 0; this.cy = 0;
       this.draw();
@@ -452,7 +455,8 @@ window.POE2_TREE = (() => {
       tc.drawCenterLayers(c, this, r, scheduleRedrawAll);
       tc.drawEdges(c, this, r, pal, detail, inView);
       tc.drawNodes(c, this, r, pal, detail, inView, iconImg,
-        this.dimAtlas(false), this.dimAtlas(true), nodeRadius);
+        this.dimAtlas(false), this.dimAtlas(true), nodeRadius,
+        { hoverId: this.hoverId, focusId: this.hl });
       if (typeof window !== "undefined" && window.POE2_LAB_HEATMAP
           && window.POE2_LAB_HEATMAP.drawOverlay)
         window.POE2_LAB_HEATMAP.drawOverlay(c, this, r, nodeRadius);
@@ -512,6 +516,8 @@ window.POE2_TREE = (() => {
       }
       if (e.pointerType === "mouse") {
         const n = this.nearest(e);
+        const nextHover = n ? n.id : null;
+        if (nextHover !== this.hoverId) { this.hoverId = nextHover; this.draw(); }
         if (n) this.showTip(n); else this.tip.hidden = true;
       }
     }

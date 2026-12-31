@@ -5,10 +5,10 @@
  *   2. Dark readability scrim (only when ascendancy nodes are present)
  *   3. BGTreeActive (4000x4000 @ (0,0), rotated to BASE class start node)
  *   4. BGTree ornate bronze ring (4000x4000 @ (0,0))
- * Dual-theme guard: inside the dark portrait (r < 1150), ascendancy edges
+ * Dual-theme guard: inside the dark portrait (r < 1280), ascendancy edges
  * and unallocated nodes use medallion-specific antique gold/cyan contrast. */
 window.POE2_TREE_CENTER = (() => {
-  const MEDALLION_RADIUS = 1150;
+  const MEDALLION_RADIUS = 1280;
   const START_NODE_TO_CLASS = {
     44683: "shadow",
     47175: "warrior",
@@ -95,7 +95,7 @@ window.POE2_TREE_CENTER = (() => {
       ascStartNodeId: asc.startNodeId || null,
       cx: Number(asc.cx) || 0,
       cy: Number(asc.cy) || 0,
-      scale: Number(asc.scale) || 0.62,
+      scale: Number(asc.scale) || 0.85,
       hasAsc: true,
     };
   }
@@ -269,10 +269,10 @@ window.POE2_TREE_CENTER = (() => {
     }
 
     if (viewer.hasAscNodes) {
-      const scrimR = 1220 * s;
+      const scrimR = 1340 * s;
       const scrim = c.createRadialGradient(ox, oy, 0, ox, oy, scrimR);
       scrim.addColorStop(0, "rgba(10, 12, 18, 0.44)");
-      scrim.addColorStop(880 / 1220, "rgba(10, 12, 18, 0.28)");
+      scrim.addColorStop(1050 / 1340, "rgba(10, 12, 18, 0.28)");
       scrim.addColorStop(1, "rgba(10, 12, 18, 0)");
       c.save();
       c.fillStyle = scrim;
@@ -383,8 +383,10 @@ window.POE2_TREE_CENTER = (() => {
     c.globalAlpha = 1;
   }
 
-  function drawNodes(c, viewer, r, pal, detail, inView, iconImg, dimNormal, dimDark, nodeRadiusFn) {
+  function drawNodes(c, viewer, r, pal, detail, inView, iconImg, dimNormal, dimDark, nodeRadiusFn, focusState) {
     const mp = MEDALLION_PAL, cell = viewer.TD.iconCell, cols = viewer.TD.iconCols;
+    const hoverId = focusState && focusState.hoverId !== undefined ? focusState.hoverId : viewer.hoverId;
+    const focusId = focusState && focusState.focusId !== undefined ? focusState.focusId : viewer.hl;
     const shape = (n, x, y, rad) => {
       c.beginPath();
       if (n.t === "k") {
@@ -449,7 +451,9 @@ window.POE2_TREE_CENTER = (() => {
           c.beginPath(); c.arc(x, y, rad + 12, 0, 7);
           c.globalAlpha = 0.5; c.stroke(); c.globalAlpha = 1;
         }
-        if (med && viewer.scale >= 0.08 && (n.t !== "n" || n.isAscStart))
+        const isFocused = (hoverId != null && n.id === hoverId)
+          || (focusId != null && n.id === focusId);
+        if (med && viewer.scale >= 0.08 && isFocused)
           drawMedallionLabel(c, n, x, y, rad, on, r);
       }
     }
@@ -487,7 +491,7 @@ window.POE2_TREE_CENTER = (() => {
     }
     return {
       centerSpec, nodes, edges, hasAscNodes,
-      ascCenter: hasAscNodes ? { x: 0, y: 0, r: 980 } : null,
+      ascCenter: hasAscNodes ? { x: 0, y: 0, r: 1240 } : null,
       activeAngle: computeActiveAngle(centerSpec, nodes, TD),
     };
   }

@@ -156,13 +156,15 @@ body.generating summary[aria-disabled="true"]{pointer-events:none;opacity:.55}
 
 /* Wide desktop: spend the extra width on equipment/stats and grids
    instead of side margins. Mobile (<=860px) rules above untouched. */
+@media(min-width:1024px){
+ .tree-split{grid-template-columns:minmax(0,1.65fr) minmax(250px,0.85fr)}
+}
 @media(min-width:1500px){
  .panel,.controls,.genbar{padding:24px}
  .sheet-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
  .doll{grid-template-rows:repeat(7,62px) auto;gap:6px;padding:16px}
  .placeholders{grid-template-columns:repeat(4,minmax(0,1fr))}
  .portal-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
- .tree-split{grid-template-columns:minmax(0,1fr) 380px}
 }
 @media(min-width:2100px){
  .portal-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
