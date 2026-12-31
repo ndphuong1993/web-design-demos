@@ -385,9 +385,11 @@
 }
 
 /* Phase 11: Spirit Skill Group Active/Inactive Toggle */
-.wb-gem-head-row{display:flex;align-items:center;gap:6px;min-width:0}
-.wb-gem-head-row .wb-gem-head{flex:1 1 0;min-width:0}
-.wb-gem-spirit-ctrl,.skill-spirit-ctrl{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.wb-gem-head-row{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0}
+.wb-gem-head-row .wb-gem-head{flex:0 0 auto;width:100%;min-width:0}
+.wb-gem-spirit-ctrl{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0;box-sizing:border-box;
+  padding-top:5px;border-top:1px solid color-mix(in oklab,var(--poe-rule) 65%,transparent)}
+.skill-spirit-ctrl{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
 .skill-group-head .skill-spirit-ctrl{margin-left:auto}
 .wb-gem-badge.is-spirit{color:var(--poe-pool-spirit);border-color:color-mix(in oklab,var(--poe-pool-spirit) 45%,var(--poe-rule));
   background:color-mix(in oklab,var(--poe-pool-spirit) 12%,var(--poe-paper-2))}
@@ -418,7 +420,3 @@
 .wb-ov-skill-item.is-disabled .wb-gem-nosup,.skill-group.is-disabled > .sups,
 .skill-group.is-disabled .skill-group-head > :not(.skill-spirit-ctrl){opacity:.58}
 .wb-ov-skill-item.is-disabled .poe-spirit-toggle,.skill-group.is-disabled .poe-spirit-toggle{opacity:1}
-@media(max-width:640px){
-  .wb-gem-head-row{flex-wrap:wrap}
-  .wb-gem-spirit-ctrl{margin-left:auto}
-}
