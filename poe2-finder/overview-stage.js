@@ -123,7 +123,10 @@
     const sc = window.POE2_SHOWCASE_V28 || null;
     const isShowcase = !!(resp && resp.isShowcase);
     const isTopShowcase = !!(isShowcase && row && +row.rank === 1);
-    const audit = isTopShowcase ? (sc && sc.audit) : (window.POE2_LAB && window.POE2_LAB.getState && window.POE2_LAB.getState().audit) || null;
+    const labAudit = (window.POE2_LAB && typeof window.POE2_LAB.getCachedAuditForActive === "function")
+      ? window.POE2_LAB.getCachedAuditForActive(row)
+      : null;
+    const audit = isTopShowcase ? (sc && sc.audit) : labAudit;
     const calcs = (window.POE2_WORKBENCH && window.POE2_WORKBENCH.getLatestConfigEval && (window.POE2_WORKBENCH.getLatestConfigEval() || {}).calcsBreakdown)
       || (isTopShowcase ? (sc && sc.calcsBreakdown) : (row && row.calcsBreakdown) || null);
     return { st, row, resp, sc, isShowcase, audit, calcs };

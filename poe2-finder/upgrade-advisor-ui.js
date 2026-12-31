@@ -186,8 +186,45 @@
     return out;
   }
 
-  function normalizeAdvisorItems(audit) {
+  const isSpiritDeficit = d => !!(d && (d.id === "deficit_spirit_over" || d.kind === "spirit"));
+
+  function liveSpiritState(row) {
+    const sp = (row && row.spirit) || (row && row.inspector && row.inspector.spirit) || null;
+    if (!sp || typeof sp !== "object") return null;
+    const total = Number(sp.total) || 0;
+    const reserved = Number(sp.reserved) || 0;
+    const hasUnres = sp.unreserved !== null && sp.unreserved !== undefined && sp.unreserved !== "";
+    const unreserved = hasUnres ? Number(sp.unreserved) : (total - reserved);
+    if (!total && !reserved && !(Number.isFinite(unreserved) && unreserved < 0)) return null;
+    const isOver = (Number.isFinite(unreserved) && unreserved < 0) || reserved > total;
+    const isOk = !isOver && ((Number.isFinite(unreserved) && unreserved >= 0) || reserved <= total);
+    return { total, reserved, unreserved, isOver, isOk };
+  }
+
+  function makeSpiritDeficit(sp) {
+    const over = Math.max(0, Math.round(sp.reserved - sp.total));
+    return {
+      id: "deficit_spirit_over",
+      kind: "spirit",
+      severity: "critical",
+      title: "Spirit Over-Reserved",
+      detail: `${Math.round(sp.reserved)} / ${Math.round(sp.total)} Spirit reserved (${over} over cap).`,
+      suggestedAction: "Disable an aura/meta/minion skill or add Spirit.",
+    };
+  }
+
+  function applyLiveSpiritDeficits(deficits, row, hasFullAudit) {
+    const list = arr(deficits).filter(Boolean);
+    const sp = liveSpiritState(row);
+    if (!sp) return list;
+    if (sp.isOk) return list.filter(d => !isSpiritDeficit(d));
+    if (sp.isOver && !hasFullAudit && !list.some(isSpiritDeficit)) return [makeSpiritDeficit(sp), ...list];
+    return list;
+  }
+
+  function normalizeAdvisorItems(audit, liveRow) {
     const adv = audit && audit.upgradeAdvisor;
+    const hasFullAudit = !!(audit && audit.isFullAudit !== false && (adv || audit.mode === "pob_audit"));
     const rawItems = adv && Array.isArray(adv.items)
       ? adv.items.map((it, i) => normalizeOneItem(it, i))
       : synthesizeFallbackItems(audit);
@@ -195,10 +232,12 @@
     for (const it of rawItems) {
       if (counts[it.category] != null) counts[it.category] += 1;
     }
-    const deficits = arr(audit && audit.deficits).filter(Boolean);
+    const baseDeficits = arr(audit && audit.deficits).filter(Boolean);
+    const deficits = applyLiveSpiritDeficits(baseDeficits, liveRow || audit, hasFullAudit);
     const critical = deficits.filter(d => d.severity === "critical" || d.severity === "warning");
     const opportunities = deficits.filter(d => d.severity === "opportunity");
-    const deficitCount = (adv && Number.isFinite(+adv.deficitCount)) ? +adv.deficitCount : critical.length;
+    const deficitChanged = deficits.length !== baseDeficits.length;
+    const deficitCount = (!deficitChanged && adv && Number.isFinite(+adv.deficitCount)) ? +adv.deficitCount : critical.length;
     const opportunityCount = (adv && Number.isFinite(+adv.opportunityCount)) ? +adv.opportunityCount : opportunities.length;
     const recommendedPreset = normPreset(
       (adv && adv.recommendedPreset) || (critical.length ? "fix_deficits" : "balanced")
@@ -206,7 +245,7 @@
     return {
       defaultPreset: normPreset((adv && adv.defaultPreset) || "balanced"),
       recommendedPreset,
-      hasCriticalDeficits: !!(adv ? adv.hasCriticalDeficits : critical.some(d => d.severity === "critical")),
+      hasCriticalDeficits: !!(deficitChanged ? critical.some(d => d.severity === "critical") : (adv ? adv.hasCriticalDeficits : critical.some(d => d.severity === "critical"))),
       deficitCount,
       opportunityCount,
       deficits,
@@ -350,14 +389,21 @@
 
   function detectLiveDeficits(activeRow, cachedAudit) {
     if (cachedAudit) {
-      const m = normalizeAdvisorItems(cachedAudit);
+      const m = normalizeAdvisorItems(cachedAudit, activeRow);
       return {
         count: m.deficitCount,
         shortText: m.critical.slice(0, 2).map(d => d.title).join(" · "),
+        deficits: m.deficits,
       };
     }
-    if (!activeRow) return { count: 0, shortText: "" };
+    if (!activeRow) return { count: 0, shortText: "", deficits: [] };
     const lows = [];
+    const deficits = [];
+    const sp = liveSpiritState(activeRow);
+    if (sp && sp.isOver) {
+      deficits.push(makeSpiritDeficit(sp));
+      lows.push(`Spirit ${Math.round(sp.reserved)}/${Math.round(sp.total)}`);
+    }
     const ovRes = (activeRow.inspector && activeRow.inspector.overcapResists)
       || (activeRow.calcsBreakdown && activeRow.calcsBreakdown.defences && activeRow.calcsBreakdown.defences.resists)
       || null;
@@ -376,7 +422,7 @@
         if (Number.isFinite(v) && v < 75) lows.push(`${names[i]} ${Math.round(v)}%`);
       }
     }
-    return { count: lows.length, shortText: lows.join(", ") };
+    return { count: lows.length, shortText: lows.join(", "), deficits };
   }
 
   function renderOverviewStrip(hostEl, ctx) {
@@ -390,19 +436,19 @@
       return;
     }
     hostEl.hidden = false;
+    const model = cachedAudit ? normalizeAdvisorItems(cachedAudit, activeRow) : null;
     const liveDef = detectLiveDeficits(activeRow, cachedAudit);
-    const activePreset = cachedAudit ? normalizeAdvisorItems(cachedAudit).recommendedPreset : "balanced";
+    const activePreset = model ? model.recommendedPreset : "balanced";
     const presetPills = PRESETS.map(p => {
       const badge = p.key === "fix_deficits" && liveDef.count > 0
         ? `<span class="lab-preset-badge">${liveDef.count}</span>`
         : "";
-      const rec = cachedAudit && p.key === activePreset ? " is-recommended" : "";
+      const rec = model && p.key === activePreset ? " is-recommended" : "";
       return `<button type="button" class="wb-ov-upg-pill${rec}${p.key === "fix_deficits" && liveDef.count > 0 ? " has-deficit" : ""}" data-ov-upg-preset="${p.key}">${esc(p.label)}${badge}</button>`;
     }).join("");
 
     let tailHTML = "";
-    if (cachedAudit) {
-      const model = normalizeAdvisorItems(cachedAudit);
+    if (model) {
       const top = model.items.slice()
         .sort((a, b) => scoreItemForPreset(b, activePreset) - scoreItemForPreset(a, activePreset))
         .slice(0, 3);
@@ -490,6 +536,7 @@
     bindLabUpgradeEvents,
     bindOverviewStripEvents,
     normalizeAdvisorItems,
+    detectLiveDeficits,
     scoreItemForPreset,
   };
 })();

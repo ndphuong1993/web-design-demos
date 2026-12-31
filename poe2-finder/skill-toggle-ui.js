@@ -136,9 +136,17 @@
       if (ctx.ac.enemyIsBoss != null) payload.enemyIsBoss = ctx.ac.enemyIsBoss;
       if (ctx.ac.enemyLevel != null) payload.enemyLevel = ctx.ac.enemyLevel;
       if (Array.isArray(ctx.ac.customMods)) payload.customMods = ctx.ac.customMods;
-      if (ctx.ac.mainSkill) payload.mainSkill = ctx.ac.mainSkill;
+      if (ctx.ac.mainSkill) {
+        const disabledOff = new Set(batch.filter(([, en]) => !en).map(([idx]) => idx));
+        const norm = s => String(s || "").trim().toLowerCase();
+        const acNorm = norm(ctx.ac.mainSkill);
+        const groups = ctx.row && Array.isArray(ctx.row.skillGroups) ? ctx.row.skillGroups : [];
+        const offMatch = disabledOff.has(Number(ctx.ac.mainSkill)) || groups.some((g, gi) =>
+          disabledOff.has(groupIndexOf(g, gi))
+          && (norm(g && g.name) === acNorm || norm(g && g.gems && g.gems[0] && g.gems[0].name) === acNorm));
+        if (!offMatch) payload.mainSkill = ctx.ac.mainSkill;
+      }
     }
-    if (!payload.mainSkill && ctx.row && ctx.row.mainSkill) payload.mainSkill = ctx.row.mainSkill;
 
     const myGen = generation;
     inFlight = true;

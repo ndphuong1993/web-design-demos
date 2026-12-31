@@ -21,14 +21,23 @@
 
   const labState = {
     pobCode: "", calcRequest: null, sourceLabel: "", objective: "balanced",
-    audit: null, auditSig: "", auditTreeFor: null, auditBusy: false,
+    audit: null, auditSig: "", auditTreeFor: null, auditBusy: false, pendingAudit: false,
     auditStatus: "", auditStatusKind: "", selectedSlot: "Weapon 1", labTab: "upgrades",
     upgMetric: "balanced", upgKind: "all", scaleMode: "roll", scaleMetric: "ehp", heatmapOn: true,
     checker: { slot: "Auto-Detect", itemText: "", busy: false, error: "", result: null },
     market: { league: LEAGUES[0], budgetDiv: 5, slots: [], busy: false, error: "", result: null },
   };
   const AUDIT_CACHE_MAX = 10, auditCache = new Map();
-  let inFlightSig = "", inFlightPromise = null;
+  let inFlightSig = "", inFlightPromise = null, auditEverRun = false;
+  const isLabTabActive = () => !!(window.POE2_SHELL && window.POE2_SHELL.getView && window.POE2_SHELL.getView() === "lab");
+  const isFullAudit = a => !!(a && a.isFullAudit !== false && (a.isFullAudit === true || a.upgradeAdvisor || a.mode === "pob_audit"));
+  const currentSig = () => buildSignature(activeSourcePayload());
+  function visibleAudit() {
+    const a = labState.audit;
+    if (!a) return null;
+    const cur = currentSig();
+    return (isFullAudit(a) && cur && labState.auditSig !== cur) ? null : a;
+  }
   const presetToObj = p => ({ damage: "dps", dps: "dps", survival: "ehp", ehp: "ehp", fix_deficits: "fix_deficits" }[String(p || "").toLowerCase()] || "balanced");
   const objToPreset = o => ({ dps: "damage", damage: "damage", ehp: "survival", survival: "survival", fix_deficits: "fix_deficits" }[String(o || "").toLowerCase()] || "balanced");
   function fnv1aHash(str) {
@@ -163,7 +172,7 @@
 
   function syncHeatmap() {
     if (!window.POE2_TREE || !window.POE2_TREE.setHeatmapData) return;
-    const pp = labState.audit && labState.audit.passivePower;
+    const a = visibleAudit(), pp = a && a.passivePower;
     window.POE2_TREE.setHeatmapData(pp ? {
       enabled: labState.heatmapOn,
       upgrades: arr(pp.upgrades),
@@ -172,7 +181,7 @@
   }
 
   function doctorBarHTML() {
-    const a = labState.audit;
+    const a = visibleAudit();
     const s = (a && a.summary) || {};
     const summaryTitle = [s.className, cleanAsc(s.ascendancyName || s.ascendancy)].filter(Boolean).join(" / ")
       || s.mainSkillLabel || "Imported Build";
@@ -263,7 +272,7 @@
   function renderLabTree(force) {
     const mount = document.getElementById("labTreeMount");
     if (!mount) return;
-    const a = labState.audit;
+    const a = visibleAudit();
     const treeRow = toTreeRow(a);
     if (!a || !treeRow) {
       labState.auditTreeFor = null;
@@ -298,7 +307,7 @@
     const root = document.getElementById("labWorkspace");
     if (!root) return;
     const PD = window.POE2_PAPERDOLL_UI;
-    const a = labState.audit;
+    const a = visibleAudit();
     let body = "";
     if (a && PD) {
       const chkOpen = (labState.checker.itemText || labState.checker.result || labState.checker.error || labState.checker.busy) ? " open" : "";
@@ -327,14 +336,16 @@
   }
 
   async function runAudit(overridePayload) {
-    const payload = overridePayload || activeSourcePayload();
+    const silent = !!(overridePayload && overridePayload.silent && !overridePayload.pobCode && !overridePayload.calcRequest);
+    const payload = (!silent && overridePayload) ? overridePayload : activeSourcePayload();
     if (!payload) {
-      labState.auditStatus = "Paste a PoB2 export code or open a generated Finder build first.";
-      labState.auditStatusKind = "error"; renderLab(); return null;
+      if (!silent) { labState.auditStatus = "Paste a PoB2 export code or open a generated Finder build first."; labState.auditStatusKind = "error"; renderLab(); }
+      return null;
     }
     const sig = buildSignature(payload);
     if (inFlightSig === sig && inFlightPromise) return inFlightPromise;
-    if (labState.auditBusy) return null;
+    if (labState.auditBusy) { if (sig && sig !== inFlightSig) labState.pendingAudit = true; return null; }
+    auditEverRun = true;
     labState.auditBusy = true; labState.auditStatus = "Starting PoB Doctor audit…"; labState.auditStatusKind = "busy";
     renderLab();
     inFlightSig = sig;
@@ -342,23 +353,29 @@
       try {
         const res = await window.POE2_API.startPobAudit(Object.assign({ objective: labState.objective }, payload), {
           onProgress: (snap, sec) => {
+            if (sig !== currentSig()) return;
             labState.auditStatus = `PoB Doctor ${(snap && (snap.state || snap.status)) || "running"}… ${sec}s elapsed`;
             const el = document.querySelector("#labWorkspace .lab-status");
             if (el) el.textContent = labState.auditStatus;
           },
         });
-        applyAudit(res, sig, "PoB Doctor audit ready.");
+        if (res) cacheSet(sig, res);
+        if (sig === currentSig()) applyAudit(res, sig, "PoB Doctor audit ready.");
         return res;
       } catch (e) {
-        labState.auditStatus = `Audit failed: ${e && e.message || e}`; labState.auditStatusKind = "error";
+        if (sig === currentSig()) { labState.auditStatus = `Audit failed: ${e && e.message || e}`; labState.auditStatusKind = "error"; }
         return null;
       } finally {
-        labState.auditBusy = false; inFlightSig = ""; inFlightPromise = null; renderLab();
+        labState.auditBusy = false; inFlightSig = ""; inFlightPromise = null;
+        const follow = labState.pendingAudit; labState.pendingAudit = false;
+        renderLab();
+        if (follow && !getCachedAuditForActive() && (isLabTabActive() || auditEverRun)) {
+          queueMicrotask(() => { if (!labState.auditBusy && !getCachedAuditForActive()) runAudit({ silent: true }); });
+        }
       }
     })();
     return inFlightPromise;
   }
-  const isFullAudit = a => !!(a && (a.upgradeAdvisor || a.mode === "pob_audit"));
   function ensureAudit(opts) {
     const o = opts || {};
     if (o.preset) { labState.upgMetric = objToPreset(o.preset); labState.objective = presetToObj(o.preset); }
@@ -382,7 +399,7 @@
     const sig = buildSignature(payload);
     if (sig && auditCache.has(sig)) return cacheGet(sig);
     if (sig && isFullAudit(labState.audit) && labState.auditSig === sig) return labState.audit;
-    return (!row && isFullAudit(labState.audit)) ? labState.audit : null;
+    return null;
   }
   function openWithPreset(preset) {
     const p = objToPreset(preset);
@@ -445,7 +462,7 @@
     if (go) go.onclick = () => ensureAudit({ force: true });
     if (rst) rst.onclick = () => {
       Object.assign(labState, { pobCode: "", calcRequest: null, sourceLabel: "",
-        audit: null, auditSig: "", auditStatus: "", auditStatusKind: "" });
+        audit: null, auditSig: "", pendingAudit: false, auditStatus: "", auditStatusKind: "" });
       labState.checker.result = null; labState.market.result = null;
       syncHeatmap(); renderLab();
     };
@@ -536,31 +553,34 @@
     labState.sourceLabel = o.label || row.characterName || row.label || row.ascendancy || "Imported Build";
     labState.auditTreeFor = null; labState.checker.result = null; labState.checker.error = "";
     labState.market.result = null; labState.market.error = "";
-    const sig = buildSignature(activeSourcePayload());
+    const nextSig = buildSignature(activeSourcePayload());
+    const sigChanged = nextSig !== labState.auditSig;
     if (o.audit) {
-      applyAudit(o.audit, sig, "PoB Doctor audit ready.");
-    } else if (sig && auditCache.has(sig)) {
-      applyAudit(cacheGet(sig), sig, "Loaded cached PoB Doctor audit (0ms).");
-    } else if (o.inspector) {
-      labState.auditSig = sig;
-      labState.audit = {
-        summary: { className: row.className || "", ascendancyName: cleanAsc(row.ascendancy),
-          level: row.level || 90, mainSkillLabel: row.mainSkill || "Imported Skill",
-          fullDPS: row.fullDPS || 0, totalEHP: row.totalEHP || 0 },
-        inspector: o.inspector, calcsBreakdown: o.calcsBreakdown || row.calcsBreakdown || null,
-        slotBreakdown: arr(o.slotBreakdown), passivePower: o.passivePower || null, supportUpgrades: arr(o.supportUpgrades),
-      };
-      labState.auditStatus = labState.pobCode ? "External build synced — analyzing when opening Lab." : "";
-      labState.auditStatusKind = labState.pobCode ? "ok" : "";
-    } else {
-      labState.audit = null; labState.auditSig = "";
-      labState.auditStatus = labState.pobCode ? "External build synced — click Analyze Build in Lab for full audit." : "";
-      labState.auditStatusKind = labState.pobCode ? "ok" : "";
+      labState.pendingAudit = false;
+      applyAudit(o.audit, nextSig, "PoB Doctor audit ready.");
+    } else if (sigChanged || !isFullAudit(labState.audit)) {
+      const cached = nextSig ? cacheGet(nextSig) : null;
+      if (cached) {
+        applyAudit(cached, nextSig, "Loaded cached PoB Doctor audit (0ms).");
+      } else {
+        labState.auditSig = "";
+        labState.audit = o.inspector ? {
+          isFullAudit: false,
+          summary: { className: row.className || "", ascendancyName: cleanAsc(row.ascendancy),
+            level: row.level || 90, mainSkillLabel: row.mainSkill || "Imported Skill",
+            fullDPS: row.fullDPS || 0, totalEHP: row.totalEHP || 0 },
+          inspector: o.inspector, calcsBreakdown: o.calcsBreakdown || row.calcsBreakdown || null,
+          slotBreakdown: arr(o.slotBreakdown), passivePower: o.passivePower || null, supportUpgrades: arr(o.supportUpgrades),
+        } : null;
+        if (labState.auditBusy && sigChanged && nextSig) labState.pendingAudit = true;
+        labState.auditStatus = labState.pobCode
+          ? (labState.auditBusy ? "Build updated — queued for PoB Doctor audit." : (o.inspector ? "External build synced — analyzing when opening Lab." : "External build synced — click Analyze Build in Lab for full audit."))
+          : "";
+        labState.auditStatusKind = labState.pobCode ? (labState.auditBusy ? "busy" : "ok") : "";
+      }
     }
     syncHeatmap(); renderLab();
-    if (window.POE2_SHELL && window.POE2_SHELL.getView && window.POE2_SHELL.getView() === "lab" && !o.audit && !auditCache.has(sig)) {
-      ensureAudit({ force: false });
-    }
+    if (isLabTabActive() && !o.audit && !auditCache.has(nextSig)) ensureAudit({ force: false });
   }
 
   document.addEventListener("poe2:tab-change", e => {
@@ -569,6 +589,6 @@
   document.addEventListener("DOMContentLoaded", () => renderLab());
   window.POE2_LAB = {
     openFromFinderRow, setExternalBuild, runAudit, ensureAudit, openWithPreset,
-    getCachedAuditForActive, buildSignature, renderLab, getState: () => labState,
+    getCachedAuditForActive, getVisibleAudit: visibleAudit, buildSignature, renderLab, getState: () => labState,
   };
 })();
