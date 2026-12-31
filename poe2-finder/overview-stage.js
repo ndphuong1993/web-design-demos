@@ -371,9 +371,14 @@
     const infoMap = window.POE2_SUPPORT_INFO || null;
 
     const DHas = (cat, name) => !!(name && window.POE2_DATA && window.POE2_DATA.icons && window.POE2_DATA.icons[cat] && window.POE2_DATA.icons[cat][name]);
+    const ST = window.POE2_SKILL_TOGGLE || null;
+    const isSpirit = g => (ST && typeof ST.isSpiritGroup === "function") ? ST.isSpiritGroup(g) : Boolean(g && g.source !== "Default Attack" && (g.isSpirit === true || Number(g.spiritReserved) > 0));
     const cards = groups.map((g, gi) => {
       const gems = arr(g.gems), primary = gems[0] || { name: g.name, level: 20, quality: 0 };
       const gName = g.name || primary.name || ("Skill " + (gi + 1));
+      const gIdx = Number.isInteger(g && g.index) && g.index >= 1 ? g.index : (gi + 1);
+      const spiritGrp = isSpirit(g);
+      const effEnabled = ST ? ST.getEffectiveEnabled(gIdx, g.enabled !== false) : (g.enabled !== false);
       const isMain = primary.name === main || gName === main, gDps = dpsMap[primary.name] ?? dpsMap[gName];
       const supports = gems.length > 1 ? gems.slice(1) : arr(g.supports).map(s => ({ name: s, level: 1, quality: 0 }));
       const aKey = `g${gi}-a`;
@@ -386,8 +391,10 @@
         const lvlQ = sg.level != null ? `${sg.level}${sg.quality ? "/" + sg.quality : ""}` : "";
         return `<li class="wb-gem-branch is-${attr}"><button type="button" class="wb-gem-node" data-ov-gem="${sKey}" title="${esc(sName)}">${iconHtml(isActiveNested ? "skills" : "supports", sName, 22, "wb-gem-ico")}<span class="wb-gem-name">${esc(sName)}</span><span class="wb-attr-dot is-${attr}" aria-hidden="true"></span>${lvlQ ? `<span class="wb-gem-lvl">${esc(lvlQ)}</span>` : ""}</button></li>`;
       }).join("");
-      const badge = isMain ? `<span class="wb-gem-badge is-primary">★ Primary</span>` : (gDps != null ? `<span class="wb-gem-badge">${num(gDps)} DPS</span>` : (g.spiritReserved ? `<span class="wb-gem-badge">${num(g.spiritReserved)} Sp</span>` : ""));
-      return `<article class="wb-gem-card${isMain ? " is-primary" : ""}"><button type="button" class="wb-gem-head" data-ov-gem="${aKey}" title="${esc(primary.name || gName)}">${iconHtml("skills", primary.name || gName, 26, "wb-gem-ico")}<span class="wb-gem-head-txt"><b>${esc(primary.name || gName)}</b><small>Lv.${esc(primary.level ?? 20)}${primary.quality ? " · Q" + esc(primary.quality) + "%" : ""}</small></span>${badge}</button>${supRows ? `<ul class="wb-gem-tree">${supRows}</ul>` : `<div class="wb-gem-nosup">No supports socketed</div>`}</article>`;
+      const badge = isMain ? `<span class="wb-gem-badge is-primary">★ Primary</span>` : (gDps != null ? `<span class="wb-gem-badge">${num(gDps)} DPS</span>` : "");
+      const spOrig = Number(g.spiritReserved) || 0, spNow = effEnabled ? spOrig : 0;
+      const spiritCtrl = spiritGrp ? `<span class="wb-gem-spirit-ctrl"><span class="wb-gem-badge is-spirit" data-spirit-val="${gIdx}" data-spirit-orig="${spOrig}">${spNow} Spirit</span>${ST ? ST.renderToggleBtnHTML(g, gi) : ""}</span>` : "";
+      return `<article class="wb-gem-card wb-ov-skill-item${isMain ? " is-primary" : ""}${effEnabled ? "" : " is-disabled"}" data-spirit-card="${gIdx}"><div class="wb-gem-head-row"><button type="button" class="wb-gem-head" data-ov-gem="${aKey}" title="${esc(primary.name || gName)}">${iconHtml("skills", primary.name || gName, 26, "wb-gem-ico")}<span class="wb-gem-head-txt"><b>${esc(primary.name || gName)}</b><small>Lv.${esc(primary.level ?? 20)}${primary.quality ? " · Q" + esc(primary.quality) + "%" : ""}</small></span>${badge}</button>${spiritCtrl}</div>${supRows ? `<ul class="wb-gem-tree">${supRows}</ul>` : `<div class="wb-gem-nosup">No supports socketed</div>`}</article>`;
     }).join("");
 
     host.innerHTML = `<div class="wb-ov-block-head" style="margin-bottom:8px"><span>Skills (${groups.length} groups)</span><button type="button" class="wb-ov-link-btn" data-ov-act="skills">Full skills tab</button></div><div class="wb-gem-grid">${cards || `<div class="wb-ov-empty-note">No skill groups reported.</div>`}</div>`;

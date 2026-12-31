@@ -552,9 +552,22 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
   else wire();
 
+  function updateRosterPob(prevCode, nextCode, row) {
+    if (!prevCode || !nextCode) return false;
+    const list = readRoster();
+    let changed = false;
+    const next = list.map(x => {
+      if (x.pobCode !== prevCode) return x;
+      changed = true;
+      return Object.assign({}, x, { pobCode: nextCode, fullDPS: row && Number(row.fullDPS) || x.fullDPS, totalEHP: row && Number(row.totalEHP) || x.totalEHP, savedAt: Date.now() });
+    });
+    if (changed) writeRoster(next);
+    return changed;
+  }
+
   window.POE2_IMPORTER = {
     openImport, closeImport, openRoster, closeRoster, importBuild, hydrateRow,
-    saveCurrentSnapshot, loadRosterEntry, getRoster: readRoster, shareActiveBuild,
+    saveCurrentSnapshot, loadRosterEntry, getRoster: readRoster, updateRosterPob, shareActiveBuild,
     equipQuickCheckItem, decompressPobCode, compressXmlToPobCode, detectInputKind,
   };
 })();

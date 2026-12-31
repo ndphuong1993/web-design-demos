@@ -75,7 +75,16 @@ var dict={
 "Prioritize Fixes":"Ưu tiên sửa","Focus on Tree":"Xem trên cây","Find Slot Upgrade":"Tìm nâng cấp ô",
 "Open Full Lab":"Mở full Lab","Critical":"Nghiêm trọng","Warning":"Cảnh báo","Notable":"Notable",
 "Keystone":"Keystone","Support":"Hỗ trợ","Anoint":"Anoint","Jewel":"Jewel","Rune Fix":"Sửa Rune",
-"Spirit":"Spirit","Optimization opportunities":"Cơ hội tối ưu","Click a preset to run PoB2 upgrade simulation":"Chọn một preset để chạy mô phỏng nâng cấp PoB2"};
+"Spirit":"Spirit","Optimization opportunities":"Cơ hội tối ưu","Click a preset to run PoB2 upgrade simulation":"Chọn một preset để chạy mô phỏng nâng cấp PoB2",
+"Toggle Spirit reservation active or inactive in PoB calculation":"Bật hoặc tắt kỹ năng giữ chỗ Spirit khi tính toán PoB",
+"Recalculating Spirit...":"Đang tính lại Spirit..."};
+var keyDict={
+  skillSpiritActive:{en:"Active",vi:"Đang bật"},
+  skillSpiritInactive:{en:"Inactive",vi:"Đang tắt"},
+  skillSpiritToggleTip:{en:"Toggle Spirit reservation active or inactive in PoB calculation",vi:"Bật hoặc tắt kỹ năng giữ chỗ Spirit khi tính toán PoB"},
+  skillSpiritSyncing:{en:"Recalculating Spirit...",vi:"Đang tính lại Spirit..."}
+};
+function t(key){var e=keyDict[key];return e?(e[lang]||e.en):key;}
 var lang=defaultLang;
 try{lang=localStorage.getItem('poe2-finder-lang')||defaultLang}catch(e){}
 if(lang!=='vi')lang='en';
@@ -103,7 +112,8 @@ function walk(root){
 }
 function setLang(next){lang=next==='vi'?'vi':'en';
   try{localStorage.setItem('poe2-finder-lang',lang)}catch(e){}
-  walk(document.body);}
+  walk(document.body);
+  try{document.dispatchEvent(new CustomEvent('poe2:lang-change',{detail:{lang:lang}}));}catch(e){}}
 document.addEventListener('click',function(e){
   if(e.target.closest&&e.target.closest('#langToggle,#langToggleMobile'))
     setLang(lang==='vi'?'en':'vi');});
@@ -111,7 +121,7 @@ var pending=false;
 new MutationObserver(function(){if(lang!=='vi'||pending)return;pending=true;
   requestAnimationFrame(function(){pending=false;walk(document.body)});})
   .observe(document.documentElement,{childList:true,subtree:true});
-window.POE2_I18N={setLang:setLang,getLang:function(){return lang},apply:function(){walk(document.body)}};
+window.POE2_I18N={setLang:setLang,getLang:function(){return lang},t:t,apply:function(){walk(document.body)}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){walk(document.body)});
 else walk(document.body);
 })();

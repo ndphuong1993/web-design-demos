@@ -186,6 +186,27 @@
     return data;
   }
 
+  async function togglePobSkills(payload, opts) {
+    const body = {
+      toggles: Array.isArray(payload && payload.toggles) ? payload.toggles : [],
+    };
+    if (payload && payload.pobCode) body.pobCode = String(payload.pobCode).trim();
+    if (payload && payload.calcRequest) body.calcRequest = payload.calcRequest;
+    if (payload && payload.config != null) body.config = payload.config;
+    if (payload && payload.enemyIsBoss != null) body.enemyIsBoss = payload.enemyIsBoss;
+    if (payload && payload.enemyLevel != null) body.enemyLevel = payload.enemyLevel;
+    if (payload && payload.customMods != null) body.customMods = payload.customMods;
+    if (payload && payload.mainSkill != null) body.mainSkill = payload.mainSkill;
+    const { res, data } = await postJson("/public/pob-toggle-skill", body, opts);
+    if (res.status === 429) {
+      const wait = Number(data.retryAfterSeconds) || 10;
+      throw new Error((data.error || "Rate limit exceeded") + ` — retry in ${wait}s.`);
+    }
+    if (!res.ok || (data && data.ok === false))
+      throw new Error((data && (data.error || data.message)) || `HTTP ${res.status}`);
+    return data;
+  }
+
   const api = {
     POLL_MS,
     resolveEndpoint,
@@ -195,6 +216,7 @@
     evalPobConfig,
     inspectPobBuild,
     swapPobItem,
+    togglePobSkills,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.POE2_API = api;

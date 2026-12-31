@@ -111,12 +111,17 @@
     const groups = arr(row && row.skillGroups);
     if (!groups.length) return "";
     const icon = iconFn || (() => "");
+    const ST = (typeof window !== "undefined" && window.POE2_SKILL_TOGGLE) || null;
+    const isSpirit = g => (ST && typeof ST.isSpiritGroup === "function") ? ST.isSpiritGroup(g) : Boolean(g && g.source !== "Default Attack" && (g.isSpirit === true || Number(g.spiritReserved) > 0));
     return `<h3>Skill groups (top candidate)</h3>` + (MECH ? MECH.skillsHTML(row) : "")
       + groups.map((g, gi) => {
         const gems = arr(g.gems), gem = gems[0] || {};
+        const gIdx = Number.isInteger(g && g.index) && g.index >= 1 ? g.index : (gi + 1);
+        const spiritGrp = isSpirit(g);
+        const effEnabled = ST ? ST.getEffectiveEnabled(gIdx, g.enabled !== false) : (g.enabled !== false);
         const meta = [gem.level !== undefined ? `Level ${esc(gem.level)}` : "",
           gem.quality !== undefined ? `Quality ${esc(gem.quality)}%` : "",
-          g.role ? esc(g.role) : "", g.enabled === false ? "disabled in this candidate" : ""].filter(Boolean).join(" · ");
+          g.role ? esc(g.role) : "", (!spiritGrp && g.enabled === false) ? "disabled in this candidate" : ""].filter(Boolean).join(" · ");
         const supGems = gems.slice(1);
         const supNames = supGems.length ? supGems.map(s => s.name) : arr(g.supports);
         const sups = supNames.map((s, si) => {
@@ -129,11 +134,13 @@
             <span class="socket-ring">${icon("supports", s, 30)}</span><span>${esc(s)}${lvl}</span>${OPT ? OPT.supportGainPillHTML(row, s) : ""}${window.POE2_SUPPORT_WARNINGS ? window.POE2_SUPPORT_WARNINGS.badgeHTML(s) : ""}</button>`;
         }).join("");
         const dim = view && view !== "both" && WS && !WS.badgeOf(g).sets.includes(view === "set1" ? 1 : view === "set3" ? 3 : 2);
-        return `<div class="group result-group${dim ? " ws-dim" : ""}">
-          <div class="gmain">${icon("skills", g.name, 44)}
+        const spOrig = Number(g.spiritReserved) || 0, spNow = effEnabled ? spOrig : 0;
+        const spiritCtrl = spiritGrp ? `<span class="skill-spirit-ctrl"><span class="stat-chip skill-spirit-chip" data-spirit-val="${gIdx}" data-spirit-orig="${esc(spOrig)}" title="reserves ${esc(spNow)} Spirit">${esc(spNow)} Spirit</span>${ST ? ST.renderToggleBtnHTML(g, gi) : ""}</span>` : "";
+        return `<div class="group result-group skill-group${dim ? " ws-dim" : ""}${effEnabled ? "" : " is-disabled"}" data-spirit-card="${gIdx}">
+          <div class="gmain skill-group-head">${icon("skills", g.name, 44)}
             <div><div class="gname">${esc(g.name)} ${WS ? WS.badgeHTML(g) : ""} ${MECH ? MECH.engageBadgeHTML(row, g.name) : ""}</div>
             <div class="gmeta">${meta}</div></div>
-            ${g.spiritReserved ? `<span class="stat-chip" title="reserves ${esc(g.spiritReserved)} Spirit">${esc(g.spiritReserved)} Spirit</span>` : ""}
+            ${spiritCtrl}
           </div>
           <div class="sups socket-row">${sups || `<span class="note">no supports socketed</span>`}</div>
           <div class="support-card-host" data-host="${gi}"></div>
