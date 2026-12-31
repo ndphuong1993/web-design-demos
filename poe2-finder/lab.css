@@ -227,30 +227,31 @@
 
 /* Phase 10: Preset-Driven Upgrade Advisor (Solved Exile Parity+) */
 .lab-deficit-strip{display:grid;gap:8px;margin-bottom:12px;padding:10px 12px;border-radius:8px;
+  box-sizing:border-box;max-width:100%;min-width:0;
   border:1px solid color-mix(in srgb,var(--poe-bad) 45%,var(--poe-rule));
   border-left:3px solid var(--poe-bad);
   background:color-mix(in srgb,var(--poe-bad) 8%,var(--poe-paper-1))}
 .lab-deficit-strip.is-opps-only{border-color:color-mix(in srgb,var(--poe-accent) 45%,var(--poe-rule));
   border-left-color:var(--poe-accent);
   background:color-mix(in srgb,var(--poe-accent) 7%,var(--poe-paper-1))}
-.lab-deficit-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.lab-deficit-head{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:space-between;min-width:0}
 .lab-deficit-heading{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;
   text-transform:uppercase;letter-spacing:.05em;color:var(--poe-ink)}
 .lab-deficit-strip.has-critical .lab-deficit-heading{color:var(--poe-bad)}
-.lab-deficit-cta{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 10px;
+.lab-deficit-cta{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:3px 8px;
   border-radius:6px;border:1px solid var(--poe-bad);background:var(--poe-bad);
-  color:var(--poe-on-accent);font-size:12px;font-weight:700;cursor:pointer;
-  transition:opacity .15s,transform .15s}
+  color:var(--poe-on-accent);font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;
+  max-width:100%;transition:opacity .15s,transform .15s}
 .lab-deficit-cta:hover{opacity:.9}
-.lab-deficit-item{display:flex;gap:8px;align-items:flex-start;font-size:12.5px}
+.lab-deficit-item{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;min-width:0;max-width:100%;box-sizing:border-box}
 .lab-deficit-sev{flex:none;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:800;
   text-transform:uppercase;letter-spacing:.04em;
   background:color-mix(in srgb,var(--poe-bad) 18%,transparent);color:var(--poe-bad)}
 .lab-deficit-item.is-warning .lab-deficit-sev{
   background:color-mix(in srgb,var(--poe-unique) 18%,transparent);color:var(--poe-unique)}
-.lab-deficit-copy{display:grid;gap:1px;min-width:0}
-.lab-deficit-copy strong{color:var(--poe-ink);font-size:12.5px}
-.lab-deficit-copy span,.lab-deficit-copy small{color:var(--poe-ink-2);font-size:12px}
+.lab-deficit-copy{display:grid;gap:1px;min-width:0;flex:1 1 0;overflow-wrap:break-word;word-break:break-word}
+.lab-deficit-copy strong{color:var(--poe-ink);font-size:12.5px;overflow-wrap:break-word}
+.lab-deficit-copy span,.lab-deficit-copy small,.lab-deficit-action,.lab-deficit-detail{color:var(--poe-ink-2);font-size:12px;min-width:0;overflow-wrap:break-word;word-break:break-word}
 .lab-opp-row{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}
 .lab-opp-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
   font-size:11.5px;font-weight:600;color:var(--poe-accent);
@@ -258,19 +259,21 @@
   background:var(--poe-accent-soft)}
 
 .lab-preset-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+  box-sizing:border-box;max-width:100%;min-width:0;
   padding:4px;margin-bottom:8px;border-radius:8px;border:1px solid var(--poe-rule);
   background:var(--poe-well)}
-.lab-preset-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  min-height:34px;padding:5px 8px;border:1px solid transparent;border-radius:6px;
-  background:transparent;color:var(--poe-ink-2);font-size:12.5px;font-weight:700;cursor:pointer;
+.lab-preset-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-height:34px;min-width:0;padding:6px 6px;border:1px solid transparent;border-radius:6px;
+  background:transparent;color:var(--poe-ink-2);font-size:0.76rem;font-weight:700;cursor:pointer;
+  white-space:nowrap;overflow:hidden;
   transition:background-color .15s,border-color .15s,color .15s}
 .lab-preset-btn:hover{color:var(--poe-ink);background:var(--poe-paper-2)}
 .lab-preset-btn[aria-pressed="true"]{background:var(--poe-accent);border-color:var(--poe-accent);
   color:var(--poe-on-accent)}
 .lab-preset-btn.has-deficit[aria-pressed="false"]{color:var(--poe-bad)}
-.lab-preset-badge{display:inline-flex;align-items:center;justify-content:center;min-width:17px;
-  height:17px;padding:0 5px;border-radius:999px;background:var(--poe-bad);
-  color:var(--poe-on-accent);font-size:10.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.lab-preset-badge{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:15px;
+  height:15px;padding:0 4px;border-radius:999px;background:var(--poe-bad);
+  color:var(--poe-on-accent);font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
 .lab-preset-btn[aria-pressed="true"] .lab-preset-badge{background:var(--poe-paper-1);color:var(--poe-bad)}
 
 .lab-cat-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
