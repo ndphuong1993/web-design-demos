@@ -20,25 +20,58 @@
     || ["Conquerors of Wraeclast", "HC Conquerors of Wraeclast", "Standard", "Hardcore"];
 
   const labState = {
-    pobCode: "",
-    calcRequest: null,
-    sourceLabel: "",
-    objective: "balanced",
-    audit: null,
-    auditTreeFor: null,
-    auditBusy: false,
-    auditStatus: "",
-    auditStatusKind: "",
-    selectedSlot: "Weapon 1",
-    labTab: "upgrades",
-    upgMetric: "balanced",
-    upgKind: "all",
-    scaleMode: "roll",
-    scaleMetric: "ehp",
-    heatmapOn: true,
+    pobCode: "", calcRequest: null, sourceLabel: "", objective: "balanced",
+    audit: null, auditSig: "", auditTreeFor: null, auditBusy: false,
+    auditStatus: "", auditStatusKind: "", selectedSlot: "Weapon 1", labTab: "upgrades",
+    upgMetric: "balanced", upgKind: "all", scaleMode: "roll", scaleMetric: "ehp", heatmapOn: true,
     checker: { slot: "Auto-Detect", itemText: "", busy: false, error: "", result: null },
     market: { league: LEAGUES[0], budgetDiv: 5, slots: [], busy: false, error: "", result: null },
   };
+  const AUDIT_CACHE_MAX = 10, auditCache = new Map();
+  let inFlightSig = "", inFlightPromise = null;
+  const presetToObj = p => ({ damage: "dps", dps: "dps", survival: "ehp", ehp: "ehp", fix_deficits: "fix_deficits" }[String(p || "").toLowerCase()] || "balanced");
+  const objToPreset = o => ({ dps: "damage", damage: "damage", ehp: "survival", survival: "survival", fix_deficits: "fix_deficits" }[String(o || "").toLowerCase()] || "balanced");
+  function fnv1aHash(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return (h >>> 0).toString(16);
+  }
+  function buildSignature(payload) {
+    if (!payload || typeof payload !== "object") return "";
+    if (payload.pobCode && String(payload.pobCode).trim()) {
+      const s = String(payload.pobCode).trim();
+      return `pob:${fnv1aHash(s)}:${s.length}`;
+    }
+    if (payload.calcRequest && typeof payload.calcRequest === "object") {
+      try { const j = JSON.stringify(payload.calcRequest); return `req:${fnv1aHash(j)}:${j.length}`; } catch (e) {}
+    }
+    return "";
+  }
+  function cacheGet(sig) {
+    if (!sig || !auditCache.has(sig)) return null;
+    const val = auditCache.get(sig); auditCache.delete(sig); auditCache.set(sig, val);
+    return val;
+  }
+  function cacheSet(sig, val) {
+    if (!sig || !val) return;
+    if (auditCache.has(sig)) auditCache.delete(sig);
+    auditCache.set(sig, val);
+    if (auditCache.size > AUDIT_CACHE_MAX) auditCache.delete(auditCache.keys().next().value);
+  }
+  function emitAuditReady(sig, audit) {
+    try { document.dispatchEvent(new CustomEvent("poe2:audit-ready", { detail: { sig, audit } })); } catch (e) {}
+  }
+  function applyAudit(res, sig, msg) {
+    labState.audit = res; labState.auditSig = sig || ""; labState.auditTreeFor = null;
+    labState.auditStatus = msg || "PoB Doctor audit ready."; labState.auditStatusKind = "ok";
+    const weakSlots = arr(res && res.slotBreakdown).filter(s => s && s.isWeakest).map(s => s.slot);
+    if (weakSlots.length) { labState.market.slots = weakSlots; labState.selectedSlot = weakSlots[0]; }
+    else if (!labState.market.slots.length) labState.market.slots = ["Weapon 1", "Ring 1"];
+    const lg = document.getElementById("league");
+    if (lg && lg.value) labState.market.league = lg.value;
+    if (sig) cacheSet(sig, res);
+    syncHeatmap(); emitAuditReady(sig, res);
+  }
 
   /* Node Power Heatmap overlay drawn inside tree.js Viewer.draw() */
   const heatmap = {
@@ -48,9 +81,7 @@
     weakest: new Map(),
     maxPerPt: 1,
     setData(d) {
-      this.upgrades.clear();
-      this.paths.clear();
-      this.weakest.clear();
+      this.upgrades.clear(); this.paths.clear(); this.weakest.clear();
       this.enabled = !!(d && d.enabled !== false);
       if (!d) return;
       let mx = 0.5;
@@ -61,9 +92,7 @@
         this.upgrades.set(+u.nodeId, val);
         for (const pid of arr(u.pathNodeIds)) this.paths.add(+pid);
       }
-      for (const w of arr(d.weakest)) {
-        if (w && w.nodeId != null) this.weakest.set(+w.nodeId, w);
-      }
+      for (const w of arr(d.weakest)) if (w && w.nodeId != null) this.weakest.set(+w.nodeId, w);
       this.maxPerPt = mx;
     },
     drawOverlay(c, viewer, rect, nodeRadiusFn) {
@@ -71,45 +100,25 @@
       c.save();
       for (const pid of this.paths) {
         if (this.upgrades.has(pid)) continue;
-        const n = viewer.nodes.get(pid);
-        if (!n) continue;
-        const [x, y] = viewer.toScreen(n, rect);
-        const rad = nodeRadiusFn(n.t, viewer.scale, true);
-        c.beginPath();
-        c.arc(x, y, rad + 4, 0, Math.PI * 2);
-        c.strokeStyle = "#57d7e8";
-        c.globalAlpha = 0.55;
-        c.lineWidth = 1.6;
-        c.stroke();
+        const n = viewer.nodes.get(pid); if (!n) continue;
+        const [x, y] = viewer.toScreen(n, rect), rad = nodeRadiusFn(n.t, viewer.scale, true);
+        c.beginPath(); c.arc(x, y, rad + 4, 0, Math.PI * 2);
+        c.strokeStyle = "#57d7e8"; c.globalAlpha = 0.55; c.lineWidth = 1.6; c.stroke();
       }
       for (const [id, val] of this.upgrades) {
-        const n = viewer.nodes.get(id);
-        if (!n) continue;
-        const [x, y] = viewer.toScreen(n, rect);
-        const rad = nodeRadiusFn(n.t, viewer.scale, true);
-        const intensity = Math.max(0.35, Math.min(1, val / this.maxPerPt));
-        c.beginPath();
-        c.arc(x, y, rad + 5 + intensity * 6, 0, Math.PI * 2);
-        c.strokeStyle = intensity > 0.65 ? "#42f59b" : "#57d7e8";
-        c.shadowColor = "#42f59b";
-        c.shadowBlur = 10 * intensity;
-        c.globalAlpha = 0.9;
-        c.lineWidth = 2.4 + intensity * 1.4;
-        c.stroke();
+        const n = viewer.nodes.get(id); if (!n) continue;
+        const [x, y] = viewer.toScreen(n, rect), rad = nodeRadiusFn(n.t, viewer.scale, true);
+        const k = Math.max(0.35, Math.min(1, val / this.maxPerPt));
+        c.beginPath(); c.arc(x, y, rad + 5 + k * 6, 0, Math.PI * 2);
+        c.strokeStyle = k > 0.65 ? "#42f59b" : "#57d7e8"; c.shadowColor = "#42f59b";
+        c.shadowBlur = 10 * k; c.globalAlpha = 0.9; c.lineWidth = 2.4 + k * 1.4; c.stroke();
       }
       for (const id of this.weakest.keys()) {
-        const n = viewer.nodes.get(id);
-        if (!n) continue;
-        const [x, y] = viewer.toScreen(n, rect);
-        const rad = nodeRadiusFn(n.t, viewer.scale, true);
-        c.beginPath();
-        c.arc(x, y, rad + 6, 0, Math.PI * 2);
-        c.strokeStyle = "#f08a7a";
-        c.shadowColor = "#e8a35c";
-        c.shadowBlur = 8;
-        c.globalAlpha = 0.9;
-        c.lineWidth = 2.4;
-        c.stroke();
+        const n = viewer.nodes.get(id); if (!n) continue;
+        const [x, y] = viewer.toScreen(n, rect), rad = nodeRadiusFn(n.t, viewer.scale, true);
+        c.beginPath(); c.arc(x, y, rad + 6, 0, Math.PI * 2);
+        c.strokeStyle = "#f08a7a"; c.shadowColor = "#e8a35c";
+        c.shadowBlur = 8; c.globalAlpha = 0.9; c.lineWidth = 2.4; c.stroke();
       }
       c.restore();
     },
@@ -196,6 +205,7 @@
                   <option value="balanced" ${labState.objective === "balanced" ? "selected" : ""}>Balanced</option>
                   <option value="dps" ${labState.objective === "dps" || labState.objective === "damage" ? "selected" : ""}>Max Damage</option>
                   <option value="ehp" ${labState.objective === "ehp" || labState.objective === "survival" ? "selected" : ""}>Max Survival</option>
+                  <option value="fix_deficits" ${labState.objective === "fix_deficits" ? "selected" : ""}>Fix Deficits</option>
                 </select>
               </div>
               <button type="button" class="generate" id="labAnalyzeBtn" ${labState.auditBusy ? "disabled" : ""}>
@@ -317,43 +327,68 @@
   }
 
   async function runAudit(overridePayload) {
-    if (labState.auditBusy) return;
     const payload = overridePayload || activeSourcePayload();
     if (!payload) {
       labState.auditStatus = "Paste a PoB2 export code or open a generated Finder build first.";
-      labState.auditStatusKind = "error";
-      renderLab();
-      return;
+      labState.auditStatusKind = "error"; renderLab(); return null;
     }
-    labState.auditBusy = true;
-    labState.auditStatus = "Starting PoB Doctor audit…";
-    labState.auditStatusKind = "busy";
+    const sig = buildSignature(payload);
+    if (inFlightSig === sig && inFlightPromise) return inFlightPromise;
+    if (labState.auditBusy) return null;
+    labState.auditBusy = true; labState.auditStatus = "Starting PoB Doctor audit…"; labState.auditStatusKind = "busy";
     renderLab();
-    try {
-      const req = Object.assign({ objective: labState.objective }, payload);
-      const res = await window.POE2_API.startPobAudit(req, {
-        onProgress: (snap, sec) => {
-          const st = (snap && (snap.state || snap.status)) || "running";
-          labState.auditStatus = `PoB Doctor ${st}… ${sec}s elapsed`;
-          const el = document.querySelector("#labWorkspace .lab-status");
-          if (el) el.textContent = labState.auditStatus;
-        },
-      });
-      labState.audit = res;
-      labState.auditStatus = "PoB Doctor audit ready.";
-      labState.auditStatusKind = "ok";
-      const weakSlots = arr(res.slotBreakdown).filter(s => s && s.isWeakest).map(s => s.slot);
-      labState.market.slots = weakSlots.length ? weakSlots : ["Weapon 1", "Ring 1"];
-      if (weakSlots[0]) labState.selectedSlot = weakSlots[0];
-      const lg = document.getElementById("league");
-      if (lg && lg.value) labState.market.league = lg.value;
-    } catch (e) {
-      labState.auditStatus = `Audit failed: ${e && e.message || e}`;
-      labState.auditStatusKind = "error";
-    } finally {
-      labState.auditBusy = false;
-      renderLab();
+    inFlightSig = sig;
+    inFlightPromise = (async () => {
+      try {
+        const res = await window.POE2_API.startPobAudit(Object.assign({ objective: labState.objective }, payload), {
+          onProgress: (snap, sec) => {
+            labState.auditStatus = `PoB Doctor ${(snap && (snap.state || snap.status)) || "running"}… ${sec}s elapsed`;
+            const el = document.querySelector("#labWorkspace .lab-status");
+            if (el) el.textContent = labState.auditStatus;
+          },
+        });
+        applyAudit(res, sig, "PoB Doctor audit ready.");
+        return res;
+      } catch (e) {
+        labState.auditStatus = `Audit failed: ${e && e.message || e}`; labState.auditStatusKind = "error";
+        return null;
+      } finally {
+        labState.auditBusy = false; inFlightSig = ""; inFlightPromise = null; renderLab();
+      }
+    })();
+    return inFlightPromise;
+  }
+  const isFullAudit = a => !!(a && (a.upgradeAdvisor || a.mode === "pob_audit"));
+  function ensureAudit(opts) {
+    const o = opts || {};
+    if (o.preset) { labState.upgMetric = objToPreset(o.preset); labState.objective = presetToObj(o.preset); }
+    const payload = activeSourcePayload();
+    if (!payload) { renderLab(); return Promise.resolve(null); }
+    const sig = buildSignature(payload);
+    if (!o.force && sig && auditCache.has(sig)) {
+      const cached = cacheGet(sig);
+      if (labState.audit === cached && labState.auditSig === sig && isFullAudit(cached)) {
+        renderLab(); return Promise.resolve(cached);
+      }
+      applyAudit(cached, sig, "Loaded cached PoB Doctor audit (0ms).");
+      renderLab(); return Promise.resolve(cached);
     }
+    if (inFlightSig === sig && inFlightPromise) return inFlightPromise;
+    return runAudit(payload);
+  }
+  function getCachedAuditForActive(row) {
+    const rowPayload = row ? (row.pobCode ? { pobCode: row.pobCode } : (row.calcRequest ? { calcRequest: row.calcRequest } : null)) : null;
+    const payload = rowPayload || activeSourcePayload();
+    const sig = buildSignature(payload);
+    if (sig && auditCache.has(sig)) return cacheGet(sig);
+    if (sig && isFullAudit(labState.audit) && labState.auditSig === sig) return labState.audit;
+    return (!row && isFullAudit(labState.audit)) ? labState.audit : null;
+  }
+  function openWithPreset(preset) {
+    const p = objToPreset(preset);
+    labState.labTab = "upgrades"; labState.upgMetric = p; labState.objective = presetToObj(p);
+    if (window.POE2_SHELL && window.POE2_SHELL.showView) window.POE2_SHELL.showView("lab", true);
+    return ensureAudit({ force: false, preset: p });
   }
 
   async function runCheckItem() {
@@ -403,11 +438,14 @@
     const go = root.querySelector("#labAnalyzeBtn");
     const rst = root.querySelector("#labResetBtn");
     if (code) code.oninput = () => { labState.pobCode = code.value; };
-    if (obj) obj.onchange = () => { labState.objective = obj.value; };
-    if (go) go.onclick = () => runAudit();
+    if (obj) obj.onchange = () => {
+      labState.objective = obj.value; labState.upgMetric = objToPreset(obj.value);
+      if (labState.audit) renderLab(); else ensureAudit({ force: false });
+    };
+    if (go) go.onclick = () => ensureAudit({ force: true });
     if (rst) rst.onclick = () => {
       Object.assign(labState, { pobCode: "", calcRequest: null, sourceLabel: "",
-        audit: null, auditStatus: "", auditStatusKind: "" });
+        audit: null, auditSig: "", auditStatus: "", auditStatusKind: "" });
       labState.checker.result = null; labState.market.result = null;
       syncHeatmap(); renderLab();
     };
@@ -425,18 +463,32 @@
       });
     }
     root.querySelectorAll("[data-lab-tab]").forEach(b => b.onclick = () => { labState.labTab = b.dataset.labTab; renderLab(); });
-    root.querySelectorAll("[data-lab-filter]").forEach(b => b.onclick = () => {
-      if (b.dataset.labFilter === "metric") labState.upgMetric = b.dataset.val;
-      else labState.upgKind = b.dataset.val;
-      renderLab();
-    });
+    const focusNodeFn = id => {
+      const host = document.getElementById("labTreeHost");
+      if (window.POE2_TREE && window.POE2_TREE.focusNode) window.POE2_TREE.focusNode(+id, host);
+    };
+    if (window.POE2_UPGRADE_ADVISOR && window.POE2_UPGRADE_ADVISOR.bindLabUpgradeEvents) {
+      window.POE2_UPGRADE_ADVISOR.bindLabUpgradeEvents(root, {
+        onPreset: p => { labState.upgMetric = p; labState.objective = presetToObj(p); renderLab(); },
+        onCategory: c => { labState.upgKind = c; renderLab(); },
+        onFocusNode: focusNodeFn,
+        onJumpMarket: slot => {
+          labState.selectedSlot = slot; labState.labTab = "market";
+          labState.market.slots = [slot, ...labState.market.slots.filter(x => x !== slot)];
+          if (window.POE2_PAPERDOLL_UI) window.POE2_PAPERDOLL_UI.selectSlot(slot, labState.checker);
+          renderLab();
+        },
+      });
+    } else {
+      root.querySelectorAll("[data-lab-filter]").forEach(b => b.onclick = () => {
+        if (b.dataset.labFilter === "metric") labState.upgMetric = b.dataset.val; else labState.upgKind = b.dataset.val;
+        renderLab();
+      });
+      root.querySelectorAll("[data-lab-focus]").forEach(b => b.onclick = () => focusNodeFn(b.dataset.labFocus));
+    }
     root.querySelectorAll("[data-lab-scale]").forEach(b => b.onclick = () => { labState.scaleMode = b.dataset.val; renderLab(); });
     const sm = root.querySelector("#labScaleMetric");
     if (sm) sm.onchange = () => { labState.scaleMetric = sm.value; renderLab(); };
-    root.querySelectorAll("[data-lab-focus]").forEach(b => b.onclick = () => {
-      const host = document.getElementById("labTreeHost");
-      if (window.POE2_TREE && window.POE2_TREE.focusNode) window.POE2_TREE.focusNode(+b.dataset.labFocus, host);
-    });
     root.querySelectorAll("[data-lab-slot-jump]").forEach(b => b.onclick = () => {
       labState.selectedSlot = b.dataset.labSlotJump;
       if (window.POE2_PAPERDOLL_UI) window.POE2_PAPERDOLL_UI.selectSlot(b.dataset.labSlotJump, labState.checker);
@@ -462,60 +514,61 @@
   }
 
   function openFromFinderRow(row) {
-    if (!row || (!row.calcRequest && !row.pobCode) || labState.auditBusy) return;
+    if (!row || (!row.calcRequest && !row.pobCode)) return;
     const hasReq = !!row.calcRequest;
-    let reqCopy = null;
-    if (hasReq) {
-      reqCopy = row.calcRequest;
-      try { reqCopy = JSON.parse(JSON.stringify(row.calcRequest)); } catch (e) {}
-    }
+    let reqCopy = hasReq ? row.calcRequest : null;
+    if (hasReq) { try { reqCopy = JSON.parse(JSON.stringify(row.calcRequest)); } catch (e) {} }
     labState.pobCode = hasReq ? "" : String(row.pobCode || "").trim();
     labState.calcRequest = reqCopy;
     labState.sourceLabel = row.characterName || row.label || row.ascendancy || "Generated Build";
-    labState.audit = null;
-    labState.checker.result = null;
-    labState.checker.error = "";
-    labState.market.result = null;
-    labState.market.error = "";
+    labState.audit = null; labState.auditSig = "";
+    labState.checker.result = null; labState.checker.error = "";
+    labState.market.result = null; labState.market.error = "";
     syncHeatmap();
     if (window.POE2_SHELL) window.POE2_SHELL.showView("lab", true);
-    runAudit(hasReq ? { calcRequest: reqCopy } : { pobCode: labState.pobCode });
+    ensureAudit({ force: false });
   }
 
   function setExternalBuild(opts) {
-    const o = opts || {};
-    const row = o.row || {};
+    const o = opts || {}, row = o.row || {};
     labState.pobCode = String(o.pobCode || row.pobCode || "").trim();
     labState.calcRequest = o.calcRequest || row.calcRequest || null;
     labState.sourceLabel = o.label || row.characterName || row.label || row.ascendancy || "Imported Build";
-    labState.auditTreeFor = null;
-    labState.auditStatus = labState.pobCode ? "External build synced — click Analyze Build in Lab for full audit." : "";
-    labState.auditStatusKind = labState.pobCode ? "ok" : "";
-    labState.checker.result = null;
-    labState.checker.error = "";
-    labState.market.result = null;
-    labState.market.error = "";
+    labState.auditTreeFor = null; labState.checker.result = null; labState.checker.error = "";
+    labState.market.result = null; labState.market.error = "";
+    const sig = buildSignature(activeSourcePayload());
     if (o.audit) {
-      labState.audit = o.audit;
+      applyAudit(o.audit, sig, "PoB Doctor audit ready.");
+    } else if (sig && auditCache.has(sig)) {
+      applyAudit(cacheGet(sig), sig, "Loaded cached PoB Doctor audit (0ms).");
     } else if (o.inspector) {
+      labState.auditSig = sig;
       labState.audit = {
-        summary: {
-          className: row.className || "", ascendancyName: cleanAsc(row.ascendancy),
+        summary: { className: row.className || "", ascendancyName: cleanAsc(row.ascendancy),
           level: row.level || 90, mainSkillLabel: row.mainSkill || "Imported Skill",
-          fullDPS: row.fullDPS || 0, totalEHP: row.totalEHP || 0,
-        },
-        inspector: o.inspector,
-        calcsBreakdown: o.calcsBreakdown || row.calcsBreakdown || null,
-        slotBreakdown: arr(o.slotBreakdown), passivePower: o.passivePower || null,
-        supportUpgrades: arr(o.supportUpgrades),
+          fullDPS: row.fullDPS || 0, totalEHP: row.totalEHP || 0 },
+        inspector: o.inspector, calcsBreakdown: o.calcsBreakdown || row.calcsBreakdown || null,
+        slotBreakdown: arr(o.slotBreakdown), passivePower: o.passivePower || null, supportUpgrades: arr(o.supportUpgrades),
       };
+      labState.auditStatus = labState.pobCode ? "External build synced — analyzing when opening Lab." : "";
+      labState.auditStatusKind = labState.pobCode ? "ok" : "";
     } else {
-      labState.audit = null;
+      labState.audit = null; labState.auditSig = "";
+      labState.auditStatus = labState.pobCode ? "External build synced — click Analyze Build in Lab for full audit." : "";
+      labState.auditStatusKind = labState.pobCode ? "ok" : "";
     }
-    syncHeatmap();
-    renderLab();
+    syncHeatmap(); renderLab();
+    if (window.POE2_SHELL && window.POE2_SHELL.getView && window.POE2_SHELL.getView() === "lab" && !o.audit && !auditCache.has(sig)) {
+      ensureAudit({ force: false });
+    }
   }
 
+  document.addEventListener("poe2:tab-change", e => {
+    if (e && e.detail && e.detail.tab === "lab") ensureAudit({ force: false });
+  });
   document.addEventListener("DOMContentLoaded", () => renderLab());
-  window.POE2_LAB = { openFromFinderRow, setExternalBuild, runAudit, renderLab, getState: () => labState };
+  window.POE2_LAB = {
+    openFromFinderRow, setExternalBuild, runAudit, ensureAudit, openWithPreset,
+    getCachedAuditForActive, buildSignature, renderLab, getState: () => labState,
+  };
 })();

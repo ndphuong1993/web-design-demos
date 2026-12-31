@@ -432,6 +432,16 @@
     const subpane = document.querySelector('[data-wb-subpane="overview"]');
     if (subpane) subpane.classList.toggle("has-ov-banner", !!data.row);
     renderBanner(banner, data);
+    const upgStrip = document.getElementById("wbOverviewUpgradesStrip");
+    if (upgStrip && window.POE2_UPGRADE_ADVISOR && typeof window.POE2_UPGRADE_ADVISOR.renderOverviewStrip === "function") {
+      const labCached = window.POE2_LAB && typeof window.POE2_LAB.getCachedAuditForActive === "function"
+        ? window.POE2_LAB.getCachedAuditForActive(data.row) : null;
+      const effAudit = labCached || (data.audit && data.audit.upgradeAdvisor ? data.audit : null);
+      window.POE2_UPGRADE_ADVISOR.renderOverviewStrip(upgStrip, { activeRow: data.row, cachedAudit: effAudit });
+      if (typeof window.POE2_UPGRADE_ADVISOR.bindOverviewStripEvents === "function") {
+        window.POE2_UPGRADE_ADVISOR.bindOverviewStripEvents(upgStrip);
+      }
+    }
     renderBelowGear(below, data);
     renderSkillsCol(skillsCol, data);
     syncDollLensBadges(data);
@@ -502,6 +512,7 @@
 
     document.addEventListener("poe2:result-change", scheduleSync);
     document.addEventListener("poe2:config-eval", scheduleSync);
+    document.addEventListener("poe2:audit-ready", scheduleSync);
     document.addEventListener("poe2:icons-ready", scheduleSync);
     document.addEventListener("poe2:tab-change", e => {
       if (e && e.detail && e.detail.tab === "overview") scheduleSync();

@@ -69,7 +69,13 @@ var dict={
 "cost unknown — not reported":"chi phí không rõ — chưa được báo",
 "trade price pending":"giá trade đang chờ","not priced yet":"chưa định giá",
 "Strength":"Sức mạnh","Dexterity":"Khéo léo","Intelligence":"Trí tuệ",
-"reserved":"đã giữ","free":"còn trống","Cost":"Chi phí","Main skill DPS":"DPS kỹ năng chính","Max hit taken":"Đòn lớn nhất chịu được","Max hit taken Phys / Ele / Chaos":"Đòn lớn nhất Vật lý / Nguyên tố / Hỗn mang","Max hit Fire / Cold / Lightning":"Đòn lớn nhất Lửa / Băng / Sét","Enemy: mapping":"Quái: mapping","Enemy: pinnacle":"Quái: pinnacle","Enemy: map boss":"Quái: boss map","Max Frenzy Charges":"Frenzy Charge tối đa","Parried recently":"Vừa Parried","Enemy Bleeding":"Quái đang chảy máu","Loop DPS continuous — upper bound":"DPS vòng lặp liên tục — giới hạn trên","Config assumptions not in this row — re-run Generate":"Giả định config chưa có trong hàng này — Generate lại"};
+"reserved":"đã giữ","free":"còn trống","Cost":"Chi phí","Main skill DPS":"DPS kỹ năng chính","Max hit taken":"Đòn lớn nhất chịu được","Max hit taken Phys / Ele / Chaos":"Đòn lớn nhất Vật lý / Nguyên tố / Hỗn mang","Max hit Fire / Cold / Lightning":"Đòn lớn nhất Lửa / Băng / Sét","Enemy: mapping":"Quái: mapping","Enemy: pinnacle":"Quái: pinnacle","Enemy: map boss":"Quái: boss map","Max Frenzy Charges":"Frenzy Charge tối đa","Parried recently":"Vừa Parried","Enemy Bleeding":"Quái đang chảy máu","Loop DPS continuous — upper bound":"DPS vòng lặp liên tục — giới hạn trên","Config assumptions not in this row — re-run Generate":"Giả định config chưa có trong hàng này — Generate lại",
+"Suggest Upgrades":"Gợi ý nâng cấp","Fix Deficits":"Sửa thiếu hụt","Survival":"Sinh tồn","Damage":"Sát thương",
+"Passives":"Bị động","Jewels & Anoint":"Jewel & Anoint","Buffs":"Buff","Build Health":"Sức khỏe build",
+"Prioritize Fixes":"Ưu tiên sửa","Focus on Tree":"Xem trên cây","Find Slot Upgrade":"Tìm nâng cấp ô",
+"Open Full Lab":"Mở full Lab","Critical":"Nghiêm trọng","Warning":"Cảnh báo","Notable":"Notable",
+"Keystone":"Keystone","Support":"Hỗ trợ","Anoint":"Anoint","Jewel":"Jewel","Rune Fix":"Sửa Rune",
+"Spirit":"Spirit","Optimization opportunities":"Cơ hội tối ưu","Click a preset to run PoB2 upgrade simulation":"Chọn một preset để chạy mô phỏng nâng cấp PoB2"};
 var lang=defaultLang;
 try{lang=localStorage.getItem('poe2-finder-lang')||defaultLang}catch(e){}
 if(lang!=='vi')lang='en';

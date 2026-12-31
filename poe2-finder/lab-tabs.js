@@ -17,6 +17,9 @@ window.POE2_LAB_TABS = (() => {
     "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt"];
 
   function upgradesTabHTML(audit, labState) {
+    if (window.POE2_UPGRADE_ADVISOR && typeof window.POE2_UPGRADE_ADVISOR.renderLabUpgrades === "function") {
+      return window.POE2_UPGRADE_ADVISOR.renderLabUpgrades(audit, labState);
+    }
     const pp = (audit && audit.passivePower) || {};
     const metric = labState.upgMetric, kind = labState.upgKind;
     const scoreOf = u => (metric === "damage" || metric === "dps") ? (Number(u.dpsGainPct) || 0)
